@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { Universe } from '../domain/types'
   import { updateReady, reloadToUpdate } from '../pwa/update'
   import { parseHash } from '../router'
   import { db } from '../storage/db'
@@ -9,11 +8,13 @@
   import EntryCard from './EntryCard.svelte'
   import Home from './Home.svelte'
   import InstallBanner from './InstallBanner.svelte'
+  import Library from './Library.svelte'
   import Settings from './Settings.svelte'
   import { toast } from './toast'
+  import WorkCard from './WorkCard.svelte'
 
   const repo = createRepo(db)
-  let universe = $state<Universe | null>(null)
+  let ready = $state(false)
   let error = $state('')
   let route = $state(parseHash(location.hash))
 
@@ -21,7 +22,8 @@
 
   async function loadUniverse() {
     try {
-      universe = await repo.ensureDefaultUniverse()
+      await repo.ensureLibrary()
+      ready = true
     } catch (e) {
       error = `Cannot open storage: ${(e as Error)?.message ?? e}. Private browsing may block it.`
     }
@@ -50,13 +52,17 @@
   <main>
     {#if error}
       <p class="error">{error}</p>
-    {:else if universe}
+    {:else if ready}
       {#if route.name === 'entry'}
         {#key route.id}<EntryCard {repo} id={route.id} />{/key}
+      {:else if route.name === 'work'}
+        {#key route.id}<WorkCard {repo} id={route.id} />{/key}
+      {:else if route.name === 'library'}
+        <Library {repo} />
       {:else if route.name === 'settings'}
         <Settings {repo} onImported={loadUniverse} />
       {:else}
-        <Home {repo} universeId={universe.id} />
+        <Home {repo} />
       {/if}
     {/if}
   </main>

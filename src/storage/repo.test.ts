@@ -2,6 +2,8 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_UNIVERSE_ID, DEFAULT_WORK_ID } from '../domain/defaults'
 import { createCharacter } from '../domain/entry'
+import { createUniverse, createWork } from '../domain/work'
+import Dexie from 'dexie'
 import { PersonaeDb } from './db'
 import { createRepo, type Repo } from './repo'
 
@@ -13,16 +15,23 @@ beforeEach(() => {
   repo = createRepo(db)
 })
 
-describe('ensureDefaultUniverse', () => {
-  it('creates one universe with one book, once', async () => {
-    const a = await repo.ensureDefaultUniverse()
-    const b = await repo.ensureDefaultUniverse()
-    expect(b.id).toBe(a.id)
-    expect(await db.universes.count()).toBe(1)
-    expect(a.id).toBe(DEFAULT_UNIVERSE_ID)
+describe('ensureLibrary', () => {
+  it('creates one default universe with one book, once', async () => {
+    await repo.ensureLibrary()
+    await repo.ensureLibrary()
+    const universes = await db.universes.toArray()
+    expect(universes.map((u) => u.id)).toEqual([DEFAULT_UNIVERSE_ID])
     const works = await db.works.toArray()
     expect(works).toHaveLength(1)
-    expect(works[0]).toMatchObject({ id: DEFAULT_WORK_ID, universeId: a.id, type: 'book' })
+    expect(works[0]).toMatchObject({ id: DEFAULT_WORK_ID, universeId: DEFAULT_UNIVERSE_ID, type: 'book', editions: [] })
+  })
+
+  it('recreates the default book after the last work was deleted', async () => {
+    await repo.ensureLibrary(1)
+    await repo.deleteWork(DEFAULT_WORK_ID, 2)
+    expect(await repo.readingContext()).toBeUndefined()
+    await repo.ensureLibrary(3)
+    expect((await repo.readingContext())?.work.id).toBe(DEFAULT_WORK_ID)
   })
 })
 
@@ -50,7 +59,7 @@ describe('entries', () => {
 
 describe('backup', () => {
   it('exports everything, including deleted entries', async () => {
-    await repo.ensureDefaultUniverse()
+    await repo.ensureLibrary()
     const a = await repo.saveEntry(createCharacter(DEFAULT_UNIVERSE_ID, 'Arya'))
     await repo.deleteEntry(a.id)
     const data = await repo.exportData()
@@ -63,12 +72,12 @@ describe('backup', () => {
     // Device B
     const otherDb = new PersonaeDb(`test-${crypto.randomUUID()}`)
     const other = createRepo(otherDb)
-    await other.ensureDefaultUniverse(1)
+    await other.ensureLibrary(1)
     await other.saveEntry(createCharacter(DEFAULT_UNIVERSE_ID, 'Bran'))
     const backup = await other.exportData()
 
     // Device A
-    await repo.ensureDefaultUniverse(2)
+    await repo.ensureLibrary(2)
     await repo.saveEntry(createCharacter(DEFAULT_UNIVERSE_ID, 'Arya'))
     const stats = await repo.importMerge(backup)
 
@@ -79,7 +88,7 @@ describe('backup', () => {
   })
 
   it('replaces all data', async () => {
-    await repo.ensureDefaultUniverse()
+    await repo.ensureLibrary()
     await repo.saveEntry(createCharacter(DEFAULT_UNIVERSE_ID, 'Arya'))
     const bran = createCharacter(DEFAULT_UNIVERSE_ID, 'Bran')
     await repo.importReplace({ universes: [], works: [], entries: [bran] })
@@ -100,5 +109,70 @@ describe('dataStats and settings', () => {
     expect(await repo.getSetting('x')).toBeUndefined()
     await repo.setSetting('x', 5)
     expect(await repo.getSetting<number>('x')).toBe(5)
+  })
+})
+
+describe('library', () => {
+  it('resolves the reading-now work and its series', async () => {
+    await repo.ensureLibrary(1)
+    const book2 = await repo.saveWork(createWork(DEFAULT_UNIVERSE_ID, 'Book 2', 'book', 2))
+    const other = createUniverse('Other', 3)
+    await repo.saveUniverse(other)
+    const solo = await repo.saveWork(createWork(other.id, 'Solo', 'book', 3))
+
+    // Default: oldest work
+    expect((await repo.readingContext())?.work.id).toBe(DEFAULT_WORK_ID)
+
+    await repo.setReadingNow(book2.id)
+    const ctx = await repo.readingContext()
+    expect(ctx?.work.id).toBe(book2.id)
+    expect(ctx?.universe.id).toBe(DEFAULT_UNIVERSE_ID)
+    expect(ctx?.universeWorks.map((w) => w.id)).toEqual([DEFAULT_WORK_ID, book2.id])
+
+    await repo.setReadingNow(solo.id)
+    expect((await repo.readingContext())?.universeWorks.map((w) => w.id)).toEqual([solo.id])
+  })
+
+  it('deleting one work of a series keeps the characters', async () => {
+    await repo.ensureLibrary(1)
+    const book2 = await repo.saveWork(createWork(DEFAULT_UNIVERSE_ID, 'Book 2', 'book', 2))
+    await repo.saveEntry(createCharacter(DEFAULT_UNIVERSE_ID, 'Arya', 1, [DEFAULT_WORK_ID]))
+    expect(await repo.deleteWork(book2.id)).toBe(0)
+    expect(await repo.listLiveEntries()).toHaveLength(1)
+    expect((await repo.listWorks()).map((w) => w.id)).toEqual([DEFAULT_WORK_ID])
+  })
+
+  it('deleting the last work removes its universe and characters', async () => {
+    const u = createUniverse('Solo')
+    await repo.saveUniverse(u)
+    const w = await repo.saveWork(createWork(u.id, 'Solo', 'book'))
+    await repo.saveEntry(createCharacter(u.id, 'A', 1, [w.id]))
+    await repo.saveEntry(createCharacter(u.id, 'B', 1, [w.id]))
+    expect(await repo.deleteWork(w.id)).toBe(2)
+    expect(await repo.listUniverses()).toEqual([])
+    expect(await repo.listLiveEntries()).toEqual([])
+  })
+})
+
+describe('database upgrade to v3', () => {
+  it('adds editions to works and appearances to entries', async () => {
+    const name = `test-${crypto.randomUUID()}`
+    const old = new Dexie(name)
+    old.version(2).stores({
+      universes: 'id, updatedAt',
+      works: 'id, universeId, updatedAt',
+      entries: 'id, universeId, updatedAt',
+      settings: 'key',
+    })
+    await old.table('universes').put({ id: 'u', name: 'U', createdAt: 1, updatedAt: 1 })
+    await old.table('works').put({ id: 'w', universeId: 'u', type: 'book', title: 'W', createdAt: 1, updatedAt: 1 })
+    await old.table('entries').put({ id: 'e', universeId: 'u', kind: 'character', names: [], summary: '', appearance: '', notes: '', createdAt: 1, updatedAt: 1 })
+    old.close()
+
+    const upgraded = new PersonaeDb(name)
+    expect((await upgraded.works.get('w'))?.editions).toEqual([])
+    expect((await upgraded.entries.get('e'))?.workIds).toEqual(['w'])
+    expect((await upgraded.entries.get('e'))?.updatedAt).toBe(1)
+    upgraded.close()
   })
 })

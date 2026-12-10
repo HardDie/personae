@@ -1,0 +1,151 @@
+<script lang="ts">
+  import { liveQuery } from 'dexie'
+  import { groupLibrary } from '../domain/library'
+  import type { Id, WorkType } from '../domain/types'
+  import { activeEdition, createUniverse, createWork, WORK_TYPE_LABEL } from '../domain/work'
+  import { workHref } from '../router'
+  import type { Repo } from '../storage/repo'
+
+  let { repo }: { repo: Repo } = $props()
+
+  const data = liveQuery(async () => ({
+    universes: await repo.listUniverses(),
+    works: await repo.listWorks(),
+    context: await repo.readingContext(),
+  }))
+
+  let groups = $derived($data ? groupLibrary($data.universes, $data.works) : [])
+  let currentId = $derived($data?.context?.work.id)
+
+  // Add form
+  const SEPARATE = ''
+  let adding = $state(false)
+  let title = $state('')
+  let type = $state<WorkType>('book')
+  let target = $state<Id>(SEPARATE)
+  let seriesName = $state('')
+  let readNow = $state(true)
+
+  let targetGroup = $derived(groups.find((g) => g.universe.id === target))
+  // A one-work universe becomes a series now: ask for the series name.
+  let needsSeriesName = $derived(!!targetGroup && !targetGroup.isSeries)
+
+  function openForm() {
+    adding = true
+    title = ''
+    type = 'book'
+    target = $data?.context?.universe.id ?? SEPARATE
+    seriesName = ''
+    readNow = true
+  }
+
+  $effect(() => {
+    if (needsSeriesName && targetGroup && !seriesName) seriesName = targetGroup.works[0].title
+  })
+
+  async function add(event: SubmitEvent) {
+    event.preventDefault()
+    if (!title.trim()) return
+    let universeId = target
+    if (target === SEPARATE) {
+      const universe = createUniverse(title)
+      await repo.saveUniverse(universe)
+      universeId = universe.id
+    } else if (needsSeriesName && targetGroup && seriesName.trim()) {
+      await repo.saveUniverse({ ...targetGroup.universe, name: seriesName.trim() })
+    }
+    const work = createWork(universeId, title, type)
+    await repo.saveWork(work)
+    if (readNow) await repo.setReadingNow(work.id)
+    adding = false
+  }
+</script>
+
+<nav><a href="#/" class="back">‹ Characters</a></nav>
+
+<h1 class="small-caps">Library</h1>
+
+{#each groups as group (group.universe.id)}
+  <section class:series={group.isSeries}>
+    {#if group.isSeries}<h2 class="small-caps">{group.title}</h2>{/if}
+    <ul>
+      {#each group.works as work (work.id)}
+        {@const edition = activeEdition(work)}
+        <li>
+          <a href={workHref(work.id)}>
+            <span class="title">{work.title}</span>
+            {#if work.id === currentId}<span class="now small-caps">reading now</span>{/if}
+            <span class="meta">
+              {WORK_TYPE_LABEL[work.type]}{#if edition}{' · '}{edition.label}{/if}
+            </span>
+          </a>
+        </li>
+      {/each}
+    </ul>
+  </section>
+{/each}
+
+{#if adding}
+  <form class="add-form" onsubmit={add}>
+    <label>
+      <span class="small-caps">Title</span>
+      <input bind:value={title} placeholder="e.g. A Clash of Kings" required />
+    </label>
+
+    <fieldset>
+      <legend class="small-caps">Type</legend>
+      <label class="inline"><input type="radio" bind:group={type} value="book" /> Book</label>
+      <label class="inline"><input type="radio" bind:group={type} value="show" /> TV show</label>
+    </fieldset>
+
+    <label>
+      <span class="small-caps">Shares characters with</span>
+      <select bind:value={target}>
+        <option value={SEPARATE}>Nothing — new set of characters</option>
+        {#each groups as group (group.universe.id)}
+          <option value={group.universe.id}>{group.title}</option>
+        {/each}
+      </select>
+    </label>
+
+    {#if needsSeriesName}
+      <label>
+        <span class="small-caps">Series name</span>
+        <input bind:value={seriesName} placeholder="e.g. A Song of Ice and Fire" />
+      </label>
+    {/if}
+
+    <label class="inline"><input type="checkbox" bind:checked={readNow} /> I am reading it now</label>
+
+    <div class="buttons">
+      <button class="primary" type="submit">Add</button>
+      <button type="button" onclick={() => (adding = false)}>Cancel</button>
+    </div>
+  </form>
+{:else}
+  <button class="primary add" onclick={openForm}>Add book or TV show</button>
+{/if}
+
+<style>
+  nav { padding: 0.75rem 0; }
+  .back { text-decoration: none; color: var(--accent); display: inline-block; min-height: var(--tap); line-height: var(--tap); }
+  h1 { font-size: 1.6rem; margin: 0 0 0.5rem; border-bottom: 2px solid var(--gilt); }
+  h2 { font-size: 1.05rem; color: var(--ink-faded); margin: 1rem 0 0.25rem; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  section.series ul { border-left: 2px solid var(--gilt); padding-left: 0.75rem; }
+  li { border-bottom: 1px solid var(--rule); }
+  li a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; padding: 0.7rem 0.25rem; text-decoration: none; min-height: var(--tap); }
+  .title { font-weight: 600; }
+  .now { color: var(--accent); font-size: 0.85rem; }
+  .meta { flex-basis: 100%; color: var(--ink-faded); font-size: 0.9rem; }
+  .add { width: 100%; margin-top: 1.25rem; }
+  .add-form { margin-top: 1.25rem; padding: 0.75rem; border: 1px solid var(--gilt); border-radius: var(--radius); background: var(--paper-deep); }
+  .add-form label { display: block; margin-bottom: 0.75rem; }
+  .add-form label > span { display: block; color: var(--ink-faded); margin-bottom: 0.25rem; }
+  fieldset { border: none; padding: 0; margin: 0 0 0.75rem; }
+  legend { color: var(--ink-faded); padding: 0; margin-bottom: 0.25rem; }
+  .inline { display: inline-flex !important; align-items: center; gap: 0.4rem; margin-right: 1rem; min-height: var(--tap); }
+  .inline input { width: 1.2rem; min-height: 1.2rem; height: 1.2rem; }
+  select { width: 100%; min-height: var(--tap); padding: 0 0.5rem; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); font: inherit; color: inherit; }
+  .buttons { display: flex; gap: 0.5rem; }
+</style>

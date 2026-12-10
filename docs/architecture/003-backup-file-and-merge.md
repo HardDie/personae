@@ -29,6 +29,8 @@ Use option 1.
    1. Shared files end in `.txt` (`text/plain`); same JSON inside.
    2. Chrome on Android refuses to share `.json`: "Permission denied".
    3. Import accepts any file and checks its content.
+   4. `schemaVersion` 2 (works.editions, entries.workIds).
+   5. v1 files are upgraded on import by `src/domain/migrate.ts`.
 2. Content: `app`, `schemaVersion`, `exportedAt`, `universes`, `works`, `entries`.
 3. Soft-deleted records are exported, so deletes travel too.
 4. Import checks `app` and `schemaVersion`.

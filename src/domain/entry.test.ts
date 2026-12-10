@@ -34,6 +34,14 @@ describe('withNames', () => {
       { value: 'A', kind: 'alias' },
       { value: 'Scoped', kind: 'alias', workId: 'w1' },
     ])
-    expect(aliases({ ...e, names })).toEqual(['A', 'Scoped'])
+    expect(aliases({ ...e, names })).toEqual(['A'])
+  })
+})
+
+describe('mainName', () => {
+  it('ignores edition-scoped main names', () => {
+    const e = createCharacter('u', 'Global')
+    e.names.unshift({ value: 'Scoped', kind: 'main', workId: 'w', editionId: 'ed' })
+    expect(mainName(e)).toBe('Global')
   })
 })

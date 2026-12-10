@@ -42,17 +42,19 @@ Goal: the user can never lose data.
 6. ✅ Backup reminder after 14 days without export (3.9).
 7. ⏳ DB migration framework + "snapshot before migration" (13.5).
    1. Deferred until the first data migration; v2 only added a table.
+   2. v3 migrates data (editions, appearances); the snapshot step is still open.
 
-## Phase 2 — Library: universes, works, editions
+## Phase 2 — Library: universes, works, editions ✅
 
 Goal: many books and shows; names per translation.
 
-1. Works list: add/rename book or TV show (4.5.2, 4.8).
-2. "Reading now" work; app opens into it (16.3).
-3. Universes appear once a second work is added (4.6.1).
-4. Editions per work; pick the active edition (4.9.4–4.9.5).
-5. Names with work/edition scope; display name by active edition (4.9).
-6. Appearance: link a character to the works it appears in (4.5.4).
+1. ✅ Works list: add/rename book or TV show (4.5.2, 4.8).
+2. ✅ "Reading now" work; app opens into it (16.3).
+3. ✅ Universes appear once a second work is added (4.6.1).
+4. ✅ Editions per work; pick the active edition (4.9.4–4.9.5).
+5. ✅ Names with work/edition scope; display name by active edition (4.9).
+6. ✅ Appearance: link a character to the works it appears in (4.5.4).
+   1. Per-work notes on an appearance: not yet; one notes field per character.
 
 ## Phase 3 — Reading flow
 

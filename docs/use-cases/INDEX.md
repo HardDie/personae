@@ -11,3 +11,9 @@
 | UC-07 | Import a backup | `src/ui/Settings.svelte`, `src/domain/merge.ts` | Implemented | [uc-07](backup/uc-07-import-backup.md) |
 | UC-08 | Backup reminder | `src/ui/BackupReminder.svelte`, `src/domain/reminder.ts` | Implemented | [uc-08](backup/uc-08-backup-reminder.md) |
 | UC-09 | Check storage and updates | `src/ui/Settings.svelte` | Implemented | [uc-09](install/uc-09-check-storage-and-updates.md) |
+| UC-10 | Add a book or TV show | `src/ui/Library.svelte` | Implemented | [uc-10](library/uc-10-add-work.md) |
+| UC-11 | Switch what I am reading | `src/ui/WorkCard.svelte`, `src/ui/Home.svelte` | Implemented | [uc-11](library/uc-11-switch-reading-now.md) |
+| UC-12 | Manage editions | `src/ui/WorkCard.svelte`, `src/domain/work.ts` | Implemented | [uc-12](library/uc-12-manage-editions.md) |
+| UC-13 | Name a character per edition | `src/ui/EntryCard.svelte`, `src/domain/names.ts` | Implemented | [uc-13](characters/uc-13-name-per-edition.md) |
+| UC-14 | Mark where a character appears | `src/ui/EntryCard.svelte`, `src/ui/Home.svelte` | Implemented | [uc-14](characters/uc-14-appearances.md) |
+| UC-15 | Delete a book or TV show | `src/ui/WorkCard.svelte`, `src/storage/repo.ts` | Implemented | [uc-15](library/uc-15-delete-work.md) |

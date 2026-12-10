@@ -11,7 +11,7 @@ const data = () => {
 describe('createBackup / parseBackup', () => {
   it('round-trips through JSON', () => {
     const backup = createBackup(data(), 42)
-    expect(backup).toMatchObject({ app: 'personae', schemaVersion: 1, exportedAt: 42 })
+    expect(backup).toMatchObject({ app: 'personae', schemaVersion: 2, exportedAt: 42 })
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup)
   })
 
@@ -39,5 +39,21 @@ describe('backupFileName', () => {
 describe('countLiveEntries', () => {
   it('skips deleted entries', () => {
     expect(countLiveEntries(data())).toBe(1)
+  })
+})
+
+describe('v1 backups', () => {
+  it('get editions and appearances on import', () => {
+    const v1 = {
+      app: 'personae',
+      schemaVersion: 1,
+      exportedAt: 1,
+      universes: [{ id: 'u', name: 'U', createdAt: 1, updatedAt: 1 }],
+      works: [{ id: 'w', universeId: 'u', type: 'book', title: 'W', createdAt: 1, updatedAt: 1 }],
+      entries: [{ id: 'e', universeId: 'u', kind: 'character', names: [], summary: '', appearance: '', notes: '', createdAt: 1, updatedAt: 1 }],
+    }
+    const parsed = parseBackup(JSON.stringify(v1))
+    expect(parsed.works[0].editions).toEqual([])
+    expect(parsed.entries[0].workIds).toEqual(['w'])
   })
 })

@@ -1,12 +1,13 @@
 import { newId } from './ids'
 import type { Entry, Id, Name } from './types'
 
-export function createCharacter(universeId: Id, name: string, now = Date.now()): Entry {
+export function createCharacter(universeId: Id, name: string, now = Date.now(), workIds: Id[] = []): Entry {
   return {
     id: newId(),
     universeId,
     kind: 'character',
     names: [{ value: name.trim(), kind: 'main' }],
+    workIds,
     summary: '',
     appearance: '',
     notes: '',
@@ -15,12 +16,14 @@ export function createCharacter(universeId: Id, name: string, now = Date.now()):
   }
 }
 
+/** The global main name (not tied to a work or edition). */
 export function mainName(entry: Entry): string {
-  return entry.names.find((n) => n.kind === 'main')?.value ?? entry.names[0]?.value ?? ''
+  return entry.names.find((n) => n.kind === 'main' && !n.workId)?.value ?? entry.names[0]?.value ?? ''
 }
 
+/** Global aliases (not tied to a work or edition). */
 export function aliases(entry: Entry): string[] {
-  return entry.names.filter((n) => n.kind === 'alias').map((n) => n.value)
+  return entry.names.filter((n) => n.kind === 'alias' && !n.workId).map((n) => n.value)
 }
 
 /** Parses "Ned, Lord Stark ,, Eddard" into clean, unique alias values. */

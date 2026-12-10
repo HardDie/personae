@@ -1,21 +1,33 @@
 <script lang="ts">
   import { liveQuery } from 'dexie'
-  import { aliases, createCharacter, mainName } from '../domain/entry'
+  import { createCharacter } from '../domain/entry'
+  import { displayName, otherNames } from '../domain/names'
   import { hasExactMatch, search } from '../domain/search'
-  import type { Id } from '../domain/types'
+  import { activeEdition } from '../domain/work'
   import { entryHref } from '../router'
   import type { Repo } from '../storage/repo'
 
-  let { repo, universeId }: { repo: Repo; universeId: Id } = $props()
+  let { repo }: { repo: Repo } = $props()
 
-  const entries = liveQuery(() => repo.listEntries(universeId))
+  const context = liveQuery(() => repo.readingContext())
+  const allEntries = liveQuery(() => repo.listLiveEntries())
 
   let query = $state('')
-  let results = $derived(search($entries ?? [], query))
-  let canAdd = $derived(query.trim() !== '' && !hasExactMatch($entries ?? [], query))
+  let onlyThisWork = $state(false)
+
+  let work = $derived($context?.work)
+  let edition = $derived(work ? activeEdition(work) : undefined)
+  let scope = $derived({ workId: work?.id, editionId: edition?.id })
+  let isSeries = $derived(($context?.universeWorks.length ?? 0) > 1)
+  // The series is the boundary: search covers every character in it.
+  let entries = $derived(($allEntries ?? []).filter((e) => e.universeId === $context?.universe.id))
+  let visible = $derived(onlyThisWork && work ? entries.filter((e) => e.workIds.includes(work.id)) : entries)
+  let results = $derived(search(visible, query))
+  let canAdd = $derived(query.trim() !== '' && !hasExactMatch(entries, query))
 
   async function add() {
-    const entry = createCharacter(universeId, query)
+    if (!$context) return
+    const entry = createCharacter($context.universe.id, query, Date.now(), [$context.work.id])
     await repo.saveEntry(entry)
     query = ''
     location.hash = entryHref(entry.id)
@@ -28,6 +40,17 @@
   }
 </script>
 
+{#if work}
+  <a class="reading" href="#/library">
+    <span class="label small-caps">Reading now</span>
+    <span class="work">
+      <strong>{work.title}</strong>{#if edition}<span class="edition">{' · '}{edition.label}</span>{/if}
+      {#if isSeries}<span class="series">{' · '}{$context?.universe.name}</span>{/if}
+    </span>
+    <span class="chevron">›</span>
+  </a>
+{/if}
+
 <form class="finder" onsubmit={submit}>
   <input
     type="search"
@@ -39,11 +62,18 @@
   />
 </form>
 
+{#if isSeries}
+  <label class="filter">
+    <input type="checkbox" bind:checked={onlyThisWork} />
+    Only characters of “{work?.title}”
+  </label>
+{/if}
+
 {#if canAdd}
   <button class="primary add" onclick={add}>Add “{query.trim()}”</button>
 {/if}
 
-{#if $entries && $entries.length === 0 && !query}
+{#if $allEntries && entries.length === 0 && !query}
   <p class="empty">
     Dramatis personae is empty.<br />
     Type the first name you meet in the book.
@@ -52,10 +82,12 @@
 
 <ul class="list">
   {#each results as entry (entry.id)}
+    {@const name = displayName(entry, scope)}
+    {@const others = otherNames(entry, name)}
     <li>
       <a href={entryHref(entry.id)}>
-        <span class="name small-caps">{mainName(entry)}</span>
-        {#if aliases(entry).length}<span class="aka">({aliases(entry).join(', ')})</span>{/if}
+        <span class="name small-caps">{name}</span>
+        {#if others.length}<span class="aka">({others.join(', ')})</span>{/if}
         {#if entry.summary}<span class="summary">— {entry.summary}</span>{/if}
       </a>
     </li>
@@ -63,7 +95,14 @@
 </ul>
 
 <style>
-  .finder { position: sticky; top: 0; padding: 0.75rem 0; background: var(--paper); z-index: 1; }
+  .reading { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; padding: 0.4rem 0; text-decoration: none; min-height: var(--tap); }
+  .reading .label { color: var(--ink-faded); font-size: 0.85rem; white-space: nowrap; }
+  .reading .work { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .reading .edition, .reading .series { color: var(--ink-faded); }
+  .reading .chevron { color: var(--accent); font-size: 1.3rem; }
+  .finder { position: sticky; top: 0; padding: 0.5rem 0 0.75rem; background: var(--paper); z-index: 1; }
+  .filter { display: flex; align-items: center; gap: 0.5rem; margin: -0.25rem 0 0.75rem; color: var(--ink-faded); font-size: 0.95rem; }
+  .filter input { width: 1.2rem; min-height: 1.2rem; height: 1.2rem; }
   .add { width: 100%; margin-bottom: 0.75rem; }
   .empty { text-align: center; color: var(--ink-faded); font-style: italic; margin-top: 3rem; }
   .list { list-style: none; margin: 0; padding: 0; }

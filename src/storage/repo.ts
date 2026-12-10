@@ -1,13 +1,22 @@
 import type { BackupData } from '../domain/backup'
 import { DEFAULT_UNIVERSE_ID, DEFAULT_WORK_ID } from '../domain/defaults'
+import { resolveCurrentWork } from '../domain/library'
 import { mergeRecords } from '../domain/merge'
-import type { Entry, Id, Universe } from '../domain/types'
+import type { Entry, Id, Universe, Work } from '../domain/types'
 import type { PersonaeDb } from './db'
 
 export interface ImportStats {
   added: number
   updated: number
   unchanged: number
+}
+
+/** What the reader is reading now, and the series it belongs to. */
+export interface ReadingContext {
+  work: Work
+  universe: Universe
+  /** Live works of the same universe, oldest first. */
+  universeWorks: Work[]
 }
 
 export interface DataStats {
@@ -20,12 +29,13 @@ export function createRepo(db: PersonaeDb) {
   const tables = [db.universes, db.works, db.entries] as const
 
   return {
-    /** Returns the default universe, creating "My library" + "My book" on first run. */
-    async ensureDefaultUniverse(now = Date.now()): Promise<Universe> {
-      return db.transaction('rw', db.universes, db.works, async () => {
-        const live = (await db.universes.toArray()).filter((u) => !u.deletedAt)
-        const existing = live.find((u) => u.id === DEFAULT_UNIVERSE_ID) ?? live[0]
-        if (existing) return existing
+    /**
+     * Makes sure there is something to read: when no live work exists (first
+     * run, or the last one was deleted), creates "My library" with "My book".
+     */
+    async ensureLibrary(now = Date.now()): Promise<void> {
+      await db.transaction('rw', db.universes, db.works, async () => {
+        if ((await db.works.toArray()).some((w) => !w.deletedAt)) return
         const universe: Universe = { id: DEFAULT_UNIVERSE_ID, name: 'My library', createdAt: now, updatedAt: now }
         await db.universes.put(universe)
         await db.works.put({
@@ -33,16 +43,81 @@ export function createRepo(db: PersonaeDb) {
           universeId: universe.id,
           type: 'book',
           title: 'My book',
+          editions: [],
           createdAt: now,
           updatedAt: now,
         })
-        return universe
       })
     },
 
     async listEntries(universeId: Id): Promise<Entry[]> {
       const all = await db.entries.where('universeId').equals(universeId).toArray()
       return all.filter((e) => !e.deletedAt)
+    },
+
+    /** All live entries of all universes. */
+    async listLiveEntries(): Promise<Entry[]> {
+      return (await db.entries.toArray()).filter((e) => !e.deletedAt)
+    },
+
+    async listUniverses(): Promise<Universe[]> {
+      return (await db.universes.toArray()).filter((u) => !u.deletedAt)
+    },
+
+    async listWorks(): Promise<Work[]> {
+      return (await db.works.toArray()).filter((w) => !w.deletedAt).sort((a, b) => a.createdAt - b.createdAt)
+    },
+
+    async getWork(id: Id): Promise<Work | undefined> {
+      return db.works.get(id)
+    },
+
+    async saveWork(work: Work, now = Date.now()): Promise<Work> {
+      const saved = { ...work, updatedAt: now }
+      await db.works.put(saved)
+      return saved
+    },
+
+    async saveUniverse(universe: Universe, now = Date.now()): Promise<Universe> {
+      const saved = { ...universe, updatedAt: now }
+      await db.universes.put(saved)
+      return saved
+    },
+
+    /**
+     * Soft-deletes a work. The last work of a universe takes the universe and
+     * its entries with it. Returns the number of entries deleted.
+     */
+    async deleteWork(id: Id, now = Date.now()): Promise<number> {
+      return db.transaction('rw', tables, async () => {
+        const work = await db.works.get(id)
+        if (!work) return 0
+        await db.works.update(id, { deletedAt: now, updatedAt: now })
+        const siblings = (await db.works.where('universeId').equals(work.universeId).toArray()).filter(
+          (w) => !w.deletedAt && w.id !== id,
+        )
+        if (siblings.length > 0) return 0
+        await db.universes.update(work.universeId, { deletedAt: now, updatedAt: now })
+        const entries = (await db.entries.where('universeId').equals(work.universeId).toArray()).filter((e) => !e.deletedAt)
+        await db.entries.bulkPut(entries.map((e) => ({ ...e, deletedAt: now, updatedAt: now })))
+        return entries.length
+      })
+    },
+
+    async setReadingNow(workId: Id): Promise<void> {
+      await db.settings.put({ key: READING_NOW, value: workId })
+    },
+
+    /** The work being read and its series. Undefined only when no work exists. */
+    async readingContext(): Promise<ReadingContext | undefined> {
+      const works = (await db.works.toArray()).filter((w) => !w.deletedAt)
+      const readingNowId = (await db.settings.get(READING_NOW))?.value as Id | undefined
+      const work = resolveCurrentWork(works, readingNowId)
+      if (!work) return undefined
+      const universe = await db.universes.get(work.universeId)
+      if (!universe) return undefined
+      const universeWorks = works.filter((w) => w.universeId === universe.id).sort((a, b) => a.createdAt - b.createdAt)
+      return { work, universe, universeWorks }
     },
 
     async getEntry(id: Id): Promise<Entry | undefined> {
@@ -126,3 +201,4 @@ export function createRepo(db: PersonaeDb) {
 export type Repo = ReturnType<typeof createRepo>
 
 export const LAST_BACKUP_AT = 'lastBackupAt'
+export const READING_NOW = 'readingNowWorkId'

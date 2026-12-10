@@ -26,7 +26,7 @@
 
 Use option 1.
 
-1. Database `personae`, version 2.
+1. Database `personae`, version 3.
 2. Tables: `universes`, `works`, `entries`, `settings`.
 3. Every record: UUID `id`, `createdAt`, `updatedAt`, optional `deletedAt`.
 4. Delete is soft; it sets `deletedAt`.
@@ -38,6 +38,11 @@ Use option 1.
 8. The app calls `navigator.storage.persist()` on every launch.
 9. Only `src/storage/repo.ts` reads and writes the database.
 10. `settings` is a key-value table for app state, e.g. `lastBackupAt`.
+11. v3 upgrade: works get `editions: []`; entries get `workIds`.
+    1. Old entries link to every live work of their universe.
+    2. `updatedAt` is not changed by the upgrade.
+    3. Upgrade logic lives in `src/domain/migrate.ts`; backups reuse it.
+12. Series, works and editions: see [004](004-series-works-editions.md).
 
 ## Consequences
 

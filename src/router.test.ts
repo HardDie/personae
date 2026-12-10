@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { entryHref, parseHash } from './router'
+import { entryHref, parseHash, workHref } from './router'
 
 describe('parseHash', () => {
   it('parses home for empty or unknown hashes', () => {
@@ -9,8 +9,13 @@ describe('parseHash', () => {
     expect(parseHash('#/entry')).toEqual({ name: 'home' })
   })
 
-  it('parses settings', () => {
+  it('parses settings and library', () => {
     expect(parseHash('#/settings')).toEqual({ name: 'settings' })
+    expect(parseHash('#/library')).toEqual({ name: 'library' })
+  })
+
+  it('round-trips a work link', () => {
+    expect(parseHash(workHref('w 1'))).toEqual({ name: 'work', id: 'w 1' })
   })
 
   it('round-trips an entry link', () => {

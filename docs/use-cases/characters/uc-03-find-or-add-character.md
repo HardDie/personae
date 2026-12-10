@@ -20,6 +20,9 @@
   * A character is created and its card opens.
 * **2b. Accents, case, ё:** They are ignored when matching.
 * **1a. Empty list:** A hint asks for the first name met in the book.
+* **2c. Several works in the series:** Search covers the whole series.
+  * The new character is linked to the work being read now.
+* **2d. Edition names:** The list shows the name of the active edition, other names in brackets.
 
 ## Postconditions
 

@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { upgradeEntry, upgradeWork } from '../domain/migrate'
 import type { Entry, Universe, Work } from '../domain/types'
 
 /** Small key-value store for app state, e.g. the last backup time. */
@@ -25,6 +26,18 @@ export class PersonaeDb extends Dexie {
     this.version(2).stores({
       settings: 'key',
     })
+    // v3: works get editions, entries get workIds (appearances).
+    this.version(3)
+      .stores({})
+      .upgrade(async (tx) => {
+        const works = await tx.table('works').toArray()
+        await tx.table('works').toCollection().modify((w, ref) => {
+          ref.value = upgradeWork(w)
+        })
+        await tx.table('entries').toCollection().modify((e, ref) => {
+          ref.value = upgradeEntry(e, works)
+        })
+      })
   }
 }
 

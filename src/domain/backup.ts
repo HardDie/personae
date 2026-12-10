@@ -1,7 +1,9 @@
+import { upgradeEntry, upgradeWork } from './migrate'
 import type { Entry, Meta, Universe, Work } from './types'
 
 export const BACKUP_APP = 'personae'
-export const BACKUP_SCHEMA_VERSION = 1
+// v2: works.editions, entries.workIds. v1 files are upgraded on import.
+export const BACKUP_SCHEMA_VERSION = 2
 
 export interface BackupData {
   universes: Universe[]
@@ -62,13 +64,14 @@ export function parseBackup(text: string): BackupFile {
   if (typeof raw.schemaVersion !== 'number' || raw.schemaVersion > BACKUP_SCHEMA_VERSION) {
     throw new BackupError('This backup was made by a newer version of Personae. Update the app first.')
   }
+  const works = records<Work>(raw.works, 'works').map(upgradeWork)
   return {
     app: BACKUP_APP,
     schemaVersion: raw.schemaVersion,
     exportedAt: typeof raw.exportedAt === 'number' ? raw.exportedAt : 0,
     universes: records<Universe>(raw.universes, 'universes'),
-    works: records<Work>(raw.works, 'works'),
-    entries: records<Entry>(raw.entries, 'entries'),
+    works,
+    entries: records<Entry>(raw.entries, 'entries').map((e) => upgradeEntry(e, works)),
   }
 }
 
