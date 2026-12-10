@@ -1,0 +1,84 @@
+/* Draft palette "Paper & Ink". Final palette: roadmap phase 5. */
+:root {
+  --paper: #f4ecd8;
+  --paper-deep: #eadfc4;
+  --ink: #2b2118;
+  --ink-faded: #6b5d4f;
+  --rule: #d6c8a8;
+  --accent: #7a2e2e; /* bookmark oxblood */
+  --accent-ink: #f4ecd8;
+  --gilt: #b08d57;
+  --danger: #8f2a1d;
+
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --radius: 6px;
+  --tap: 44px;
+
+  color-scheme: light dark;
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+  /* Night reading: dark sepia, low contrast. */
+  :root {
+    --paper: #1e1a16;
+    --paper-deep: #29231d;
+    --ink: #e8dcc4;
+    --ink-faded: #a89a85;
+    --rule: #3d342b;
+    --accent: #c46a5a;
+    --accent-ink: #1e1a16;
+    --gilt: #b08d57;
+    --danger: #e07a62;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; min-height: 100%; background: var(--paper); }
+
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+a { color: inherit; }
+
+button, input, textarea { font: inherit; color: inherit; }
+
+button {
+  min-height: var(--tap);
+  padding: 0 1rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--paper-deep);
+  cursor: pointer;
+}
+
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+input, textarea {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+input:focus, textarea:focus { outline: 2px solid var(--gilt); outline-offset: 1px; }
+
+textarea { resize: vertical; min-height: 5rem; }
+
+.small-caps { font-variant: small-caps; letter-spacing: 0.04em; }
+
+.ornament { text-align: center; color: var(--gilt); margin: 1.5rem 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

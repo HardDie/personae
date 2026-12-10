@@ -1,0 +1,126 @@
+# Roadmap
+
+Built from [ideas.md](ideas.md). Numbers like (4.9) point to items there.
+
+Rules for every phase:
+- KISS: one module, one job, unit tests (14).
+- Each phase ends with a working, deployed app.
+- Data model changes ship with a DB migration and a test.
+
+Status: ✅ done · 🚧 in progress · ⏳ planned
+
+---
+
+## Phase 0 — Installable prototype ✅
+
+Goal: install Personae on a phone and add characters.
+
+1. ✅ Vite + Svelte + TypeScript + Dexie + vite-plugin-pwa (2.8).
+2. ✅ Cameo icon: SVG source, PNG sizes, maskable, apple-touch-icon (15.5, 18.1, 18.2.1).
+3. ✅ Manifest with `/personae/` base, standalone, theme colors (18.1).
+4. ✅ Offline service worker; "new version ready → Reload" banner; check on resume (13.2).
+5. ✅ Install banner: Android "Install" button, iOS "Add to Home Screen" hint; warn only (2.7).
+6. ✅ `navigator.storage.persist()` on launch (3.5).
+7. ✅ DB v1: universes, works, entries with UUID, `updatedAt`, soft delete (4.10, 4.11).
+8. ✅ Implicit default universe + book (4.6).
+9. ✅ One field to find or add a character (16.4).
+10. ✅ Character card: name, aliases, summary, appearance, notes; autosave (16.7).
+11. ✅ Delete with Undo toast (16.8).
+12. ✅ Draft "Paper & Ink" palette, serif system fonts, night theme by system setting (15.3).
+13. ✅ CI: type check, tests, build, deploy to GitHub Pages.
+
+## Phase 1 — Data safety: export and import
+
+Goal: the user can never lose data.
+
+1. Export all data to `personae-backup-YYYY-MM-DD.json` with schema version (10.2, 3.11).
+2. Import: replace all, or merge by ID, newest `updatedAt` wins (10.4, 11.5).
+3. Share the file via the share sheet: Telegram, WhatsApp, AirDrop (18.12).
+4. Android share target: receive a file shared to Personae (18.12.2).
+5. Settings screen: version, storage status, "Check for updates" (3.6, 13.3).
+6. Backup reminder after N days without export (3.9).
+7. DB migration framework + "snapshot before migration" (13.5).
+
+## Phase 2 — Library: universes, works, editions
+
+Goal: many books and shows; names per translation.
+
+1. Works list: add/rename book or TV show (4.5.2, 4.8).
+2. "Reading now" work; app opens into it (16.3).
+3. Universes appear once a second work is added (4.6.1).
+4. Editions per work; pick the active edition (4.9.4–4.9.5).
+5. Names with work/edition scope; display name by active edition (4.9).
+6. Appearance: link a character to the works it appears in (4.5.4).
+
+## Phase 3 — Reading flow
+
+Goal: adding while reading takes under 10 seconds (16.11).
+
+1. Structured fields: gender, age, occupation, location, status (5.4).
+2. Quick note with optional page/chapter that remembers the last value (16.6).
+3. "First seen" marker (5.6).
+4. Tags + filter by tag, work, status (4.12, 8.3).
+5. Sorting: name, recently added, recently viewed, first seen (19.5.4).
+6. Recently viewed list (8.4).
+7. Bulk add: paste names, one per line (19.5.3).
+8. Search: transliteration-tolerant fuzzy match (8.2).
+9. Main actions within thumb reach (16.9).
+
+## Phase 4 — Relations
+
+Goal: who is whose mother, friend, enemy.
+
+1. Relation type catalog with inverses; symmetric types (6.3).
+2. Gender-neutral kinship shown gendered (6.4).
+3. Custom types (6.5).
+4. Optional "from work / until work" scope and note (6.6).
+5. Quick add from the card: type → pick character (6.7).
+6. Relations as tappable chips on the card (9.2).
+
+## Phase 5 — Terms: places, groups, items
+
+1. Entry kinds: character, place, group, item, term (20.2).
+2. Kind tabs in the list; kind icon in search (20.4).
+3. Link types: member of, lives in, owns, located in (20.3).
+4. Group card lists members (20.4.4).
+
+## Phase 6 — Cleanup tools
+
+1. Trash: deleted entries restorable for 30 days (19.5.2).
+2. Merge duplicates: names, notes, relations; old name becomes alias (19.5.1).
+
+## Phase 7 — Look and feel
+
+1. Final palette; decide serif-everywhere vs serif + sans (15.4, 15.3.2).
+2. Self-hosted book font (e.g. Literata) (18.5).
+3. Manual light/night switch (15.3.6).
+4. iOS splash screens (18.2.2).
+5. Reading mode: current book, search/add, recent only (17.2.5).
+6. "Keep screen awake" toggle (17.4).
+7. Accessibility pass + Lighthouse audit in CI (18.8, 18.10).
+
+## Phase 8 — Photos and book lookup
+
+1. Image module: resize on device to WebP, store as Blob (5.5).
+2. Character photos from gallery or camera (5.5).
+3. Book lookup: Open Library, fallback Google Books (21.3).
+4. Cover download and shrink; verify CORS first (21.5).
+5. Export with or without images (`.zip`) (5.5.3, 10.2).
+
+## Phase 9 — Visualization
+
+1. Local graph on the character card (12.2.1).
+2. Family tree (12.2.2).
+3. Full universe graph (12.2.3).
+
+## Phase 10 — Russian UI
+
+1. i18n layer for all strings (9.5.1). Start early: strings move to it gradually.
+2. Russian translation; language switch in Settings (9.5.2).
+
+## Parked
+
+1. LAN sync server (11.6).
+2. Cloud sync: Google Drive, Dropbox (11.4.2).
+3. TV show lookup via TVmaze (21.3.3).
+4. Barcode scanning (21.7).

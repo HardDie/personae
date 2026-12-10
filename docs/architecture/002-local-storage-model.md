@@ -1,0 +1,54 @@
+# 2. Local storage and data model
+
+* **Status:** Accepted
+* **Date:** 2026-12-10
+* **Authors:** @HardDie
+
+---
+
+## Context
+
+1. Data lives only on the device.
+2. Data must survive a browser cache cleanup.
+3. Later: export, import and merge between devices.
+4. One book now; many books, shows and translations later.
+
+## Considered options
+
+1. **IndexedDB via Dexie**
+   1. Won. Large quota, structured, indexed, small wrapper.
+2. **localStorage**
+   1. Lost. Small quota, strings only, sync API.
+3. **Raw IndexedDB**
+   1. Lost. Verbose; easy to get transactions wrong.
+
+## Decision
+
+Use option 1.
+
+1. Database `personae`, version 1.
+2. Tables: `universes`, `works`, `entries`.
+3. Every record: UUID `id`, `createdAt`, `updatedAt`, optional `deletedAt`.
+4. Delete is soft; it sets `deletedAt`.
+5. An entry has a `kind`; v1 creates only `character`.
+6. Names are a list: `main` or `alias`, optional work/edition scope.
+7. First launch creates "My library" with one book "My book".
+8. The app calls `navigator.storage.persist()` on every launch.
+9. Only `src/storage/repo.ts` reads and writes the database.
+
+## Consequences
+
+### Positive
+
+1. Merge by `id` + newest `updatedAt` needs no schema change.
+2. Undo and trash reuse soft delete.
+3. Adding books needs no migration; the universe already exists.
+
+### Negative and risks
+
+1. Users can still wipe data via "Clear site data".
+2. Soft-deleted rows stay until a trash cleanup exists.
+
+### Neutral
+
+1. Schema changes need a new Dexie version and upgrade step.
