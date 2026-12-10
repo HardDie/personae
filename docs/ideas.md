@@ -320,6 +320,7 @@ Legend:
        3. iOS: tap the file → "Save to Files" → Personae → Import.
     5. [sugg] File name: `personae-backup-YYYY-MM-DD.json` (or `.zip` with images).
        1. Standard extensions; custom ones confuse iOS and some messengers.
+       2. Shared files use `.txt`: Chrome on Android refuses to share `.json`.
 
 ## 19. Existing apps: inspire or discard
 

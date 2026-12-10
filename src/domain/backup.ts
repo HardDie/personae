@@ -21,10 +21,19 @@ export function createBackup(data: BackupData, now = Date.now()): BackupFile {
   return { app: BACKUP_APP, schemaVersion: BACKUP_SCHEMA_VERSION, exportedAt: now, ...data }
 }
 
+/**
+ * Saved backups are .json. Shared backups are .txt: Chrome on Android refuses
+ * to share .json files ("Permission denied"), but allows plain text.
+ * The content is the same JSON in both.
+ */
+export type BackupFormat = 'json' | 'txt'
+
+export const BACKUP_MIME: Record<BackupFormat, string> = { json: 'application/json', txt: 'text/plain' }
+
 /** personae-backup-2026-12-10.json (local date). */
-export function backupFileName(date: Date): string {
+export function backupFileName(date: Date, format: BackupFormat = 'json'): string {
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `personae-backup-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.json`
+  return `personae-backup-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.${format}`
 }
 
 function isMeta(value: unknown): value is Meta {

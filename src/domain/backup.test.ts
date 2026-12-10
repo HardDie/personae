@@ -32,6 +32,7 @@ describe('createBackup / parseBackup', () => {
 describe('backupFileName', () => {
   it('uses the local date', () => {
     expect(backupFileName(new Date(2026, 0, 5, 23, 59))).toBe('personae-backup-2026-01-05.json')
+    expect(backupFileName(new Date(2026, 0, 5), 'txt')).toBe('personae-backup-2026-01-05.txt')
   })
 })
 

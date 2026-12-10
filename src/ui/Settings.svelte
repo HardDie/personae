@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { BackupError, backupFileName, countLiveEntries, createBackup, parseBackup, type BackupFile } from '../domain/backup'
+  import { BACKUP_MIME, BackupError, backupFileName, type BackupFormat, countLiveEntries, createBackup, parseBackup, type BackupFile } from '../domain/backup'
   import { daysAgo } from '../domain/reminder'
   import { canShareFiles, downloadFile, shareFile } from '../pwa/share'
   import { checkForUpdate, reloadToUpdate, updateReady } from '../pwa/update'
@@ -9,7 +9,7 @@
 
   let { repo, onImported }: { repo: Repo; onImported: () => Promise<void> } = $props()
 
-  let file = $state<File | null>(null)
+  let json = $state('')
   let canShare = $state(false)
   let lastBackupAt = $state<number | undefined>()
   let storage = $state<PersistState | null>(null)
@@ -20,11 +20,10 @@
   let updateStatus = $state('')
   let picker: HTMLInputElement
 
-  // The file is built ahead of time: iOS only opens the share sheet straight from a tap.
+  // The data is read ahead of time: iOS only opens the share sheet straight from a tap.
   async function prepare() {
-    const backup = createBackup(await repo.exportData())
-    file = new File([JSON.stringify(backup)], backupFileName(new Date()), { type: 'application/json' })
-    canShare = canShareFiles(file)
+    json = JSON.stringify(createBackup(await repo.exportData()))
+    canShare = canShareFiles(backupFile('txt'))
     lastBackupAt = await repo.getSetting<number>(LAST_BACKUP_AT)
   }
 
@@ -32,6 +31,10 @@
     await prepare()
     storage = await persistState()
   })
+
+  function backupFile(format: BackupFormat): File {
+    return new File([json], backupFileName(new Date(), format), { type: BACKUP_MIME[format] })
+  }
 
   async function backedUp() {
     const now = Date.now()
@@ -41,19 +44,19 @@
   }
 
   async function send() {
-    if (!file) return
+    if (!json) return
     error = message = ''
     try {
-      if ((await shareFile(file)) === 'sent') await backedUp()
+      if ((await shareFile(backupFile('txt'))) === 'sent') await backedUp()
     } catch (e) {
       error = `Could not share: ${(e as Error).message}`
     }
   }
 
   async function save() {
-    if (!file) return
+    if (!json) return
     error = message = ''
-    downloadFile(file)
+    downloadFile(backupFile('json'))
     await backedUp()
   }
 
@@ -123,15 +126,16 @@
     it safe or to move it to another device.
   </p>
   <div class="buttons">
-    {#if canShare}<button class="primary" onclick={send} disabled={!file}>Send backup…</button>{/if}
-    <button class={canShare ? '' : 'primary'} onclick={save} disabled={!file}>Save backup file</button>
+    {#if canShare}<button class="primary" onclick={send} disabled={!json}>Send backup…</button>{/if}
+    <button class={canShare ? '' : 'primary'} onclick={save} disabled={!json}>Save backup file</button>
   </div>
 </section>
 
 <section>
   <h2 class="small-caps">Import</h2>
   <p class="hint">Open a backup file from another device or an older backup.</p>
-  <input bind:this={picker} type="file" accept="application/json,.json" onchange={picked} hidden />
+  <!-- No accept filter: Android pickers grey out files a messenger saved with an unknown type. -->
+  <input bind:this={picker} type="file" onchange={picked} hidden />
   <button onclick={() => picker.click()}>Choose backup file…</button>
 
   {#if pending}
