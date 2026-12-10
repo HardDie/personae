@@ -1,0 +1,51 @@
+# Toolchain and tasks. Install mise (https://mise.jdx.dev), then:
+#   mise install      # Node from [tools]
+#   mise run dev      # or: mise tasks  — to list everything
+# Tasks wrap the npm scripts in package.json, so plain npm still works.
+
+[tools]
+node = "26"
+
+[tasks.install]
+description = "Install npm dependencies (skipped when package-lock.json is unchanged)"
+run = "npm ci"
+sources = ["package.json", "package-lock.json"]
+outputs = ["node_modules/.package-lock.json"]
+
+[tasks.dev]
+description = "Dev server at http://localhost:5173/personae/"
+depends = ["install"]
+run = "npm run dev"
+
+[tasks.check]
+description = "Type check (Svelte + TypeScript)"
+depends = ["install"]
+run = "npm run check"
+
+[tasks.test]
+description = "Unit tests (Vitest)"
+depends = ["install"]
+run = "npm test"
+
+[tasks.e2e]
+description = "End-to-end tests (Playwright, installed Chrome)"
+depends = ["install"]
+run = "npm run e2e"
+
+[tasks.build]
+description = "Production build into dist/"
+depends = ["install"]
+run = "npm run build"
+
+[tasks.preview]
+description = "Serve the production build at http://localhost:4173/personae/"
+depends = ["build"]
+run = "npx vite preview --port 4173"
+
+[tasks.icons]
+description = "Regenerate PNG icons from assets/icon.svg (needs ImageMagick)"
+run = "./scripts/icons.sh"
+
+[tasks.ci]
+description = "Everything CI runs before deploy: check, unit tests, e2e"
+depends = ["check", "test", "e2e"]

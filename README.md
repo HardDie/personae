@@ -10,10 +10,13 @@ Your data stays on your device. Nothing is sent anywhere.
 
 ## Development
 
+Uses [mise](https://mise.jdx.dev) for Node and tasks:
+
 ```sh
-npm install
-npm run dev      # http://localhost:5173/personae/
-npm test
-npm run check
-npm run build && npm run preview
+mise install     # Node version from mise.toml
+mise run dev     # http://localhost:5173/personae/
+mise run ci      # type check, unit tests, e2e tests
+mise tasks       # list all tasks
 ```
+
+Plain `npm run …` scripts work too.

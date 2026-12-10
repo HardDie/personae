@@ -35,6 +35,9 @@ Use option 1.
 6. Version = `package.json` version + `+<CI run number>`.
 7. CI: check, test, build, deploy on push to `main`.
 8. Icons are rendered from `assets/icon.svg` by `scripts/icons.sh`.
+9. mise pins Node and runs tasks, locally and in CI.
+   1. CI: `jdx/mise-action@v4`, then `mise run ci` and `mise run build`.
+   2. Tasks wrap npm scripts; npm alone still works.
 
 ## Consequences
 

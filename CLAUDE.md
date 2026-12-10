@@ -29,6 +29,12 @@
 5. Commands
    1. `npm run dev`, `npm test`, `npm run check`, `npm run build`.
    2. `npm run icons` regenerates PNG icons; needs ImageMagick.
+   3. `npm run e2e`: Playwright tests in `e2e/` against the build.
+      1. Uses the installed Chrome (`channel: 'chrome'`).
+      2. The `test` from `e2e/helpers.ts` fails on any page error.
+   4. mise (`mise.toml`) pins Node and wraps the npm scripts as tasks.
+      1. `mise run ci` runs check, unit and e2e tests; CI uses it.
+      2. Add a new command as an npm script plus a mise task.
 
 6. Rules
    1. Hash routing only; GitHub Pages has no SPA fallback.
@@ -38,3 +44,25 @@
    5. Schema change: new Dexie version + upgrade + test.
    6. Commit messages carry no AI attribution lines.
    7. Pass `$state.raw` or `$state.snapshot` data to IndexedDB; proxies cannot be stored.
+
+7. Workflow for a roadmap phase
+   1. Read `docs/roadmap.md`, `docs/ideas.md`, ADRs and use cases first.
+   2. Before coding, list open questions for the author.
+      1. Ask only what changes the result; propose a default for each.
+      2. Stop and return the questions; wait for answers.
+   3. Keep the phase small; split items that grow too big.
+   4. Domain logic first, with unit tests; then storage; then UI.
+   5. Every data change: Dexie version + upgrade in `src/domain/migrate.ts`.
+      1. Bump the backup `schemaVersion` if the file shape changes.
+      2. Old backups must still import.
+   6. Add or extend e2e tests for each new user flow.
+   7. Run `npm run check`, `npm test`, `npm run e2e`; all must pass.
+   8. Look at the screens: screenshots at 390 px, light and dark.
+   9. Update docs in the same change.
+      1. Roadmap: mark items ✅, note what was deferred.
+      2. ADR for a new decision; edit an ADR for small drift.
+      3. A use case per new user-visible behavior.
+      4. Follow the short-line and append-only list rules.
+   10. Bump `package.json` version: minor per phase, patch per fix.
+   11. Do not commit; report the result and wait.
+   12. Report: what changed, choices made, deferred items, test results.
