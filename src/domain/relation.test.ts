@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest'
+import { createCharacter } from './entry'
+import {
+  capitalize,
+  cleanRole,
+  createRelation,
+  customWordSuggestions,
+  findDuplicate,
+  isCompleteRole,
+  otherEnd,
+  relationsOf,
+  roleOf,
+  roleWord,
+  scopeLabel,
+  withRole,
+} from './relation'
+import { mainName } from './entry'
+import type { Entry, Work } from './types'
+
+const person = (name: string, gender: Entry['gender'] = 'unknown'): Entry => ({ ...createCharacter('u', name), gender })
+const catelyn = person('Catelyn', 'female')
+const arya = person('Arya', 'female')
+const ned = person('Ned', 'male')
+
+describe('createRelation / roleOf', () => {
+  it('stores "other is <type> of me" and reads back from both ends', () => {
+    // On Arya's card: Catelyn is her parent.
+    const r = createRelation('u', arya.id, catelyn.id, { type: 'parent' }, 5)
+    expect(r).toMatchObject({ universeId: 'u', fromId: catelyn.id, toId: arya.id, type: 'parent', note: '', createdAt: 5, updatedAt: 5 })
+    expect(r).not.toHaveProperty('label')
+    expect(roleOf(r, arya.id)).toEqual({ type: 'parent' })
+    expect(roleOf(r, catelyn.id)).toEqual({ type: 'child' })
+    expect(otherEnd(r, arya.id)).toBe(catelyn.id)
+    expect(otherEnd(r, catelyn.id)).toBe(arya.id)
+  })
+
+  it('symmetric types read the same from both ends', () => {
+    const r = createRelation('u', arya.id, ned.id, { type: 'friend' })
+    expect(roleOf(r, arya.id)).toEqual({ type: 'friend' })
+    expect(roleOf(r, ned.id)).toEqual({ type: 'friend' })
+  })
+
+  it('custom types keep both words, or one word both ways', () => {
+    const r = createRelation('u', catelyn.id, arya.id, { type: 'custom', label: ' sworn sword ', inverseLabel: 'liege' })
+    expect(r).toMatchObject({ fromId: arya.id, label: 'sworn sword', inverseLabel: 'liege' })
+    expect(roleOf(r, catelyn.id)).toEqual({ type: 'custom', label: 'sworn sword', inverseLabel: 'liege' })
+    expect(roleOf(r, arya.id)).toEqual({ type: 'custom', label: 'liege', inverseLabel: 'sworn sword' })
+
+    const same = createRelation('u', catelyn.id, arya.id, { type: 'custom', label: 'pen pal', inverseLabel: 'Pen pal' })
+    expect(same.inverseLabel).toBe('')
+    expect(roleOf(same, arya.id)).toEqual({ type: 'custom', label: 'pen pal', inverseLabel: '' })
+  })
+
+  it('unknown types from a newer app keep their id', () => {
+    const r = { ...createRelation('u', arya.id, ned.id, { type: 'friend' }), type: 'member-of' }
+    expect(roleOf(r, arya.id).type).toBe('member-of')
+    expect(roleOf(r, ned.id).type).toBe('member-of')
+    expect(roleWord({ type: 'member-of' }, ned)).toBe('related')
+  })
+})
+
+describe('withRole', () => {
+  it('re-orients the record and keeps id, note and scope', () => {
+    const r = { ...createRelation('u', arya.id, ned.id, { type: 'parent' }), note: 'n', fromWorkId: 'w' }
+    // On Ned's card: Arya is now his ward.
+    const next = withRole(r, ned.id, arya.id, { type: 'ward', label: 'x' })
+    expect(next).toMatchObject({ id: r.id, fromId: arya.id, toId: ned.id, type: 'ward', note: 'n', fromWorkId: 'w' })
+    expect(next).not.toHaveProperty('label')
+  })
+})
+
+describe('cleanRole / isCompleteRole', () => {
+  it('needs a word only for custom roles', () => {
+    expect(isCompleteRole({ type: 'friend' })).toBe(true)
+    expect(isCompleteRole({ type: 'custom', label: '  ' })).toBe(false)
+    expect(cleanRole({ type: 'friend', label: 'x' })).toEqual({ type: 'friend' })
+  })
+})
+
+describe('roleWord', () => {
+  it('genders by the other end', () => {
+    expect(roleWord({ type: 'parent' }, catelyn)).toBe('mother')
+    expect(roleWord({ type: 'child' }, ned)).toBe('son')
+    expect(roleWord({ type: 'sibling' }, person('X'))).toBe('sibling')
+    expect(roleWord({ type: 'custom', label: 'liege' }, ned)).toBe('liege')
+  })
+})
+
+describe('findDuplicate', () => {
+  it('matches the same fact from either end, ignores deleted ones', () => {
+    const r = createRelation('u', arya.id, catelyn.id, { type: 'parent' })
+    expect(findDuplicate([r], arya.id, catelyn.id, { type: 'parent' })).toBe(r)
+    expect(findDuplicate([r], catelyn.id, arya.id, { type: 'child' })).toBe(r)
+    expect(findDuplicate([r], arya.id, catelyn.id, { type: 'friend' })).toBeUndefined()
+    expect(findDuplicate([r], arya.id, ned.id, { type: 'parent' })).toBeUndefined()
+    expect(findDuplicate([{ ...r, deletedAt: 1 }], arya.id, catelyn.id, { type: 'parent' })).toBeUndefined()
+  })
+
+  it('matches symmetric and custom roles from either end', () => {
+    const s = createRelation('u', arya.id, ned.id, { type: 'sibling' })
+    expect(findDuplicate([s], ned.id, arya.id, { type: 'sibling' })).toBe(s)
+    const c = createRelation('u', arya.id, ned.id, { type: 'custom', label: 'Liege', inverseLabel: 'vassal' })
+    expect(findDuplicate([c], ned.id, arya.id, { type: 'custom', label: 'vassal', inverseLabel: 'liege' })).toBe(c)
+    expect(findDuplicate([c], arya.id, ned.id, { type: 'custom', label: 'liege' })).toBeUndefined()
+  })
+})
+
+describe('relationsOf', () => {
+  it('lists live relations with live other ends, family first, then by name', () => {
+    const gone = { ...person('Ghost'), deletedAt: 1 }
+    const rels = [
+      createRelation('u', arya.id, ned.id, { type: 'friend' }),
+      createRelation('u', arya.id, catelyn.id, { type: 'parent' }),
+      createRelation('u', arya.id, ned.id, { type: 'parent' }),
+      createRelation('u', arya.id, gone.id, { type: 'enemy' }),
+      { ...createRelation('u', arya.id, ned.id, { type: 'rival' }), deletedAt: 2 },
+      createRelation('u', ned.id, catelyn.id, { type: 'spouse' }),
+    ]
+    const views = relationsOf(arya.id, rels, [arya, ned, catelyn, gone], mainName)
+    expect(views.map((v) => `${v.word} ${mainName(v.other)}`)).toEqual(['mother Catelyn', 'father Ned', 'friend Ned'])
+    expect(views[0].group).toBe('family')
+    expect(relationsOf(catelyn.id, rels, [arya, ned, catelyn], mainName).map((v) => v.word)).toEqual(['daughter', 'husband'])
+  })
+})
+
+describe('scopeLabel', () => {
+  const work = (id: string, title: string, deletedAt?: number): Work =>
+    ({ id, universeId: 'u', type: 'book', title, editions: [], createdAt: 0, updatedAt: 0, deletedAt })
+  const works = [work('a', 'Book 1'), work('b', 'Book 3'), work('x', 'Gone', 1)]
+
+  it('describes the work range', () => {
+    expect(scopeLabel({}, works)).toBe('')
+    expect(scopeLabel({ fromWorkId: 'a', untilWorkId: 'b' }, works)).toBe('Book 1 → Book 3')
+    expect(scopeLabel({ fromWorkId: 'a', untilWorkId: 'a' }, works)).toBe('Book 1')
+    expect(scopeLabel({ fromWorkId: 'b' }, works)).toBe('from Book 3')
+    expect(scopeLabel({ untilWorkId: 'a' }, works)).toBe('until Book 1')
+    expect(scopeLabel({ fromWorkId: 'x', untilWorkId: 'a' }, works)).toBe('until Book 1')
+  })
+})
+
+describe('customWordSuggestions', () => {
+  it('collects custom words of live relations', () => {
+    const c = createRelation('u', arya.id, ned.id, { type: 'custom', label: 'liege', inverseLabel: 'sworn sword' })
+    const d = { ...createRelation('u', arya.id, ned.id, { type: 'custom', label: 'old' }), deletedAt: 1 }
+    const f = createRelation('u', arya.id, ned.id, { type: 'friend' })
+    expect(customWordSuggestions([c, d, f])).toEqual(['liege', 'sworn sword'])
+  })
+})
+
+describe('capitalize', () => {
+  it('upper-cases the first letter', () => {
+    expect(capitalize('mother')).toBe('Mother')
+    expect(capitalize('')).toBe('')
+  })
+})

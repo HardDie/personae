@@ -4,7 +4,7 @@ import { resolveCurrentWork } from '../domain/library'
 import { mergeRecords } from '../domain/merge'
 import { markViewed, type Viewed } from '../domain/recent'
 import { isSortKey, type SortKey } from '../domain/sort'
-import type { Entry, Id, Universe, Work } from '../domain/types'
+import type { Entry, Id, Relation, Universe, Work } from '../domain/types'
 import type { PersonaeDb } from './db'
 
 export interface ImportStats {
@@ -28,7 +28,7 @@ export interface DataStats {
 
 /** The only module that reads and writes the database. UI goes through it. */
 export function createRepo(db: PersonaeDb) {
-  const tables = [db.universes, db.works, db.entries] as const
+  const tables = [db.universes, db.works, db.entries, db.relations] as const
 
   return {
     /**
@@ -148,12 +148,38 @@ export function createRepo(db: PersonaeDb) {
       await db.entries.put({ ...rest, updatedAt: now })
     },
 
+    /**
+     * Live relations of a universe. Relations whose other end is deleted are
+     * kept: undoing the delete brings them back. Readers skip them.
+     */
+    async listRelations(universeId: Id): Promise<Relation[]> {
+      return (await db.relations.where('universeId').equals(universeId).toArray()).filter((r) => !r.deletedAt)
+    },
+
+    async saveRelation(relation: Relation, now = Date.now()): Promise<Relation> {
+      const saved = { ...relation, updatedAt: now }
+      await db.relations.put(saved)
+      return saved
+    },
+
+    async deleteRelation(id: Id, now = Date.now()): Promise<void> {
+      await db.relations.update(id, { deletedAt: now, updatedAt: now })
+    },
+
+    async restoreRelation(id: Id, now = Date.now()): Promise<void> {
+      const relation = await db.relations.get(id)
+      if (!relation) return
+      const { deletedAt: _, ...rest } = relation
+      await db.relations.put({ ...rest, updatedAt: now })
+    },
+
     /** Everything, including soft-deleted records, so deletes travel to other devices. */
     async exportData(): Promise<BackupData> {
       return db.transaction('r', tables, async () => ({
         universes: await db.universes.toArray(),
         works: await db.works.toArray(),
         entries: await db.entries.toArray(),
+        relations: await db.relations.toArray(),
       }))
     },
 
@@ -164,6 +190,7 @@ export function createRepo(db: PersonaeDb) {
         await db.universes.bulkPut(data.universes)
         await db.works.bulkPut(data.works)
         await db.entries.bulkPut(data.entries)
+        await db.relations.bulkPut(data.relations)
       })
     },
 
@@ -174,10 +201,12 @@ export function createRepo(db: PersonaeDb) {
           mergeRecords(await db.universes.toArray(), data.universes),
           mergeRecords(await db.works.toArray(), data.works),
           mergeRecords(await db.entries.toArray(), data.entries),
+          mergeRecords(await db.relations.toArray(), data.relations),
         ] as const
         await db.universes.bulkPut(results[0].toPut)
         await db.works.bulkPut(results[1].toPut)
         await db.entries.bulkPut(results[2].toPut)
+        await db.relations.bulkPut(results[3].toPut)
         return results.reduce<ImportStats>(
           (sum, r) => ({ added: sum.added + r.added, updated: sum.updated + r.updated, unchanged: sum.unchanged + r.unchanged }),
           { added: 0, updated: 0, unchanged: 0 },
@@ -185,13 +214,13 @@ export function createRepo(db: PersonaeDb) {
       })
     },
 
-    /** Newest change and oldest record over all entries, for the backup reminder. */
+    /** Newest change and oldest record over entries and relations, for the backup reminder. */
     async dataStats(): Promise<DataStats> {
-      const entries = await db.entries.toArray()
-      if (entries.length === 0) return {}
+      const records = [...(await db.entries.toArray()), ...(await db.relations.toArray())]
+      if (records.length === 0) return {}
       return {
-        lastChangeAt: Math.max(...entries.map((e) => e.updatedAt)),
-        firstCreatedAt: Math.min(...entries.map((e) => e.createdAt)),
+        lastChangeAt: Math.max(...records.map((r) => r.updatedAt)),
+        firstCreatedAt: Math.min(...records.map((r) => r.createdAt)),
       }
     },
 

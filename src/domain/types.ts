@@ -86,3 +86,30 @@ export interface Entry extends Meta {
   log: NoteItem[]
   firstSeen?: FirstSeen
 }
+
+/** Relation groups; the graph views (Phase 9) colour edges by them. */
+export type RelationGroup = 'family' | 'friendly' | 'hostile' | 'other'
+
+/** Type id of a user-defined relation; its words live on the record. */
+export const CUSTOM_TYPE = 'custom'
+
+/**
+ * A link between two entries of one universe.
+ * Reads "from is <type> of to": parent from Catelyn to Arya = Catelyn is Arya's parent.
+ * For symmetric types the order does not matter.
+ */
+export interface Relation extends Meta {
+  universeId: Id
+  fromId: Id
+  toId: Id
+  /** Built-in type id (see relationTypes.ts) or `custom`. */
+  type: string
+  /** Custom types only: what `from` is to `to`, e.g. "sworn sword". */
+  label?: string
+  /** Custom types only: what `to` is to `from`; empty means the same word both ways. */
+  inverseLabel?: string
+  note: string
+  /** Optional time scope at work level; both empty by default. */
+  fromWorkId?: Id
+  untilWorkId?: Id
+}

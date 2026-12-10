@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { BackupError, backupFileName, countLiveEntries, createBackup, parseBackup } from './backup'
 import { createCharacter } from './entry'
+import { createRelation } from './relation'
 
 const data = () => {
   const gone = createCharacter('u', 'Ghost')
   gone.deletedAt = 1
-  return { universes: [], works: [], entries: [createCharacter('u', 'Arya'), gone] }
+  const arya = createCharacter('u', 'Arya')
+  return { universes: [], works: [], entries: [arya, gone], relations: [createRelation('u', arya.id, gone.id, { type: 'friend' })] }
 }
 
 describe('createBackup / parseBackup', () => {
   it('round-trips through JSON', () => {
     const backup = createBackup(data(), 42)
-    expect(backup).toMatchObject({ app: 'personae', schemaVersion: 3, exportedAt: 42 })
+    expect(backup).toMatchObject({ app: 'personae', schemaVersion: 4, exportedAt: 42 })
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup)
   })
 
@@ -26,6 +28,8 @@ describe('createBackup / parseBackup', () => {
     expect(() => parseBackup(JSON.stringify(bad))).toThrow('"entries"')
     const missing = { ...createBackup(data()), works: undefined }
     expect(() => parseBackup(JSON.stringify(missing))).toThrow('"works"')
+    const noRelations = { ...createBackup(data()), relations: undefined }
+    expect(() => parseBackup(JSON.stringify(noRelations))).toThrow('"relations"')
   })
 })
 
@@ -55,6 +59,7 @@ describe('v1 backups', () => {
     const parsed = parseBackup(JSON.stringify(v1))
     expect(parsed.works[0].editions).toEqual([])
     expect(parsed.entries[0].workIds).toEqual(['w'])
+    expect(parsed.relations).toEqual([])
   })
 })
 
@@ -72,5 +77,14 @@ describe('v2 backups', () => {
     }
     const [entry] = parseBackup(JSON.stringify(v2)).entries
     expect(entry).toMatchObject({ workIds: [], notes: 'n', status: 'unknown', gender: 'unknown', tags: [], log: [], updatedAt: 1 })
+  })
+})
+
+describe('v3 backups', () => {
+  it('import with no relations', () => {
+    const v3 = { ...createBackup(data()), schemaVersion: 3, relations: undefined }
+    const parsed = parseBackup(JSON.stringify(v3))
+    expect(parsed.relations).toEqual([])
+    expect(parsed.entries).toHaveLength(2)
   })
 })

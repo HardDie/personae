@@ -26,8 +26,8 @@
 
 Use option 1.
 
-1. Database `personae`, version 4.
-2. Tables: `universes`, `works`, `entries`, `settings`.
+1. Database `personae`, version 5.
+2. Tables: `universes`, `works`, `entries`, `relations`, `settings`.
 3. Every record: UUID `id`, `createdAt`, `updatedAt`, optional `deletedAt`.
 4. Delete is soft; it sets `deletedAt`.
 5. An entry has a `kind`; v1 creates only `character`.
@@ -45,6 +45,8 @@ Use option 1.
 12. Series, works and editions: see [004](004-series-works-editions.md).
 13. v4 upgrade: entries get structured fields, tags and quick notes.
     1. Details: see [005](005-reading-flow-fields.md).
+14. v5 adds the `relations` table; no data upgrade.
+    1. Details: see [008](008-relations.md).
 
 ## Consequences
 

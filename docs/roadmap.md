@@ -90,16 +90,23 @@ Split in two steps: 3a the card, 3b the list.
    2. Fixed "Add note" button on the card.
    3. iOS keyboard handling still needs a check on a real device.
 
-## Phase 4 — Relations
+## Phase 4 — Relations ✅
 
 Goal: who is whose mother, friend, enemy.
 
-1. Relation type catalog with inverses; symmetric types (6.3).
-2. Gender-neutral kinship shown gendered (6.4).
-3. Custom types (6.5).
-4. Optional "from work / until work" scope and note (6.6).
-5. Quick add from the card: type → pick character (6.7).
-6. Relations as tappable chips on the card (9.2).
+1. ✅ Relation type catalog with inverses; symmetric types (6.3).
+   1. Family, friends, foes, other; 31 built-in types.
+2. ✅ Gender-neutral kinship shown gendered (6.4).
+   1. The word follows the other character's gender.
+3. ✅ Custom types (6.5).
+   1. Word and optional reverse word on the relation; suggested from the series.
+   2. No screen to rename a custom type everywhere.
+4. ✅ Optional "from work / until work" scope and note (6.6).
+   1. Scope is only a label; all relations always show.
+5. ✅ Quick add from the card: type → pick character (6.7).
+   1. "Relate" in the card's bottom bar; the picker can add a new character.
+6. ✅ Relations as tappable chips on the card (9.2).
+7. ✅ DB v5 and backup `schemaVersion` 4; older backups still import.
 
 ## Phase 5 — Terms: places, groups, items
 

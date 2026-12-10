@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { entryHref, parseHash, workHref } from './router'
+import { entryHref, parseHash, relateHref, workHref } from './router'
 
 describe('parseHash', () => {
   it('parses home for empty or unknown hashes', () => {
@@ -21,5 +21,9 @@ describe('parseHash', () => {
 
   it('round-trips an entry link', () => {
     expect(parseHash(entryHref('a b/c'))).toEqual({ name: 'entry', id: 'a b/c' })
+  })
+
+  it('round-trips a relation picker link', () => {
+    expect(parseHash(relateHref('a b/c'))).toEqual({ name: 'relate', id: 'a b/c' })
   })
 })

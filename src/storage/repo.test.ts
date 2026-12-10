@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_UNIVERSE_ID, DEFAULT_WORK_ID } from '../domain/defaults'
 import { createCharacter } from '../domain/entry'
+import { createRelation } from '../domain/relation'
 import { createUniverse, createWork } from '../domain/work'
 import Dexie from 'dexie'
 import { PersonaeDb } from './db'
@@ -91,7 +92,7 @@ describe('backup', () => {
     await repo.ensureLibrary()
     await repo.saveEntry(createCharacter(DEFAULT_UNIVERSE_ID, 'Arya'))
     const bran = createCharacter(DEFAULT_UNIVERSE_ID, 'Bran')
-    await repo.importReplace({ universes: [], works: [], entries: [bran] })
+    await repo.importReplace({ universes: [], works: [], entries: [bran], relations: [] })
     expect(await db.universes.count()).toBe(0)
     expect((await db.entries.toArray()).map((e) => e.id)).toEqual([bran.id])
   })
@@ -103,6 +104,8 @@ describe('dataStats and settings', () => {
     await repo.saveEntry(createCharacter('u', 'A', 10), 30)
     await repo.saveEntry(createCharacter('u', 'B', 20), 25)
     expect(await repo.dataStats()).toEqual({ lastChangeAt: 30, firstCreatedAt: 10 })
+    await repo.saveRelation(createRelation('u', 'a', 'b', { type: 'friend' }, 12), 40)
+    expect(await repo.dataStats()).toEqual({ lastChangeAt: 40, firstCreatedAt: 10 })
   })
 
   it('stores settings', async () => {
@@ -235,5 +238,71 @@ describe('addEntries', () => {
   it('saves many entries at once', async () => {
     await repo.addEntries([createCharacter('u1', 'A'), createCharacter('u1', 'B')])
     expect((await repo.listEntries('u1')).length).toBe(2)
+  })
+})
+
+describe('relations', () => {
+  it('saves, lists live ones per universe, soft-deletes and restores', async () => {
+    const r = await repo.saveRelation(createRelation('u1', 'a', 'b', { type: 'parent' }, 1), 5)
+    expect(r.updatedAt).toBe(5)
+    await repo.saveRelation(createRelation('u2', 'c', 'd', { type: 'friend' }))
+    expect((await repo.listRelations('u1')).map((x) => x.id)).toEqual([r.id])
+
+    await repo.deleteRelation(r.id, 7)
+    expect(await repo.listRelations('u1')).toEqual([])
+    await repo.restoreRelation(r.id, 8)
+    const restored = (await repo.listRelations('u1'))[0]
+    expect(restored.deletedAt).toBeUndefined()
+    expect(restored.updatedAt).toBe(8)
+  })
+
+  it('keeps relations when a character is deleted, so undo brings them back', async () => {
+    const a = await repo.saveEntry(createCharacter('u1', 'A'))
+    const b = await repo.saveEntry(createCharacter('u1', 'B'))
+    await repo.saveRelation(createRelation('u1', a.id, b.id, { type: 'friend' }))
+    await repo.deleteEntry(b.id)
+    expect(await repo.listRelations('u1')).toHaveLength(1)
+  })
+
+  it('travel in backups: export, merge newest-wins, replace', async () => {
+    const r = await repo.saveRelation(createRelation('u1', 'a', 'b', { type: 'friend' }, 1), 1)
+    const data = await repo.exportData()
+    expect(data.relations.map((x) => x.id)).toEqual([r.id])
+
+    const otherDb = new PersonaeDb(`test-${crypto.randomUUID()}`)
+    const other = createRepo(otherDb)
+    await other.saveRelation({ ...r, note: 'older' }, 0)
+    const added = await other.saveRelation(createRelation('u1', 'a', 'c', { type: 'enemy' }), 2)
+    const stats = await other.importMerge(data)
+    expect(stats).toEqual({ added: 0, updated: 1, unchanged: 0 })
+    expect((await other.listRelations('u1')).map((x) => [x.id, x.note]).sort()).toEqual(
+      [[r.id, ''], [added.id, '']].sort(),
+    )
+
+    await other.importReplace({ ...data, relations: [] })
+    expect(await otherDb.relations.count()).toBe(0)
+  })
+})
+
+describe('database upgrade to v5', () => {
+  it('adds an empty relations table and keeps v4 data', async () => {
+    const name = `test-${crypto.randomUUID()}`
+    const old = new Dexie(name)
+    old.version(4).stores({
+      universes: 'id, updatedAt',
+      works: 'id, universeId, updatedAt',
+      entries: 'id, universeId, updatedAt',
+      settings: 'key',
+    })
+    const arya = createCharacter('u', 'Arya', 1)
+    await old.table('entries').put(arya)
+    old.close()
+
+    const upgraded = new PersonaeDb(name)
+    expect(await upgraded.entries.get(arya.id)).toEqual(arya)
+    expect(await upgraded.relations.count()).toBe(0)
+    await upgraded.relations.put(createRelation('u', arya.id, 'x', { type: 'friend' }))
+    expect(await upgraded.relations.where('toId').equals(arya.id).count()).toBe(1)
+    upgraded.close()
   })
 })

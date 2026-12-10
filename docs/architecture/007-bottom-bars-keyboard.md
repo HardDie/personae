@@ -28,8 +28,9 @@ Use option 1.
 
 1. `BottomBar.svelte` is a fixed bar at the bottom of the screen.
    1. Home: the find/add field and the "Add" button.
-   2. Card: "Add note"; it opens the quick-note box in the bar.
+   2. Card: "Relate" and "Add note"; the note box opens in the bar.
    3. Add many: the "Add N characters" button.
+   4. Relation picker: the find/add field for the other character.
 2. The bar publishes its height as `--bar-height`.
    1. The page pads its bottom by it.
    2. The toast sits above it.

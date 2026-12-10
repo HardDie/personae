@@ -1,0 +1,223 @@
+<script lang="ts">
+  import { flushSync, onMount } from 'svelte'
+  import { createCharacter, makeFirstSeen } from '../domain/entry'
+  import { displayName, type NameScope } from '../domain/names'
+  import { capitalize, createRelation, customWordSuggestions, findDuplicate, isCompleteRole, roleWord, type Role } from '../domain/relation'
+  import { genderedHint, GROUP_LABEL, GROUP_ORDER, RELATION_TYPES } from '../domain/relationTypes'
+  import { hasExactMatch, search } from '../domain/search'
+  import { CUSTOM_TYPE, type Entry, type Id, type Relation, type Work } from '../domain/types'
+  import { activeEdition } from '../domain/work'
+  import { entryHref } from '../router'
+  import type { Repo } from '../storage/repo'
+  import BottomBar from './BottomBar.svelte'
+  import { showToast } from './toast'
+
+  let { repo, id }: { repo: Repo; id: Id } = $props()
+
+  let me = $state.raw<Entry | null>(null)
+  let missing = $state(false)
+  /** Other live entries of the series. */
+  let others = $state.raw<Entry[]>([])
+  let relations = $state.raw<Relation[]>([])
+  /** The work being read, if it belongs to this series. */
+  let readingWork = $state.raw<Work | undefined>()
+  /** Step 1 result; step 2 starts once it is set. */
+  let role = $state.raw<Role | null>(null)
+  let customOpen = $state(false)
+  let customWord = $state('')
+  let customInverse = $state('')
+  let query = $state('')
+  let busy = false
+  let searchBox = $state<HTMLInputElement>()
+  let customBox = $state<HTMLInputElement>()
+
+  const groups = GROUP_ORDER.map((group) => ({ group, types: RELATION_TYPES.filter((t) => t.group === group) }))
+
+  let scope = $derived<NameScope>(
+    readingWork ? { workId: readingWork.id, editionId: activeEdition(readingWork)?.id } : {},
+  )
+  let myName = $derived(me ? displayName(me, scope) : '')
+  let suggestions = $derived(customWordSuggestions(relations))
+  let results = $derived(
+    query.trim() ? search(others, query) : [...others].sort((a, b) => displayName(a, scope).localeCompare(displayName(b, scope))),
+  )
+  let canAdd = $derived(query.trim() !== '' && !hasExactMatch(others, query))
+  /** "Mother / father" style title of the chosen role. */
+  let roleTitle = $derived(role ? capitalize(roleWord(role, { gender: 'unknown' })) : '')
+
+  onMount(async () => {
+    const e = await repo.getEntry(id)
+    if (!e || e.deletedAt) {
+      missing = true
+      return
+    }
+    me = e
+    others = (await repo.listEntries(e.universeId)).filter((x) => x.id !== e.id)
+    relations = await repo.listRelations(e.universeId)
+    const reading = (await repo.readingContext())?.work
+    readingWork = reading?.universeId === e.universeId ? reading : undefined
+  })
+
+  /** Picks the role; the search field opens and focuses in the same tap (iOS keyboard). */
+  function choose(next: Role) {
+    role = next
+    flushSync()
+    searchBox?.focus()
+  }
+
+  function openCustom() {
+    customOpen = true
+    flushSync()
+    customBox?.focus()
+  }
+
+  function submitCustom(event: SubmitEvent) {
+    event.preventDefault()
+    const next: Role = { type: CUSTOM_TYPE, label: customWord, inverseLabel: customInverse }
+    if (isCompleteRole(next)) choose(next)
+  }
+
+  /** Back to the card this picker was opened from. */
+  function done() {
+    if (history.length > 1) history.back()
+    else location.replace(entryHref(id))
+  }
+
+  /** Saves the relation (unless it exists) and goes back. Callers set `busy` first. */
+  async function save(other: Entry) {
+    if (!me || !role) return
+    const chosen = role
+    const duplicate = findDuplicate(relations, me.id, other.id, chosen)
+    if (duplicate) {
+      showToast({ message: `Already linked: ${roleWord(chosen, other)} · ${displayName(other, scope)}` })
+    } else {
+      await repo.saveRelation(createRelation(me.universeId, me.id, other.id, chosen))
+    }
+    done()
+  }
+
+  async function link(other: Entry) {
+    if (busy) return
+    busy = true
+    await save(other)
+  }
+
+  async function addAndLink() {
+    const name = query.trim()
+    if (!me || !role || busy || !name) return
+    busy = true
+    query = ''
+    // Like Home: the work being read and its last place; else the works of this character.
+    const workIds = readingWork ? [readingWork.id] : [...me.workIds]
+    const firstSeen = readingWork ? makeFirstSeen(readingWork.id, await repo.getLastPlace(readingWork.id)) : undefined
+    const entry = await repo.saveEntry(createCharacter(me.universeId, name, Date.now(), workIds, firstSeen))
+    await save(entry)
+  }
+
+  function submitSearch(event: SubmitEvent) {
+    event.preventDefault()
+    if (results[0] && !canAdd) link(results[0])
+    else if (canAdd) addAndLink()
+  }
+</script>
+
+<nav><a href={entryHref(id)} class="back" onclick={(e) => { e.preventDefault(); done() }}>‹ {myName || 'Back'}</a></nav>
+
+{#if missing}
+  <p class="missing">This character does not exist.</p>
+{:else if me && !role}
+  <h1 class="small-caps">Who is this to {myName}?</h1>
+  {#each groups as { group, types } (group)}
+    <section>
+      <h2 class="small-caps">{GROUP_LABEL[group]}</h2>
+      <ul class="types">
+        {#each types as type (type.id)}
+          {@const hint = genderedHint(type.words)}
+          <li>
+            <button type="button" onclick={() => choose({ type: type.id })}>
+              {capitalize(type.words.neutral)}{#if hint}<span class="hint">{hint}</span>{/if}
+            </button>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/each}
+
+  <section>
+    <h2 class="small-caps">Your own</h2>
+    {#if customOpen}
+      <form class="custom" onsubmit={submitCustom}>
+        <label>
+          <span class="small-caps">They are {myName}'s…</span>
+          <input bind:this={customBox} bind:value={customWord} list="custom-words" placeholder="sworn sword, squire, double" aria-label="Their role" />
+        </label>
+        <label>
+          <span class="small-caps">And {myName} is their… (if different)</span>
+          <input bind:value={customInverse} list="custom-words" placeholder="liege, knight" aria-label="{myName}'s role" />
+        </label>
+        <button class="primary" type="submit" disabled={!customWord.trim()}>Next</button>
+      </form>
+      <datalist id="custom-words">
+        {#each suggestions as option (option)}<option value={option}></option>{/each}
+      </datalist>
+    {:else}
+      <button type="button" class="wide" onclick={openCustom}>Custom type…</button>
+    {/if}
+  </section>
+{:else if me && role}
+  <div class="chosen">
+    <span><span class="small-caps">{roleTitle}</span> of {myName}</span>
+    <button type="button" onclick={() => (role = null)}>Change</button>
+  </div>
+
+  {#if others.length === 0 && !query}
+    <p class="empty">No other characters yet. Type a name below to add one.</p>
+  {:else if results.length === 0 && query.trim()}
+    <p class="empty">No one by that name.</p>
+  {/if}
+
+  <ul class="list">
+    {#each results as other (other.id)}
+      <li><button type="button" onclick={() => link(other)}>{displayName(other, scope)}</button></li>
+    {/each}
+  </ul>
+
+  <BottomBar>
+    {#if canAdd}
+      <button class="primary add" onclick={addAndLink}>Add “{query.trim()}”</button>
+    {/if}
+    <form onsubmit={submitSearch}>
+      <input
+        bind:this={searchBox}
+        type="search"
+        placeholder="Find or add a character…"
+        aria-label="Find or add the other character"
+        autocomplete="off"
+        enterkeyhint="go"
+        bind:value={query}
+      />
+    </form>
+  </BottomBar>
+{/if}
+
+<style>
+  nav { padding: 0.75rem 0; }
+  .back { text-decoration: none; color: var(--accent); display: inline-block; min-height: var(--tap); line-height: var(--tap); }
+  .missing, .empty { color: var(--ink-faded); font-style: italic; }
+  .empty { text-align: center; margin-top: 2rem; }
+  h1 { font-size: 1.3rem; margin: 0.25rem 0 0.5rem; }
+  h2 { font-size: 0.85rem; font-weight: normal; color: var(--ink-faded); margin: 1rem 0 0.4rem; }
+  .types { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .types button { border-radius: 999px; padding: 0.2rem 0.9rem; display: inline-flex; flex-direction: column; justify-content: center; line-height: 1.15; }
+  .hint { font-size: 0.75rem; color: var(--ink-faded); }
+  .custom { display: grid; gap: 0.75rem; }
+  .custom label span { display: block; color: var(--ink-faded); margin-bottom: 0.25rem; }
+  .wide { width: 100%; }
+  .chosen { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--gilt); font-size: 1.1rem; }
+  .chosen .small-caps { font-weight: 600; }
+  .chosen button { flex: none; }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li { border-bottom: 1px solid var(--rule); }
+  .list button { display: block; width: 100%; text-align: left; border: none; border-radius: 0; background: transparent; padding: 0.7rem 0.25rem; }
+  .add { width: 100%; margin-bottom: 0.5rem; }
+</style>

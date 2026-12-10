@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { upgradeEntry, upgradeWork } from '../domain/migrate'
-import type { Entry, Universe, Work } from '../domain/types'
+import type { Entry, Relation, Universe, Work } from '../domain/types'
 
 /** Small key-value store for app state, e.g. the last backup time. */
 export interface Setting {
@@ -13,6 +13,7 @@ export class PersonaeDb extends Dexie {
   universes!: EntityTable<Universe, 'id'>
   works!: EntityTable<Work, 'id'>
   entries!: EntityTable<Entry, 'id'>
+  relations!: EntityTable<Relation, 'id'>
   settings!: EntityTable<Setting, 'key'>
 
   constructor(name = 'personae') {
@@ -47,6 +48,11 @@ export class PersonaeDb extends Dexie {
           ref.value = upgradeEntry(e, works)
         })
       })
+    // v5: relations between entries. A new table needs no data upgrade.
+    // fromId/toId are indexed for the card, merge of duplicates and graphs.
+    this.version(5).stores({
+      relations: 'id, universeId, fromId, toId, updatedAt',
+    })
   }
 }
 

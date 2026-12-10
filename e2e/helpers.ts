@@ -66,3 +66,19 @@ export async function addNote(page: Page, text: string, place?: string): Promise
   await page.getByRole('button', { name: 'Save note' }).click()
   await expect(page.getByRole('button', { name: 'Add note' })).toBeVisible()
 }
+
+/** Chip texts in the card's Relations section, e.g. "Mother Catelyn". */
+export function chips(page: Page) {
+  return page.locator('.relations .chips a')
+}
+
+/** On a card: Relate → type → pick an existing character by name. Back on the card after. */
+export async function relate(page: Page, type: RegExp | string, other: string): Promise<void> {
+  await page.getByRole('link', { name: 'Relate' }).click()
+  await page.getByRole('button', { name: type }).click()
+  const find = page.getByRole('searchbox', { name: 'Find or add the other character' })
+  await expect(find).toBeFocused()
+  await find.fill(other)
+  await page.locator('.list').getByRole('button', { name: other, exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Relate' })).toBeVisible()
+}

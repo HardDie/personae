@@ -1,4 +1,4 @@
-import { addCharacter, backToList, expect, open, test } from './helpers.ts'
+import { addCharacter, backToList, chips, expect, open, openCharacter, relate, test } from './helpers.ts'
 
 test('backup from one device merges into another', async ({ newDevice }) => {
   // Device B makes a backup.
@@ -7,6 +7,8 @@ test('backup from one device merges into another', async ({ newDevice }) => {
   await addCharacter(b, 'Bran')
   await backToList(b)
   await addCharacter(b, 'Hodor')
+  await relate(b, /^Master/, 'Bran')
+  await expect(chips(b)).toHaveText(['Master Bran'])
   await backToList(b)
   await b.getByRole('link', { name: 'Settings' }).click()
   const [download] = await Promise.all([b.waitForEvent('download'), b.getByRole('button', { name: 'Save backup file' }).click()])
@@ -24,9 +26,15 @@ test('backup from one device merges into another', async ({ newDevice }) => {
   await a.locator('input[type=file]').setInputFiles(file)
   await expect(a.getByText('with 2 characters')).toBeVisible()
   await a.getByRole('button', { name: 'Merge' }).click()
-  await expect(a.getByRole('status')).toContainText('Imported: 2 new')
+  await expect(a.getByRole('status')).toContainText('Imported: 3 new')
   await a.getByRole('link', { name: '‹ All characters' }).click()
   await expect(a.locator('.list .name')).toHaveText(['Arya', 'Bran', 'Hodor'])
+
+  // The relation came along; both ends show it.
+  await openCharacter(a, 'Hodor')
+  await expect(chips(a)).toHaveText(['Master Bran'])
+  await chips(a).first().click()
+  await expect(chips(a)).toHaveText(['Servant Hodor'])
 })
 
 test('a foreign file is rejected', async ({ page }) => {

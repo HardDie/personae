@@ -10,6 +10,7 @@
   import Home from './Home.svelte'
   import InstallBanner from './InstallBanner.svelte'
   import Library from './Library.svelte'
+  import RelationPicker from './RelationPicker.svelte'
   import Settings from './Settings.svelte'
   import { toast } from './toast'
   import WorkCard from './WorkCard.svelte'
@@ -56,6 +57,8 @@
     {:else if ready}
       {#if route.name === 'entry'}
         {#key route.id}<EntryCard {repo} id={route.id} />{/key}
+      {:else if route.name === 'relate'}
+        {#key route.id}<RelationPicker {repo} id={route.id} />{/key}
       {:else if route.name === 'work'}
         {#key route.id}<WorkCard {repo} id={route.id} />{/key}
       {:else if route.name === 'bulk'}

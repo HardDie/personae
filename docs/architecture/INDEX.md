@@ -9,3 +9,4 @@
 | [005](005-reading-flow-fields.md) | Reading-flow fields and quick notes | Accepted |
 | [006](006-list-search-filter-sort.md) | List search, filters and sort | Accepted |
 | [007](007-bottom-bars-keyboard.md) | Bottom bars and the on-screen keyboard | Accepted |
+| [008](008-relations.md) | Relations | Accepted |

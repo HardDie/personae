@@ -6,9 +6,11 @@
   import { raceSuggestions, tagSuggestions } from '../domain/suggest'
   import { addTag, removeTag } from '../domain/tags'
   import type { Entry, Gender, Id, LifeStatus, NoteItem, Work } from '../domain/types'
-  import { entryHref } from '../router'
+  import { activeEdition } from '../domain/work'
+  import { entryHref, relateHref } from '../router'
   import type { Repo } from '../storage/repo'
   import BottomBar from './BottomBar.svelte'
+  import RelationChips from './RelationChips.svelte'
   import { showToast } from './toast'
 
   let { repo, id }: { repo: Repo; id: Id } = $props()
@@ -55,6 +57,8 @@
   )
   let isSeries = $derived(works.length > 1)
   let shownLog = $derived(newestFirst(log))
+  /** Names of other characters follow the edition being read. */
+  let nameScope = $derived(readingWork ? { workId: readingWork.id, editionId: activeEdition(readingWork)?.id } : {})
 
   onMount(async () => {
     const e = await repo.getEntry(id)
@@ -249,6 +253,8 @@
       </ul>
     {/if}
 
+    <RelationChips {repo} entryId={entry.id} universeId={entry.universeId} {works} scope={nameScope} />
+
     {#if entry.kind === 'character'}
       <div class="grid">
         <label>
@@ -367,7 +373,10 @@
         </div>
       </form>
     {:else}
-      <button class="primary wide" onclick={openComposer}>Add note</button>
+      <div class="actions">
+        <a class="button" href={relateHref(entry.id)}>Relate</a>
+        <button class="primary" onclick={openComposer}>Add note</button>
+      </div>
     {/if}
   </BottomBar>
 {/if}
@@ -386,7 +395,11 @@
   .quick-row select { flex: 1; min-width: 0; }
   .quick-row button { flex: none; }
   .quick textarea { min-height: 3rem; }
-  .wide { width: 100%; }
+  .actions { display: grid; grid-template-columns: 1fr 2fr; gap: 0.5rem; }
+  .button {
+    display: grid; place-items: center; min-height: var(--tap); text-decoration: none;
+    border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper-deep);
+  }
   .log { list-style: none; margin: 1.1rem 0 0; padding: 0; border-left: 2px solid var(--gilt); }
   .log li { padding: 0 0 0.5rem 0.75rem; }
   .where { display: block; color: var(--ink-faded); font-size: 0.85rem; }

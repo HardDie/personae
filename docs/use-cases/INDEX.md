@@ -24,3 +24,6 @@
 | UC-20 | Recently viewed characters | `src/ui/Home.svelte`, `src/domain/recent.ts` | Implemented | [uc-20](characters/uc-20-recently-viewed.md) |
 | UC-21 | Add many characters at once | `src/ui/BulkAdd.svelte`, `src/domain/bulk.ts` | Implemented | [uc-21](characters/uc-21-bulk-add.md) |
 | UC-22 | Find a name with typos or in another alphabet | `src/domain/search.ts`, `src/domain/translit.ts` | Implemented | [uc-22](characters/uc-22-forgiving-search.md) |
+| UC-23 | Relate two characters | `src/ui/RelationPicker.svelte`, `src/domain/relation.ts` | Implemented | [uc-23](relations/uc-23-relate-characters.md) |
+| UC-24 | Edit or remove a relation | `src/ui/RelationChips.svelte`, `src/domain/relation.ts` | Implemented | [uc-24](relations/uc-24-edit-relation.md) |
+| UC-25 | Use a custom relation type | `src/ui/RelationPicker.svelte`, `src/domain/relation.ts` | Implemented | [uc-25](relations/uc-25-custom-relation-type.md) |
