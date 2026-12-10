@@ -1,8 +1,9 @@
-export type Route = { name: 'home' } | { name: 'entry'; id: string }
+export type Route = { name: 'home' } | { name: 'settings' } | { name: 'entry'; id: string }
 
 /** Parses a location hash like "#/entry/abc" into a route. */
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean)
+  if (parts[0] === 'settings') return { name: 'settings' }
   if (parts[0] === 'entry' && parts[1]) return { name: 'entry', id: decodeURIComponent(parts[1]) }
   return { name: 'home' }
 }

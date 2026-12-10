@@ -6,3 +6,9 @@ export async function requestPersistence(storage: StorageManager | undefined = n
   if (await storage.persisted()) return 'persisted'
   return (await storage.persist()) ? 'persisted' : 'not-persisted'
 }
+
+/** Current state without asking. */
+export async function persistState(storage: StorageManager | undefined = navigator.storage): Promise<PersistState> {
+  if (!storage?.persisted) return 'unsupported'
+  return (await storage.persisted()) ? 'persisted' : 'not-persisted'
+}

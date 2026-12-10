@@ -29,17 +29,19 @@ Goal: install Personae on a phone and add characters.
 12. ✅ Draft "Paper & Ink" palette, serif system fonts, night theme by system setting (15.3).
 13. ✅ CI: type check, tests, build, deploy to GitHub Pages.
 
-## Phase 1 — Data safety: export and import
+## Phase 1 — Data safety: export and import 🚧
 
 Goal: the user can never lose data.
 
-1. Export all data to `personae-backup-YYYY-MM-DD.json` with schema version (10.2, 3.11).
-2. Import: replace all, or merge by ID, newest `updatedAt` wins (10.4, 11.5).
-3. Share the file via the share sheet: Telegram, WhatsApp, AirDrop (18.12).
-4. Android share target: receive a file shared to Personae (18.12.2).
-5. Settings screen: version, storage status, "Check for updates" (3.6, 13.3).
-6. Backup reminder after N days without export (3.9).
-7. DB migration framework + "snapshot before migration" (13.5).
+1. ✅ Export all data to `personae-backup-YYYY-MM-DD.json` with schema version (10.2, 3.11).
+2. ✅ Import: replace all, or merge by ID, newest `updatedAt` wins (10.4, 11.5).
+3. ✅ Share the file via the share sheet: Telegram, WhatsApp, AirDrop (18.12).
+4. ⏳ Android share target: receive a file shared to Personae (18.12.2).
+   1. Needs a custom service worker (`injectManifest` mode).
+5. ✅ Settings screen: version, storage status, "Check for updates" (3.6, 13.3).
+6. ✅ Backup reminder after 14 days without export (3.9).
+7. ⏳ DB migration framework + "snapshot before migration" (13.5).
+   1. Deferred until the first data migration; v2 only added a table.
 
 ## Phase 2 — Library: universes, works, editions
 

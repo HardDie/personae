@@ -1,0 +1,69 @@
+import type { Entry, Meta, Universe, Work } from './types'
+
+export const BACKUP_APP = 'personae'
+export const BACKUP_SCHEMA_VERSION = 1
+
+export interface BackupData {
+  universes: Universe[]
+  works: Work[]
+  entries: Entry[]
+}
+
+export interface BackupFile extends BackupData {
+  app: typeof BACKUP_APP
+  schemaVersion: number
+  exportedAt: number
+}
+
+export class BackupError extends Error {}
+
+export function createBackup(data: BackupData, now = Date.now()): BackupFile {
+  return { app: BACKUP_APP, schemaVersion: BACKUP_SCHEMA_VERSION, exportedAt: now, ...data }
+}
+
+/** personae-backup-2026-12-10.json (local date). */
+export function backupFileName(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `personae-backup-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.json`
+}
+
+function isMeta(value: unknown): value is Meta {
+  const r = value as Meta
+  return !!r && typeof r === 'object' && typeof r.id === 'string' && typeof r.updatedAt === 'number'
+}
+
+function records<T extends Meta>(value: unknown, field: string): T[] {
+  if (!Array.isArray(value) || !value.every(isMeta)) {
+    throw new BackupError(`The file is damaged: "${field}" is not a list of records.`)
+  }
+  return value as T[]
+}
+
+/** Parses and checks a backup file's text. Throws BackupError with a readable message. */
+export function parseBackup(text: string): BackupFile {
+  let raw: Partial<BackupFile>
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    throw new BackupError('This is not a Personae backup: the file is not JSON.')
+  }
+  if (!raw || raw.app !== BACKUP_APP) {
+    throw new BackupError('This is not a Personae backup.')
+  }
+  if (typeof raw.schemaVersion !== 'number' || raw.schemaVersion > BACKUP_SCHEMA_VERSION) {
+    throw new BackupError('This backup was made by a newer version of Personae. Update the app first.')
+  }
+  return {
+    app: BACKUP_APP,
+    schemaVersion: raw.schemaVersion,
+    exportedAt: typeof raw.exportedAt === 'number' ? raw.exportedAt : 0,
+    universes: records<Universe>(raw.universes, 'universes'),
+    works: records<Work>(raw.works, 'works'),
+    entries: records<Entry>(raw.entries, 'entries'),
+  }
+}
+
+/** Live characters in a backup, for the "N characters" summary. */
+export function countLiveEntries(data: BackupData): number {
+  return data.entries.filter((e) => !e.deletedAt).length
+}

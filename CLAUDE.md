@@ -37,3 +37,4 @@
    4. Delete is soft: set `deletedAt`.
    5. Schema change: new Dexie version + upgrade + test.
    6. Commit messages carry no AI attribution lines.
+   7. Pass `$state.raw` or `$state.snapshot` data to IndexedDB; proxies cannot be stored.

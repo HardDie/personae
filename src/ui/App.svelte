@@ -5,9 +5,11 @@
   import { db } from '../storage/db'
   import { requestPersistence } from '../storage/persist'
   import { createRepo } from '../storage/repo'
+  import BackupReminder from './BackupReminder.svelte'
   import EntryCard from './EntryCard.svelte'
   import Home from './Home.svelte'
   import InstallBanner from './InstallBanner.svelte'
+  import Settings from './Settings.svelte'
   import { toast } from './toast'
 
   const repo = createRepo(db)
@@ -17,16 +19,22 @@
 
   window.addEventListener('hashchange', () => (route = parseHash(location.hash)))
 
-  repo
-    .ensureDefaultUniverse()
-    .then((u) => (universe = u))
-    .catch((e) => (error = `Cannot open storage: ${e?.message ?? e}. Private browsing may block it.`))
+  async function loadUniverse() {
+    try {
+      universe = await repo.ensureDefaultUniverse()
+    } catch (e) {
+      error = `Cannot open storage: ${(e as Error)?.message ?? e}. Private browsing may block it.`
+    }
+  }
+
+  loadUniverse()
   requestPersistence().catch(() => {})
 </script>
 
 <div class="page">
   <header>
     <a href="#/" class="brand"><img src="favicon.svg" alt="" width="28" height="28" /> <span class="small-caps">Personae</span></a>
+    <a href="#/settings" class="settings-link" aria-label="Settings">⚙</a>
   </header>
 
   {#if $updateReady}
@@ -37,6 +45,7 @@
   {/if}
 
   <InstallBanner />
+  {#if route.name === 'home'}<BackupReminder {repo} />{/if}
 
   <main>
     {#if error}
@@ -44,6 +53,8 @@
     {:else if universe}
       {#if route.name === 'entry'}
         {#key route.id}<EntryCard {repo} id={route.id} />{/key}
+      {:else if route.name === 'settings'}
+        <Settings {repo} onImported={loadUniverse} />
       {:else}
         <Home {repo} universeId={universe.id} />
       {/if}
@@ -64,9 +75,10 @@
 
 <style>
   .page { max-width: 40rem; margin: 0 auto; padding: 0 1rem 4rem; }
-  header { display: flex; align-items: center; padding-top: 0.75rem; border-bottom: 1px solid var(--rule); padding-bottom: 0.5rem; }
+  header { display: flex; align-items: center; justify-content: space-between; padding-top: 0.75rem; border-bottom: 1px solid var(--rule); padding-bottom: 0.5rem; }
   .brand { display: flex; align-items: center; gap: 0.5rem; text-decoration: none; font-size: 1.3rem; font-weight: 600; }
   .brand img { border-radius: 4px; }
+  .settings-link { text-decoration: none; font-size: 1.4rem; color: var(--ink-faded); min-width: var(--tap); min-height: var(--tap); display: grid; place-items: center; }
   .update { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--accent); border-radius: var(--radius); }
   .error { color: var(--danger); }
   footer { margin-top: 3rem; text-align: center; color: var(--ink-faded); font-size: 0.75rem; }

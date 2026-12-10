@@ -1,0 +1,56 @@
+# 3. Backup file and merge
+
+* **Status:** Accepted
+* **Date:** 2026-12-10
+* **Authors:** @HardDie
+
+---
+
+## Context
+
+1. Data lives only on the device.
+2. Users need backups and a way to move data between their phones.
+3. There is no server; files travel via messengers or AirDrop.
+
+## Considered options
+
+1. **One JSON file with all records + merge by id**
+   1. Won. Readable, small, needs no server.
+2. **Zip archive**
+   1. Lost for now. Needed only once photos exist.
+3. **Cloud sync (Google Drive, Dropbox)**
+   1. Lost. Parked by the author; needs OAuth setup.
+
+## Decision
+
+Use option 1.
+
+1. File name: `personae-backup-YYYY-MM-DD.json`.
+2. Content: `app`, `schemaVersion`, `exportedAt`, `universes`, `works`, `entries`.
+3. Soft-deleted records are exported, so deletes travel too.
+4. Import checks `app` and `schemaVersion`.
+   1. A newer `schemaVersion` is refused: "update the app first".
+5. Merge: per record by `id`; the newer `updatedAt` wins.
+6. Replace: wipe all tables, then write the backup's records.
+7. Send uses the Web Share API; save uses a browser download.
+8. The file is built when Settings opens.
+   1. iOS opens the share sheet only straight from a tap.
+9. `lastBackupAt` is stored after a share or a save.
+10. Reminder: changes not backed up for 14 days.
+
+## Consequences
+
+### Positive
+
+1. Works with any messenger, AirDrop, or e-mail.
+2. Merge needs no conflict UI.
+
+### Negative and risks
+
+1. Last write wins per record; edits to one character on two phones keep only the newer one.
+2. iOS cannot receive a shared file into the app; the user saves it to Files first.
+3. "Save" marks a backup even if the user cancels the download dialog.
+
+### Neutral
+
+1. `settings` is not exported; it is device state.

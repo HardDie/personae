@@ -1,0 +1,192 @@
+<script lang="ts">
+  import { onMount } from 'svelte'
+  import { BackupError, backupFileName, countLiveEntries, createBackup, parseBackup, type BackupFile } from '../domain/backup'
+  import { daysAgo } from '../domain/reminder'
+  import { canShareFiles, downloadFile, shareFile } from '../pwa/share'
+  import { checkForUpdate, reloadToUpdate, updateReady } from '../pwa/update'
+  import { persistState, type PersistState } from '../storage/persist'
+  import { LAST_BACKUP_AT, type Repo } from '../storage/repo'
+
+  let { repo, onImported }: { repo: Repo; onImported: () => Promise<void> } = $props()
+
+  let file = $state<File | null>(null)
+  let canShare = $state(false)
+  let lastBackupAt = $state<number | undefined>()
+  let storage = $state<PersistState | null>(null)
+  let message = $state('')
+  let error = $state('')
+  // Raw: IndexedDB cannot store Svelte's reactive proxies.
+  let pending = $state.raw<BackupFile | null>(null)
+  let updateStatus = $state('')
+  let picker: HTMLInputElement
+
+  // The file is built ahead of time: iOS only opens the share sheet straight from a tap.
+  async function prepare() {
+    const backup = createBackup(await repo.exportData())
+    file = new File([JSON.stringify(backup)], backupFileName(new Date()), { type: 'application/json' })
+    canShare = canShareFiles(file)
+    lastBackupAt = await repo.getSetting<number>(LAST_BACKUP_AT)
+  }
+
+  onMount(async () => {
+    await prepare()
+    storage = await persistState()
+  })
+
+  async function backedUp() {
+    const now = Date.now()
+    await repo.setSetting(LAST_BACKUP_AT, now)
+    lastBackupAt = now
+    message = 'Backup made.'
+  }
+
+  async function send() {
+    if (!file) return
+    error = message = ''
+    try {
+      if ((await shareFile(file)) === 'sent') await backedUp()
+    } catch (e) {
+      error = `Could not share: ${(e as Error).message}`
+    }
+  }
+
+  async function save() {
+    if (!file) return
+    error = message = ''
+    downloadFile(file)
+    await backedUp()
+  }
+
+  async function picked() {
+    const chosen = picker.files?.[0]
+    picker.value = ''
+    if (!chosen) return
+    error = message = ''
+    pending = null
+    try {
+      pending = parseBackup(await chosen.text())
+    } catch (e) {
+      error = e instanceof BackupError ? e.message : `Could not read the file: ${(e as Error).message}`
+    }
+  }
+
+  async function run(task: (backup: BackupFile) => Promise<string>) {
+    if (!pending) return
+    error = message = ''
+    try {
+      message = await task(pending)
+      pending = null
+      await onImported()
+      await prepare()
+    } catch (e) {
+      error = `Import failed, nothing was changed: ${(e as Error).message}`
+    }
+  }
+
+  function merge() {
+    return run(async (backup) => {
+      const stats = await repo.importMerge(backup)
+      return `Imported: ${stats.added} new, ${stats.updated} updated, ${stats.unchanged} already up to date.`
+    })
+  }
+
+  function replace() {
+    if (!confirm('Replace ALL data on this device with the backup? Characters that are not in the backup will be lost.')) return
+    return run(async (backup) => {
+      await repo.importReplace(backup)
+      return 'All data replaced with the backup.'
+    })
+  }
+
+  async function check() {
+    updateStatus = 'Checking…'
+    const checked = await checkForUpdate().catch(() => false)
+    if (!checked) updateStatus = 'Cannot check now: offline or not installed from the web.'
+    else updateStatus = $updateReady ? '' : 'No new version found.'
+  }
+
+  const date = (t: number) => new Date(t).toLocaleString()
+</script>
+
+<nav><a href="#/" class="back">‹ All characters</a></nav>
+
+<h1 class="small-caps">Settings</h1>
+
+{#if message}<p class="message" role="status">{message}</p>{/if}
+{#if error}<p class="error" role="alert">{error}</p>{/if}
+
+<section>
+  <h2 class="small-caps">Backup</h2>
+  <p class="hint">
+    Last backup: <strong>{lastBackupAt ? daysAgo(lastBackupAt, Date.now()) : 'never'}</strong>.
+    Your notes live only on this phone. Send the backup to yourself — e.g. Telegram “Saved Messages” — to keep
+    it safe or to move it to another device.
+  </p>
+  <div class="buttons">
+    {#if canShare}<button class="primary" onclick={send} disabled={!file}>Send backup…</button>{/if}
+    <button class={canShare ? '' : 'primary'} onclick={save} disabled={!file}>Save backup file</button>
+  </div>
+</section>
+
+<section>
+  <h2 class="small-caps">Import</h2>
+  <p class="hint">Open a backup file from another device or an older backup.</p>
+  <input bind:this={picker} type="file" accept="application/json,.json" onchange={picked} hidden />
+  <button onclick={() => picker.click()}>Choose backup file…</button>
+
+  {#if pending}
+    <div class="pending">
+      <p>
+        Backup from <strong>{pending.exportedAt ? date(pending.exportedAt) : 'unknown date'}</strong>
+        with <strong>{countLiveEntries(pending)}</strong> characters.
+      </p>
+      <p class="hint">
+        <strong>Merge</strong> keeps everything here and adds what is new; the newer version of each character wins.
+      </p>
+      <div class="buttons">
+        <button class="primary" onclick={merge}>Merge</button>
+        <button class="danger" onclick={replace}>Replace all</button>
+        <button onclick={() => (pending = null)}>Cancel</button>
+      </div>
+    </div>
+  {/if}
+</section>
+
+<section>
+  <h2 class="small-caps">Storage</h2>
+  <p class="hint">
+    {#if storage === 'persisted'}
+      Protected: the browser will not erase your data to free space.
+    {:else if storage === 'not-persisted'}
+      Not protected: the browser may erase data when space is low. Install the app and make backups.
+    {:else if storage === 'unsupported'}
+      This browser does not report storage protection. Make backups.
+    {/if}
+  </p>
+</section>
+
+<section>
+  <h2 class="small-caps">App</h2>
+  <p class="hint">Version {__APP_VERSION__}</p>
+  {#if $updateReady}
+    <button class="primary" onclick={reloadToUpdate}>Reload to update</button>
+  {:else}
+    <button onclick={check}>Check for updates</button>
+  {/if}
+  {#if updateStatus}<p class="hint">{updateStatus}</p>{/if}
+</section>
+
+<style>
+  nav { padding: 0.75rem 0; }
+  .back { text-decoration: none; color: var(--accent); display: inline-block; min-height: var(--tap); line-height: var(--tap); }
+  h1 { font-size: 1.6rem; margin: 0 0 0.5rem; border-bottom: 2px solid var(--gilt); }
+  h2 { font-size: 1.1rem; color: var(--ink-faded); margin: 0 0 0.4rem; }
+  section { margin-top: 1.5rem; }
+  .hint { color: var(--ink-faded); font-size: 0.95rem; margin: 0 0 0.6rem; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .pending { margin-top: 0.75rem; padding: 0.75rem; border: 1px solid var(--gilt); border-radius: var(--radius); background: var(--paper-deep); }
+  .pending p { margin: 0 0 0.5rem; }
+  .danger { color: var(--danger); }
+  .message { padding: 0.5rem 0.75rem; border-left: 3px solid var(--gilt); background: var(--paper-deep); }
+  .error { color: var(--danger); }
+</style>

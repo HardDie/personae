@@ -7,3 +7,7 @@
 | UC-03 | Find or add a character | `src/ui/Home.svelte`, `src/domain/search.ts` | Implemented | [uc-03](characters/uc-03-find-or-add-character.md) |
 | UC-04 | Edit a character | `src/ui/EntryCard.svelte` | Implemented | [uc-04](characters/uc-04-edit-character.md) |
 | UC-05 | Delete a character with undo | `src/ui/EntryCard.svelte`, `src/storage/repo.ts` | Implemented | [uc-05](characters/uc-05-delete-character.md) |
+| UC-06 | Back up data | `src/ui/Settings.svelte`, `src/domain/backup.ts` | Implemented | [uc-06](backup/uc-06-back-up-data.md) |
+| UC-07 | Import a backup | `src/ui/Settings.svelte`, `src/domain/merge.ts` | Implemented | [uc-07](backup/uc-07-import-backup.md) |
+| UC-08 | Backup reminder | `src/ui/BackupReminder.svelte`, `src/domain/reminder.ts` | Implemented | [uc-08](backup/uc-08-backup-reminder.md) |
+| UC-09 | Check storage and updates | `src/ui/Settings.svelte` | Implemented | [uc-09](install/uc-09-check-storage-and-updates.md) |
