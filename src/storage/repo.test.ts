@@ -176,3 +176,34 @@ describe('database upgrade to v3', () => {
     upgraded.close()
   })
 })
+
+describe('database upgrade to v4', () => {
+  it('adds Phase 3 fields to v3 entries without touching updatedAt', async () => {
+    const name = `test-${crypto.randomUUID()}`
+    const old = new Dexie(name)
+    old.version(3).stores({
+      universes: 'id, updatedAt',
+      works: 'id, universeId, updatedAt',
+      entries: 'id, universeId, updatedAt',
+      settings: 'key',
+    })
+    await old.table('works').put({ id: 'w', universeId: 'u', type: 'book', title: 'W', editions: [], createdAt: 1, updatedAt: 1 })
+    await old.table('entries').put({ id: 'e', universeId: 'u', kind: 'character', names: [], workIds: ['w'], summary: '', appearance: '', notes: 'n', createdAt: 1, updatedAt: 1 })
+    old.close()
+
+    const upgraded = new PersonaeDb(name)
+    const e = await upgraded.entries.get('e')
+    expect(e).toMatchObject({ workIds: ['w'], notes: 'n', gender: 'unknown', status: 'unknown', race: '', tags: [], log: [], updatedAt: 1 })
+    upgraded.close()
+  })
+})
+
+describe('last place', () => {
+  it('is remembered per work and trimmed', async () => {
+    expect(await repo.getLastPlace('w1')).toBe('')
+    await repo.setLastPlace('w1', ' p. 212 ')
+    await repo.setLastPlace('w2', 'S2E3')
+    expect(await repo.getLastPlace('w1')).toBe('p. 212')
+    expect(await repo.getLastPlace('w2')).toBe('S2E3')
+  })
+})

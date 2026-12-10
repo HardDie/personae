@@ -1,8 +1,11 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte'
-  import { aliases, mainName, parseAliases, withNames } from '../domain/entry'
+  import { aliases, mainName, makeFirstSeen, parseAliases, withNames } from '../domain/entry'
   import { scopedName, setScopedName } from '../domain/names'
-  import type { Entry, Id, Work } from '../domain/types'
+  import { addNote, editNote, newestFirst } from '../domain/notes'
+  import { raceSuggestions, tagSuggestions } from '../domain/suggest'
+  import { addTag, removeTag } from '../domain/tags'
+  import type { Entry, Gender, Id, LifeStatus, NoteItem, Work } from '../domain/types'
   import { entryHref } from '../router'
   import type { Repo } from '../storage/repo'
   import { showToast } from './toast'
@@ -16,9 +19,26 @@
   let summary = $state('')
   let appearance = $state('')
   let notes = $state('')
+  let gender = $state<Gender>('unknown')
+  let status = $state<LifeStatus>('unknown')
+  let race = $state('')
+  let age = $state('')
+  let occupation = $state('')
+  let whereabouts = $state('')
+  let tags = $state<string[]>([])
+  let tagInput = $state('')
+  let log = $state.raw<NoteItem[]>([])
+  let noteText = $state('')
+  let notePlace = $state('')
+  let firstSeenWorkId = $state<Id | ''>('')
+  let firstSeenPlace = $state('')
   /** Works of the character's series, oldest first. */
   let works = $state.raw<Work[]>([])
   let workIds = $state<Id[]>([])
+  /** The work being read, if it belongs to this character's series. */
+  let readingWork = $state.raw<Work | undefined>()
+  let tagOptions = $state.raw<string[]>([])
+  let raceOptions = $state.raw<string[]>([])
   /** Names per edition, keyed "workId/editionId". */
   let editionNames = $state<Record<string, string>>({})
 
@@ -29,6 +49,8 @@
       .filter((w) => workIds.includes(w.id))
       .flatMap((w) => w.editions.map((e) => ({ work: w, edition: e, key: key(w.id, e.id) }))),
   )
+  let isSeries = $derived(works.length > 1)
+  let shownLog = $derived(newestFirst(log))
 
   onMount(async () => {
     const e = await repo.getEntry(id)
@@ -42,16 +64,75 @@
     summary = e.summary
     appearance = e.appearance
     notes = e.notes
+    gender = e.gender
+    status = e.status
+    race = e.race
+    age = e.age
+    occupation = e.occupation
+    whereabouts = e.location
+    tags = [...e.tags]
+    log = e.log
+    firstSeenWorkId = e.firstSeen?.workId ?? ''
+    firstSeenPlace = e.firstSeen?.place ?? ''
     workIds = [...e.workIds]
     works = (await repo.listWorks()).filter((w) => w.universeId === e.universeId)
     for (const w of works) {
       for (const ed of w.editions) editionNames[key(w.id, ed.id)] = scopedName(e, w.id, ed.id) ?? ''
     }
+    const reading = (await repo.readingContext())?.work
+    readingWork = reading?.universeId === e.universeId ? reading : undefined
+    if (readingWork) notePlace = await repo.getLastPlace(readingWork.id)
+    const series = await repo.listEntries(e.universeId)
+    tagOptions = tagSuggestions(series)
+    raceOptions = raceSuggestions(series)
   })
 
   function toggleWork(workId: Id, on: boolean) {
     workIds = on ? [...workIds, workId] : workIds.filter((x) => x !== workId)
     changed()
+  }
+
+  function commitTag() {
+    tags = addTag(tags, tagInput.replace(/,/g, ''))
+    tagInput = ''
+    changed()
+  }
+
+  function tagKey(event: KeyboardEvent) {
+    if (event.key === 'Enter' || event.key === ',') {
+      event.preventDefault()
+      commitTag()
+    }
+  }
+
+  function dropTag(tag: string) {
+    tags = removeTag(tags, tag)
+    changed()
+  }
+
+  function firstSeenPlaceInput() {
+    // Typing a place picks a work, so the marker is not lost.
+    if (!firstSeenWorkId) firstSeenWorkId = (readingWork ?? works[0])?.id ?? ''
+    changed()
+  }
+
+  async function addQuickNote(event: SubmitEvent) {
+    event.preventDefault()
+    if (!noteText.trim()) return
+    log = addNote(log, noteText, notePlace, readingWork?.id)
+    noteText = ''
+    if (readingWork) await repo.setLastPlace(readingWork.id, notePlace)
+    await save()
+  }
+
+  function changeNote(noteId: Id, text: string) {
+    log = editNote(log, noteId, text)
+    save()
+  }
+
+  function placeLabel(note: NoteItem): string {
+    const work = isSeries ? works.find((w) => w.id === note.workId)?.title : undefined
+    return [work, note.place].filter(Boolean).join(' · ')
   }
 
   // Autosave: no Save button, write shortly after the last keystroke.
@@ -68,13 +149,24 @@
     const main = name.trim() || mainName(entry)
     let names = withNames(entry, main, parseAliases(aliasText))
     for (const slot of editionSlots) names = setScopedName(names, slot.work.id, slot.edition.id, editionNames[slot.key] ?? '')
+    const { firstSeen: _, ...rest } = $state.snapshot(entry)
+    const firstSeen = makeFirstSeen(firstSeenWorkId || undefined, firstSeenPlace)
     entry = await repo.saveEntry({
-      ...$state.snapshot(entry),
+      ...rest,
       names,
       workIds: $state.snapshot(workIds),
       summary: summary.trim(),
       appearance,
       notes,
+      gender,
+      status,
+      race: race.trim(),
+      age: age.trim(),
+      occupation: occupation.trim(),
+      location: whereabouts.trim(),
+      tags: $state.snapshot(tags),
+      log,
+      ...(firstSeen && { firstSeen }),
     })
   }
 
@@ -126,6 +218,115 @@
       <input bind:value={summary} oninput={changed} placeholder="One line: e.g. the innkeeper's daughter" />
     </label>
 
+    <form class="quick" onsubmit={addQuickNote}>
+      <label>
+        <span class="small-caps">Quick note</span>
+        <textarea bind:value={noteText} rows="2" placeholder="What you just learned…"></textarea>
+      </label>
+      <div class="quick-row">
+        <input bind:value={notePlace} aria-label="Page or chapter" placeholder="p. 212, ch. 5" />
+        <button class="primary" type="submit" disabled={!noteText.trim()}>Add note</button>
+      </div>
+    </form>
+
+    {#if shownLog.length}
+      <ul class="log">
+        {#each shownLog as note (note.id)}
+          {@const where = placeLabel(note)}
+          <li>
+            {#if where}<span class="where small-caps">{where}</span>{/if}
+            <textarea
+              class="note"
+              aria-label="Note"
+              rows="2"
+              value={note.text}
+              onchange={(e) => changeNote(note.id, e.currentTarget.value)}
+            ></textarea>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    {#if entry.kind === 'character'}
+      <div class="grid">
+        <label>
+          <span class="small-caps">Status</span>
+          <select bind:value={status} onchange={changed}>
+            <option value="unknown">Unknown</option>
+            <option value="alive">Alive</option>
+            <option value="dead">Dead</option>
+          </select>
+        </label>
+        <label>
+          <span class="small-caps">Gender</span>
+          <select bind:value={gender} onchange={changed}>
+            <option value="unknown">Unknown</option>
+            <option value="female">Female</option>
+            <option value="male">Male</option>
+          </select>
+        </label>
+        <label>
+          <span class="small-caps">Race / species</span>
+          <input bind:value={race} oninput={changed} list="race-options" placeholder="human, elf…" />
+        </label>
+        <label>
+          <span class="small-caps">Age</span>
+          <input bind:value={age} oninput={changed} placeholder="about 40" />
+        </label>
+      </div>
+      <datalist id="race-options">
+        {#each raceOptions as option (option)}<option value={option}></option>{/each}
+      </datalist>
+
+      <label>
+        <span class="small-caps">Occupation</span>
+        <input bind:value={occupation} oninput={changed} placeholder="Title, job, role" />
+      </label>
+
+      <label>
+        <span class="small-caps">Location</span>
+        <input bind:value={whereabouts} oninput={changed} placeholder="Where they live or are now" />
+      </label>
+    {/if}
+
+    <div class="field">
+      <label for="tag-input" class="small-caps">Tags</label>
+      {#if tags.length}
+        <ul class="tags">
+          {#each tags as tag (tag)}
+            <li>
+              {tag}<button type="button" aria-label="Remove tag {tag}" onclick={() => dropTag(tag)}>×</button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      <input
+        id="tag-input"
+        bind:value={tagInput}
+        onkeydown={tagKey}
+        onblur={() => tagInput.trim() && commitTag()}
+        list="tag-options"
+        enterkeyhint="done"
+        placeholder="Add a tag: main, villain, House Stark"
+      />
+      <datalist id="tag-options">
+        {#each tagOptions.filter((t) => !tags.includes(t)) as option (option)}<option value={option}></option>{/each}
+      </datalist>
+    </div>
+
+    <div class="field">
+      <span class="small-caps caption">First seen</span>
+      <div class="quick-row">
+        {#if isSeries}
+          <select bind:value={firstSeenWorkId} onchange={changed} aria-label="First seen in">
+            <option value="">—</option>
+            {#each works as work (work.id)}<option value={work.id}>{work.title}</option>{/each}
+          </select>
+        {/if}
+        <input bind:value={firstSeenPlace} oninput={firstSeenPlaceInput} aria-label="First seen at" placeholder="p. 12, ch. 1" />
+      </div>
+    </div>
+
     <label>
       <span class="small-caps">Appearance</span>
       <textarea bind:value={appearance} oninput={changed} placeholder="Tall, red hair, scar over the left eye…"></textarea>
@@ -133,10 +334,10 @@
 
     <label>
       <span class="small-caps">Notes</span>
-      <textarea bind:value={notes} oninput={changed} rows="6" placeholder="What you learned, with page numbers if you like"></textarea>
+      <textarea bind:value={notes} oninput={changed} rows="6" placeholder="Longer notes: background, theories"></textarea>
     </label>
 
-    {#if works.length > 1}
+    {#if isSeries}
       <fieldset>
         <legend class="small-caps">Appears in</legend>
         {#each works as work (work.id)}
@@ -160,7 +361,22 @@
   .missing { color: var(--ink-faded); font-style: italic; }
   .title { font-size: 1.6rem; font-weight: 600; border: none; border-bottom: 2px solid var(--gilt); border-radius: 0; padding-left: 0; background: transparent; }
   label { display: block; margin-top: 1.1rem; }
-  label span { display: block; color: var(--ink-faded); margin-bottom: 0.25rem; }
+  label span, .caption, .field > label { display: block; color: var(--ink-faded); margin-bottom: 0.25rem; }
+  .field { margin-top: 1.1rem; }
+  .field > label { margin-top: 0; }
+  .quick-row { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+  .quick-row input { flex: 1; min-width: 0; }
+  .quick-row select { flex: 1; min-width: 0; }
+  .quick-row button { flex: none; }
+  .quick textarea { min-height: 3rem; }
+  .log { list-style: none; margin: 0.75rem 0 0; padding: 0; border-left: 2px solid var(--gilt); }
+  .log li { padding: 0 0 0.5rem 0.75rem; }
+  .where { display: block; color: var(--ink-faded); font-size: 0.85rem; }
+  .note { border: none; padding: 0; min-height: 0; background: transparent; resize: none; field-sizing: content; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.75rem; }
+  .tags { list-style: none; margin: 0 0 0.5rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .tags li { display: flex; align-items: center; gap: 0.1rem; padding-left: 0.6rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-deep); }
+  .tags button { min-height: 2rem; padding: 0 0.6rem; border: none; background: transparent; color: var(--ink-faded); }
   fieldset { border: none; padding: 0; margin: 1.1rem 0 0; }
   legend { color: var(--ink-faded); padding: 0; margin-bottom: 0.25rem; }
   .check { display: flex; align-items: center; gap: 0.5rem; margin: 0; min-height: var(--tap); }

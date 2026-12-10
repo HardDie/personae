@@ -26,7 +26,7 @@
 
 Use option 1.
 
-1. Database `personae`, version 3.
+1. Database `personae`, version 4.
 2. Tables: `universes`, `works`, `entries`, `settings`.
 3. Every record: UUID `id`, `createdAt`, `updatedAt`, optional `deletedAt`.
 4. Delete is soft; it sets `deletedAt`.
@@ -43,6 +43,8 @@ Use option 1.
     2. `updatedAt` is not changed by the upgrade.
     3. Upgrade logic lives in `src/domain/migrate.ts`; backups reuse it.
 12. Series, works and editions: see [004](004-series-works-editions.md).
+13. v4 upgrade: entries get structured fields, tags and quick notes.
+    1. Details: see [005](005-reading-flow-fields.md).
 
 ## Consequences
 

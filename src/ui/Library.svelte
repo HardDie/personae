@@ -24,6 +24,8 @@
   let type = $state<WorkType>('book')
   let target = $state<Id>(SEPARATE)
   let seriesName = $state('')
+  /** Until the reader types a series name, it follows the first work's title. */
+  let seriesEdited = $state(false)
   let readNow = $state(true)
 
   let targetGroup = $derived(groups.find((g) => g.universe.id === target))
@@ -36,11 +38,12 @@
     type = 'book'
     target = $data?.context?.universe.id ?? SEPARATE
     seriesName = ''
+    seriesEdited = false
     readNow = true
   }
 
   $effect(() => {
-    if (needsSeriesName && targetGroup && !seriesName) seriesName = targetGroup.works[0].title
+    if (needsSeriesName && targetGroup && !seriesEdited) seriesName = targetGroup.works[0].title
   })
 
   async function add(event: SubmitEvent) {
@@ -111,7 +114,7 @@
     {#if needsSeriesName}
       <label>
         <span class="small-caps">Series name</span>
-        <input bind:value={seriesName} placeholder="e.g. A Song of Ice and Fire" />
+        <input bind:value={seriesName} oninput={() => (seriesEdited = true)} placeholder="e.g. A Song of Ice and Fire" />
       </label>
     {/if}
 

@@ -32,6 +32,8 @@
    3. `npm run e2e`: Playwright tests in `e2e/` against the build.
       1. Uses the installed Chrome (`channel: 'chrome'`).
       2. The `test` from `e2e/helpers.ts` fails on any page error.
+      3. Extra browser profiles only via `newDevice()`; it closes them after the test.
+      4. Own port 4174 and a fresh build every run; never reuse a running server.
    4. mise (`mise.toml`) pins Node and wraps the npm scripts as tasks.
       1. `mise run ci` runs check, unit and e2e tests; CI uses it.
       2. Add a new command as an npm script plus a mise task.
@@ -66,3 +68,4 @@
    10. Bump `package.json` version: minor per phase, patch per fix.
    11. Do not commit; report the result and wait.
    12. Report: what changed, choices made, deferred items, test results.
+   13. Stop every server or browser you started (preview, scripts) before reporting.

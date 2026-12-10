@@ -30,12 +30,14 @@
     isCurrent = (await repo.readingContext())?.work.id === w.id
   })
 
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  /** Saves the work. The typed title goes along, so a quick edit is never lost to a pending autosave. */
   async function store(next: Work) {
-    work = await repo.saveWork(next)
+    work = await repo.saveWork({ ...next, title: title.trim() || next.title })
   }
 
   // Title and series name autosave shortly after typing.
-  let timer: ReturnType<typeof setTimeout> | undefined
   function changed() {
     clearTimeout(timer)
     timer = setTimeout(saveTexts, 400)

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { liveQuery } from 'dexie'
-  import { createCharacter } from '../domain/entry'
+  import { createCharacter, makeFirstSeen } from '../domain/entry'
   import { displayName, otherNames } from '../domain/names'
   import { hasExactMatch, search } from '../domain/search'
   import { activeEdition } from '../domain/work'
@@ -27,7 +27,10 @@
 
   async function add() {
     if (!$context) return
-    const entry = createCharacter($context.universe.id, query, Date.now(), [$context.work.id])
+    const workId = $context.work.id
+    // First seen: the work being read, at the last page/chapter typed in it.
+    const firstSeen = makeFirstSeen(workId, await repo.getLastPlace(workId))
+    const entry = createCharacter($context.universe.id, query, Date.now(), [workId], firstSeen)
     await repo.saveEntry(entry)
     query = ''
     location.hash = entryHref(entry.id)
@@ -86,7 +89,7 @@
     {@const others = otherNames(entry, name)}
     <li>
       <a href={entryHref(entry.id)}>
-        <span class="name small-caps">{name}</span>
+        <span class="name small-caps">{name}</span>{#if entry.status === 'dead'}<span class="dead" title="Dead">{' †'}</span>{/if}
         {#if others.length}<span class="aka">({others.join(', ')})</span>{/if}
         {#if entry.summary}<span class="summary">— {entry.summary}</span>{/if}
       </a>
@@ -109,6 +112,7 @@
   .list li { border-bottom: 1px solid var(--rule); }
   .list a { display: block; padding: 0.7rem 0.25rem; text-decoration: none; min-height: var(--tap); }
   .name { font-weight: 600; font-size: 1.05rem; }
+  .dead { color: var(--ink-faded); }
   .aka { color: var(--ink-faded); margin-left: 0.25rem; }
   .summary { color: var(--ink-faded); font-style: italic; margin-left: 0.25rem; }
 </style>

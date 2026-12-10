@@ -21,4 +21,15 @@ describe('upgradeEntry', () => {
   it('keeps entries that already have appearances', () => {
     expect(upgradeEntry({ ...entry, workIds: ['z'] }, []).workIds).toEqual(['z'])
   })
+
+  it('fills Phase 3 fields with empty values and keeps updatedAt', () => {
+    const up = upgradeEntry({ ...entry, workIds: ['z'], updatedAt: 9 }, [])
+    expect(up).toMatchObject({ gender: 'unknown', race: '', age: '', occupation: '', location: '', status: 'unknown', tags: [], log: [], updatedAt: 9 })
+    expect(up).not.toHaveProperty('firstSeen')
+  })
+
+  it('keeps Phase 3 fields that are already set', () => {
+    const set = { ...entry, workIds: [], gender: 'female' as const, status: 'dead' as const, race: 'Elf', tags: ['main'] }
+    expect(upgradeEntry(set, [])).toMatchObject({ gender: 'female', status: 'dead', race: 'Elf', tags: ['main'] })
+  })
 })

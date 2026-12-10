@@ -38,6 +38,15 @@ export class PersonaeDb extends Dexie {
           ref.value = upgradeEntry(e, works)
         })
       })
+    // v4: entries get structured fields, tags and quick notes. No new indexes.
+    this.version(4)
+      .stores({})
+      .upgrade(async (tx) => {
+        const works = await tx.table('works').toArray()
+        await tx.table('entries').toCollection().modify((e, ref) => {
+          ref.value = upgradeEntry(e, works)
+        })
+      })
   }
 }
 

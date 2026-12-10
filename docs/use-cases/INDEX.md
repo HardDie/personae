@@ -17,3 +17,6 @@
 | UC-13 | Name a character per edition | `src/ui/EntryCard.svelte`, `src/domain/names.ts` | Implemented | [uc-13](characters/uc-13-name-per-edition.md) |
 | UC-14 | Mark where a character appears | `src/ui/EntryCard.svelte`, `src/ui/Home.svelte` | Implemented | [uc-14](characters/uc-14-appearances.md) |
 | UC-15 | Delete a book or TV show | `src/ui/WorkCard.svelte`, `src/storage/repo.ts` | Implemented | [uc-15](library/uc-15-delete-work.md) |
+| UC-16 | Add a quick note while reading | `src/ui/EntryCard.svelte`, `src/domain/notes.ts` | Implemented | [uc-16](characters/uc-16-quick-note.md) |
+| UC-17 | Fill in character details and tags | `src/ui/EntryCard.svelte`, `src/domain/tags.ts` | Implemented | [uc-17](characters/uc-17-character-details.md) |
+| UC-18 | First seen marker | `src/ui/Home.svelte`, `src/ui/EntryCard.svelte` | Implemented | [uc-18](characters/uc-18-first-seen.md) |

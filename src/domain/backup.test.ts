@@ -11,7 +11,7 @@ const data = () => {
 describe('createBackup / parseBackup', () => {
   it('round-trips through JSON', () => {
     const backup = createBackup(data(), 42)
-    expect(backup).toMatchObject({ app: 'personae', schemaVersion: 2, exportedAt: 42 })
+    expect(backup).toMatchObject({ app: 'personae', schemaVersion: 3, exportedAt: 42 })
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup)
   })
 
@@ -55,5 +55,22 @@ describe('v1 backups', () => {
     const parsed = parseBackup(JSON.stringify(v1))
     expect(parsed.works[0].editions).toEqual([])
     expect(parsed.entries[0].workIds).toEqual(['w'])
+  })
+})
+
+describe('v2 backups', () => {
+  it('get Phase 3 fields on import, appearances are kept', () => {
+    const v2 = {
+      app: 'personae',
+      schemaVersion: 2,
+      exportedAt: 1,
+      universes: [{ id: 'u', name: 'U', createdAt: 1, updatedAt: 1 }],
+      works: [{ id: 'w', universeId: 'u', type: 'book', title: 'W', editions: [], createdAt: 1, updatedAt: 1 }],
+      entries: [
+        { id: 'e', universeId: 'u', kind: 'character', names: [], workIds: [], summary: '', appearance: '', notes: 'n', createdAt: 1, updatedAt: 1 },
+      ],
+    }
+    const [entry] = parseBackup(JSON.stringify(v2)).entries
+    expect(entry).toMatchObject({ workIds: [], notes: 'n', status: 'unknown', gender: 'unknown', tags: [], log: [], updatedAt: 1 })
   })
 })

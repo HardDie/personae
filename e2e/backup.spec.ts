@@ -1,8 +1,8 @@
 import { addCharacter, backToList, expect, open, test } from './helpers.ts'
 
-test('backup from one device merges into another', async ({ browser }) => {
+test('backup from one device merges into another', async ({ newDevice }) => {
   // Device B makes a backup.
-  const b = await (await browser.newContext({ acceptDownloads: true })).newPage()
+  const b = await newDevice()
   await open(b)
   await addCharacter(b, 'Bran')
   await backToList(b)
@@ -16,7 +16,7 @@ test('backup from one device merges into another', async ({ browser }) => {
   await expect(b.getByText('Last backup: today')).toBeVisible()
 
   // Device A merges it.
-  const a = await (await browser.newContext()).newPage()
+  const a = await newDevice()
   await open(a)
   await addCharacter(a, 'Arya')
   await backToList(a)

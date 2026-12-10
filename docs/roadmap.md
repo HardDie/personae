@@ -43,6 +43,7 @@ Goal: the user can never lose data.
 7. ⏳ DB migration framework + "snapshot before migration" (13.5).
    1. Deferred until the first data migration; v2 only added a table.
    2. v3 migrates data (editions, appearances); the snapshot step is still open.
+   3. v4 only adds fields with empty values; the snapshot is still deferred.
 
 ## Phase 2 — Library: universes, works, editions ✅
 
@@ -59,16 +60,30 @@ Goal: many books and shows; names per translation.
 ## Phase 3 — Reading flow
 
 Goal: adding while reading takes under 10 seconds (16.11).
+Split in two steps: 3a the card, 3b the list.
 
-1. Structured fields: gender, age, occupation, location, status (5.4).
-2. Quick note with optional page/chapter that remembers the last value (16.6).
-3. "First seen" marker (5.6).
-4. Tags + filter by tag, work, status (4.12, 8.3).
-5. Sorting: name, recently added, recently viewed, first seen (19.5.4).
-6. Recently viewed list (8.4).
-7. Bulk add: paste names, one per line (19.5.3).
-8. Search: transliteration-tolerant fuzzy match (8.2).
-9. Main actions within thumb reach (16.9).
+### Phase 3a — The card ✅
+
+1. ✅ Structured fields: gender, age, occupation, location, status (5.4).
+   1. Plus race / species, free text with suggestions from the series.
+   2. Status "dead" shows † in the list.
+2. ✅ Quick note with optional page/chapter that remembers the last value (16.6).
+   1. Last value is per work and per device.
+3. ✅ "First seen" marker (5.6).
+   1. Set on add from the work being read and its last page/chapter.
+4. ✅ Tags on the card, with suggestions from the series (4.12).
+5. ✅ DB v4 and backup `schemaVersion` 3; older backups still import.
+
+### Phase 3b — The list ⏳
+
+1. Filter by tag, work, status: one of each, combined (4.12, 8.3).
+2. Sorting: name, recently added, recently viewed, first seen (19.5.4).
+3. Recently viewed: "Recent" strip of the last 5 on Home (8.4).
+4. Bulk add: paste names, one per line; existing names skipped (19.5.3).
+5. Search: transliteration-tolerant fuzzy match on names (8.2).
+6. Main actions within thumb reach (16.9).
+   1. Find/add field in a fixed bottom bar on Home.
+   2. Fixed "Add note" button on the card.
 
 ## Phase 4 — Relations
 

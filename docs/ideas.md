@@ -96,6 +96,7 @@ Legend:
    1. Gender, age, occupation/title, location, status (alive/dead/unknown).
    2. Short one-line summary shown in lists.
    3. Long notes in Markdown.
+   4. [you] Race / species: free text (human, elf, dragon, android), suggested from the series.
 5. [ok] Optional photos/avatar (from gallery or camera).
    1. [sugg] Resize and compress on device (e.g. 512 px WebP).
    2. [sugg] Store as Blob in IndexedDB.

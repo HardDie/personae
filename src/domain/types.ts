@@ -43,6 +43,25 @@ export interface Name {
   editionId?: Id
 }
 
+export type Gender = 'female' | 'male' | 'unknown'
+
+export type LifeStatus = 'alive' | 'dead' | 'unknown'
+
+/** A short note made while reading, with an optional place like "p. 212". */
+export interface NoteItem {
+  id: Id
+  text: string
+  workId?: Id
+  place?: string
+  createdAt: number
+}
+
+/** Where the reader met the entry first. */
+export interface FirstSeen {
+  workId: Id
+  place?: string
+}
+
 export interface Entry extends Meta {
   universeId: Id
   kind: EntryKind
@@ -51,5 +70,19 @@ export interface Entry extends Meta {
   workIds: Id[]
   summary: string
   appearance: string
+  /** Long free-form notes. */
   notes: string
+  // Structured fields; the UI shows them for characters only.
+  gender: Gender
+  /** Free text: human, elf, dragon, android. */
+  race: string
+  /** Free text: "about 40", "teen". */
+  age: string
+  occupation: string
+  location: string
+  status: LifeStatus
+  tags: string[]
+  /** Quick notes, oldest first. */
+  log: NoteItem[]
+  firstSeen?: FirstSeen
 }

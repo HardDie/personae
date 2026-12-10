@@ -1,7 +1,13 @@
 import { newId } from './ids'
-import type { Entry, Id, Name } from './types'
+import type { Entry, FirstSeen, Id, Name } from './types'
 
-export function createCharacter(universeId: Id, name: string, now = Date.now(), workIds: Id[] = []): Entry {
+export function createCharacter(
+  universeId: Id,
+  name: string,
+  now = Date.now(),
+  workIds: Id[] = [],
+  firstSeen?: FirstSeen,
+): Entry {
   return {
     id: newId(),
     universeId,
@@ -11,9 +17,25 @@ export function createCharacter(universeId: Id, name: string, now = Date.now(), 
     summary: '',
     appearance: '',
     notes: '',
+    gender: 'unknown',
+    race: '',
+    age: '',
+    occupation: '',
+    location: '',
+    status: 'unknown',
+    tags: [],
+    log: [],
+    ...(firstSeen && { firstSeen }),
     createdAt: now,
     updatedAt: now,
   }
+}
+
+/** First seen in a work at a place; no work means "not set". A blank place is dropped. */
+export function makeFirstSeen(workId: Id | undefined, place = ''): FirstSeen | undefined {
+  if (!workId) return undefined
+  const trimmed = place.trim()
+  return trimmed ? { workId, place: trimmed } : { workId }
 }
 
 /** The global main name (not tied to a work or edition). */

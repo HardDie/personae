@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aliases, createCharacter, mainName, parseAliases, withNames } from './entry'
+import { aliases, createCharacter, mainName, makeFirstSeen, parseAliases, withNames } from './entry'
 
 describe('createCharacter', () => {
   it('creates a character with a trimmed main name', () => {
@@ -10,6 +10,24 @@ describe('createCharacter', () => {
     expect(e.createdAt).toBe(10)
     expect(e.updatedAt).toBe(10)
     expect(e.id).toMatch(/[0-9a-f-]{36}/)
+  })
+
+  it('starts with empty structured fields and no first seen', () => {
+    const e = createCharacter('u1', 'Arya')
+    expect(e).toMatchObject({ gender: 'unknown', status: 'unknown', race: '', age: '', tags: [], log: [] })
+    expect(e).not.toHaveProperty('firstSeen')
+  })
+
+  it('stores first seen when given', () => {
+    expect(createCharacter('u1', 'Arya', 1, ['w'], { workId: 'w', place: 'p. 3' }).firstSeen).toEqual({ workId: 'w', place: 'p. 3' })
+  })
+})
+
+describe('makeFirstSeen', () => {
+  it('needs a work; trims the place and drops it when blank', () => {
+    expect(makeFirstSeen(undefined, 'p. 1')).toBeUndefined()
+    expect(makeFirstSeen('w', ' ch. 2 ')).toEqual({ workId: 'w', place: 'ch. 2' })
+    expect(makeFirstSeen('w', '  ')).toEqual({ workId: 'w' })
   })
 })
 

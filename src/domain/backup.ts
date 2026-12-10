@@ -2,8 +2,10 @@ import { upgradeEntry, upgradeWork } from './migrate'
 import type { Entry, Meta, Universe, Work } from './types'
 
 export const BACKUP_APP = 'personae'
-// v2: works.editions, entries.workIds. v1 files are upgraded on import.
-export const BACKUP_SCHEMA_VERSION = 2
+// v2: works.editions, entries.workIds.
+// v3: entries get structured fields, tags, quick notes (log), firstSeen.
+// Older files are upgraded on import.
+export const BACKUP_SCHEMA_VERSION = 3
 
 export interface BackupData {
   universes: Universe[]

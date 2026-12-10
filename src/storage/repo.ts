@@ -195,6 +195,15 @@ export function createRepo(db: PersonaeDb) {
     async setSetting(key: string, value: unknown): Promise<void> {
       await db.settings.put({ key, value })
     },
+
+    /** The last page/chapter typed while reading a work; device state. */
+    async getLastPlace(workId: Id): Promise<string> {
+      return ((await db.settings.get(lastPlaceKey(workId)))?.value as string | undefined) ?? ''
+    },
+
+    async setLastPlace(workId: Id, place: string): Promise<void> {
+      await db.settings.put({ key: lastPlaceKey(workId), value: place.trim() })
+    },
   }
 }
 
@@ -202,3 +211,6 @@ export type Repo = ReturnType<typeof createRepo>
 
 export const LAST_BACKUP_AT = 'lastBackupAt'
 export const READING_NOW = 'readingNowWorkId'
+
+/** Setting key for the last page/chapter typed while reading a work. */
+export const lastPlaceKey = (workId: Id) => `lastPlace:${workId}`

@@ -1,19 +1,38 @@
-import { test as base, expect, type Page } from '@playwright/test'
+import { test as base, expect, type BrowserContext, type Page } from '@playwright/test'
 
-/** `test` that fails on any uncaught page error and accepts confirm() dialogs. */
-export const test = base.extend<{ guard: void }>({
+function watch(page: Page, errors: string[]): void {
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('dialog', (d) => d.accept())
+}
+
+/**
+ * `test` that fails on any uncaught page error and accepts confirm() dialogs.
+ * `newDevice()` opens an extra browser profile (a second phone); every profile
+ * is closed when the test ends.
+ */
+export const test = base.extend<{ guard: void; newDevice: () => Promise<Page> }>({
   guard: [
     async ({ context }, use) => {
       const errors: string[] = []
-      context.on('page', (page) => {
-        page.on('pageerror', (e) => errors.push(e.message))
-        page.on('dialog', (d) => d.accept())
-      })
+      context.on('page', (page) => watch(page, errors))
       await use()
       expect(errors).toEqual([])
     },
     { auto: true },
   ],
+  newDevice: async ({ browser }, use) => {
+    const contexts: BrowserContext[] = []
+    const errors: string[] = []
+    await use(async () => {
+      const context = await browser.newContext({ acceptDownloads: true })
+      contexts.push(context)
+      const page = await context.newPage()
+      watch(page, errors)
+      return page
+    })
+    await Promise.all(contexts.map((c) => c.close()))
+    expect(errors).toEqual([])
+  },
 })
 
 export { expect }
