@@ -207,3 +207,33 @@ describe('last place', () => {
     expect(await repo.getLastPlace('w2')).toBe('S2E3')
   })
 })
+
+describe('recently viewed', () => {
+  it('keeps the newest first, one item per entry', async () => {
+    expect(await repo.listViewed()).toEqual([])
+    await repo.markViewed('a', 1)
+    await repo.markViewed('b', 2)
+    await repo.markViewed('a', 3)
+    expect(await repo.listViewed()).toEqual([
+      { id: 'a', at: 3 },
+      { id: 'b', at: 2 },
+    ])
+  })
+})
+
+describe('list sort', () => {
+  it('defaults to name and remembers the choice', async () => {
+    expect(await repo.getSort()).toBe('name')
+    await repo.setSort('firstSeen')
+    expect(await repo.getSort()).toBe('firstSeen')
+    await repo.setSetting('listSort', 'garbage')
+    expect(await repo.getSort()).toBe('name')
+  })
+})
+
+describe('addEntries', () => {
+  it('saves many entries at once', async () => {
+    await repo.addEntries([createCharacter('u1', 'A'), createCharacter('u1', 'B')])
+    expect((await repo.listEntries('u1')).length).toBe(2)
+  })
+})

@@ -1,29 +1,68 @@
 <script lang="ts">
   import { liveQuery } from 'dexie'
+  import { onMount } from 'svelte'
   import { createCharacter, makeFirstSeen } from '../domain/entry'
+  import { activeFilterCount, applyFilter } from '../domain/filter'
   import { displayName, otherNames } from '../domain/names'
+  import { recentIds } from '../domain/recent'
   import { hasExactMatch, search } from '../domain/search'
+  import { SORT_KEYS, SORT_LABEL, sortEntries, type SortKey } from '../domain/sort'
+  import { tagSuggestions } from '../domain/suggest'
+  import type { Entry, LifeStatus } from '../domain/types'
   import { activeEdition } from '../domain/work'
   import { entryHref } from '../router'
   import type { Repo } from '../storage/repo'
+  import BottomBar from './BottomBar.svelte'
+  import { listFilter } from './listFilter'
 
   let { repo }: { repo: Repo } = $props()
 
   const context = liveQuery(() => repo.readingContext())
   const allEntries = liveQuery(() => repo.listLiveEntries())
+  const viewed = liveQuery(() => repo.listViewed())
 
   let query = $state('')
-  let onlyThisWork = $state(false)
+  let sort = $state<SortKey>('name')
+  let filterOpen = $state(activeFilterCount($listFilter) > 0)
+
+  onMount(async () => {
+    sort = await repo.getSort()
+  })
 
   let work = $derived($context?.work)
   let edition = $derived(work ? activeEdition(work) : undefined)
   let scope = $derived({ workId: work?.id, editionId: edition?.id })
-  let isSeries = $derived(($context?.universeWorks.length ?? 0) > 1)
+  let seriesWorks = $derived($context?.universeWorks ?? [])
+  let isSeries = $derived(seriesWorks.length > 1)
   // The series is the boundary: search covers every character in it.
   let entries = $derived(($allEntries ?? []).filter((e) => e.universeId === $context?.universe.id))
-  let visible = $derived(onlyThisWork && work ? entries.filter((e) => e.workIds.includes(work.id)) : entries)
-  let results = $derived(search(visible, query))
+  let byId = $derived(new Map(entries.map((e) => [e.id, e])))
+  let tags = $derived(tagSuggestions(entries))
+  let filterCount = $derived(activeFilterCount($listFilter))
+  let filtered = $derived(applyFilter(entries, $listFilter))
+  let nameOf = $derived((e: Entry) => displayName(e, scope))
+  let results = $derived(
+    query.trim()
+      ? search(filtered, query)
+      : sortEntries(filtered, sort, { nameOf, viewed: $viewed ?? [], workOrder: seriesWorks.map((w) => w.id) }),
+  )
+  let recent = $derived(
+    query.trim() ? [] : recentIds($viewed ?? [], new Set(byId.keys())).map((id) => byId.get(id)!),
+  )
   let canAdd = $derived(query.trim() !== '' && !hasExactMatch(entries, query))
+
+  function setSort(event: Event) {
+    sort = (event.currentTarget as HTMLSelectElement).value as SortKey
+    repo.setSort(sort)
+  }
+
+  function setFilter(part: 'tag' | 'workId' | 'status', value: string) {
+    listFilter.update((f) => ({ ...f, [part]: value || undefined }))
+  }
+
+  function clearFilter() {
+    listFilter.set({})
+  }
 
   async function add() {
     if (!$context) return
@@ -41,6 +80,8 @@
     if (canAdd) add()
     else if (results[0]) location.hash = entryHref(results[0].id)
   }
+
+  const STATUS_LABEL: Record<LifeStatus, string> = { alive: 'Alive', dead: 'Dead', unknown: 'Unknown' }
 </script>
 
 {#if work}
@@ -54,33 +95,57 @@
   </a>
 {/if}
 
-<form class="finder" onsubmit={submit}>
-  <input
-    type="search"
-    placeholder="Find or add a character…"
-    aria-label="Find or add a character"
-    autocomplete="off"
-    enterkeyhint="go"
-    bind:value={query}
-  />
-</form>
+{#if entries.length > 0}
+  <div class="controls">
+    <select aria-label="Sort" value={sort} onchange={setSort}>
+      {#each SORT_KEYS as key (key)}<option value={key}>{SORT_LABEL[key]}</option>{/each}
+    </select>
+    <button type="button" class:on={filterCount > 0} aria-expanded={filterOpen} onclick={() => (filterOpen = !filterOpen)}>
+      Filter{filterCount ? ` · ${filterCount}` : ''}
+    </button>
+    <a class="many" href="#/bulk">Add many</a>
+  </div>
 
-{#if isSeries}
-  <label class="filter">
-    <input type="checkbox" bind:checked={onlyThisWork} />
-    Only characters of “{work?.title}”
-  </label>
+  {#if filterOpen}
+    <div class="filters">
+      <select aria-label="Tag" value={$listFilter.tag ?? ''} onchange={(e) => setFilter('tag', e.currentTarget.value)}>
+        <option value="">Any tag</option>
+        {#each tags as tag (tag)}<option value={tag}>{tag}</option>{/each}
+      </select>
+      {#if isSeries}
+        <select aria-label="Work" value={$listFilter.workId ?? ''} onchange={(e) => setFilter('workId', e.currentTarget.value)}>
+          <option value="">Any work</option>
+          {#each seriesWorks as w (w.id)}<option value={w.id}>{w.title}</option>{/each}
+        </select>
+      {/if}
+      <select aria-label="Status" value={$listFilter.status ?? ''} onchange={(e) => setFilter('status', e.currentTarget.value)}>
+        <option value="">Any status</option>
+        {#each Object.entries(STATUS_LABEL) as [value, label] (value)}<option {value}>{label}</option>{/each}
+      </select>
+      {#if filterCount}<button type="button" class="clear" onclick={clearFilter}>Clear filter</button>{/if}
+    </div>
+  {/if}
 {/if}
 
-{#if canAdd}
-  <button class="primary add" onclick={add}>Add “{query.trim()}”</button>
+{#if recent.length}
+  <section class="recent" aria-label="Recently viewed">
+    <h2 class="small-caps">Recent</h2>
+    <ul>
+      {#each recent as entry (entry.id)}
+        <li><a href={entryHref(entry.id)}>{displayName(entry, scope)}</a></li>
+      {/each}
+    </ul>
+  </section>
 {/if}
 
 {#if $allEntries && entries.length === 0 && !query}
   <p class="empty">
     Dramatis personae is empty.<br />
-    Type the first name you meet in the book.
+    Type the first name you meet in the book below,<br />
+    or <a href="#/bulk">paste a list of names</a>.
   </p>
+{:else if entries.length > 0 && results.length === 0}
+  <p class="empty">{query.trim() ? 'No one by that name.' : 'No characters match the filter.'}</p>
 {/if}
 
 <ul class="list">
@@ -97,17 +162,45 @@
   {/each}
 </ul>
 
+<BottomBar>
+  {#if canAdd}
+    <button class="primary add" onclick={add}>Add “{query.trim()}”</button>
+  {/if}
+  <form class="finder" onsubmit={submit}>
+    <input
+      type="search"
+      placeholder="Find or add a character…"
+      aria-label="Find or add a character"
+      autocomplete="off"
+      enterkeyhint="go"
+      bind:value={query}
+    />
+  </form>
+</BottomBar>
+
 <style>
   .reading { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; padding: 0.4rem 0; text-decoration: none; min-height: var(--tap); }
   .reading .label { color: var(--ink-faded); font-size: 0.85rem; white-space: nowrap; }
   .reading .work { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .reading .edition, .reading .series { color: var(--ink-faded); }
   .reading .chevron { color: var(--accent); font-size: 1.3rem; }
-  .finder { position: sticky; top: 0; padding: 0.5rem 0 0.75rem; background: var(--paper); z-index: 1; }
-  .filter { display: flex; align-items: center; gap: 0.5rem; margin: -0.25rem 0 0.75rem; color: var(--ink-faded); font-size: 0.95rem; }
-  .filter input { width: 1.2rem; min-height: 1.2rem; height: 1.2rem; }
-  .add { width: 100%; margin-bottom: 0.75rem; }
+  .controls { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
+  .controls select { flex: 1; min-width: 0; }
+  .controls button { flex: none; }
+  .controls button.on { border-color: var(--accent); color: var(--accent); }
+  .many { flex: none; color: var(--accent); min-height: var(--tap); line-height: var(--tap); padding: 0 0.25rem; }
+  .filters { display: grid; gap: 0.5rem; margin-bottom: 0.75rem; }
+  .clear { color: var(--accent); background: transparent; }
+  .recent { margin: 0.75rem 0; }
+  .recent h2 { font-size: 0.85rem; font-weight: normal; color: var(--ink-faded); margin: 0 0 0.25rem; }
+  .recent ul { list-style: none; margin: 0; padding: 0 0 0.25rem; display: flex; gap: 0.4rem; overflow-x: auto; }
+  .recent a {
+    display: block; white-space: nowrap; text-decoration: none; padding: 0.35rem 0.75rem; min-height: 2.25rem;
+    border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-deep);
+  }
+  .add { width: 100%; margin-bottom: 0.5rem; }
   .empty { text-align: center; color: var(--ink-faded); font-style: italic; margin-top: 3rem; }
+  .empty a { color: var(--accent); }
   .list { list-style: none; margin: 0; padding: 0; }
   .list li { border-bottom: 1px solid var(--rule); }
   .list a { display: block; padding: 0.7rem 0.25rem; text-decoration: none; min-height: var(--tap); }

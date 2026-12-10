@@ -1,6 +1,6 @@
 # UC-14: Mark where a character appears
 
-**Module:** `src/ui/EntryCard.svelte`, `src/ui/Home.svelte`
+**Module:** `src/ui/EntryCard.svelte`, `src/ui/Home.svelte`, `src/domain/filter.ts`
 **Status:** Implemented
 **Actors:** Reader
 **Goal:** The reader sees who appears in the current book
@@ -10,13 +10,13 @@
 
 1. The card shows "Appears in" with a checkbox per work of the series.
 2. The reader checks the works the character appears in.
-3. On the home screen the reader checks "Only characters of <work>".
-4. The list shows only characters of the work being read.
+3. On the home screen the reader opens Filter and picks the work.
+4. The list shows only characters of that work.
 
 ## Alternative scenarios and errors
 
 * **2a. Character added while reading a work:** That work is already checked.
-* **3a. Filter off:** All characters of the series are listed.
+* **3a. "Any work":** All characters of the series are listed.
 
 ## Postconditions
 

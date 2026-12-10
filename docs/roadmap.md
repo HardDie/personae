@@ -74,16 +74,21 @@ Split in two steps: 3a the card, 3b the list.
 4. ✅ Tags on the card, with suggestions from the series (4.12).
 5. ✅ DB v4 and backup `schemaVersion` 3; older backups still import.
 
-### Phase 3b — The list ⏳
+### Phase 3b — The list ✅
 
-1. Filter by tag, work, status: one of each, combined (4.12, 8.3).
-2. Sorting: name, recently added, recently viewed, first seen (19.5.4).
-3. Recently viewed: "Recent" strip of the last 5 on Home (8.4).
-4. Bulk add: paste names, one per line; existing names skipped (19.5.3).
-5. Search: transliteration-tolerant fuzzy match on names (8.2).
-6. Main actions within thumb reach (16.9).
+1. ✅ Filter by tag, work, status: one of each, combined (4.12, 8.3).
+   1. Replaces the "Only characters of <work>" checkbox.
+   2. Kept while the app runs; reset on relaunch.
+2. ✅ Sorting: name, recently added, recently viewed, first seen (19.5.4).
+   1. Remembered per device.
+3. ✅ Recently viewed: "Recent" strip of the last 5 on Home (8.4).
+4. ✅ Bulk add: paste names, one per line; existing names skipped (19.5.3).
+5. ✅ Search: transliteration-tolerant fuzzy match on names (8.2).
+   1. Russian ↔ Latin only; notes and tags are not searched.
+6. ✅ Main actions within thumb reach (16.9).
    1. Find/add field in a fixed bottom bar on Home.
    2. Fixed "Add note" button on the card.
+   3. iOS keyboard handling still needs a check on a real device.
 
 ## Phase 4 — Relations
 

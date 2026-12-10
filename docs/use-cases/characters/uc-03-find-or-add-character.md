@@ -8,9 +8,10 @@
 
 ## Main scenario (happy path)
 
-1. The reader types a name into "Find or add a character…".
+1. The reader types a name into "Find or add a character…" at the bottom.
 2. Matching characters appear; names and aliases are searched.
 3. Better matches come first: exact, prefix, word prefix, substring.
+   Typos and the other alphabet come last; see UC-22.
 4. The reader taps a character; its card opens.
 
 ## Alternative scenarios and errors
@@ -23,6 +24,7 @@
 * **2c. Several works in the series:** Search covers the whole series.
   * The new character is linked to the work being read now.
 * **2d. Edition names:** The list shows the name of the active edition, other names in brackets.
+* **1b. On-screen keyboard:** The bar with the field stays above it.
 
 ## Postconditions
 

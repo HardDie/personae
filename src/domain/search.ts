@@ -1,28 +1,36 @@
 import { mainName } from './entry'
+import { fuzzyMatches } from './fuzzy'
+import { normalize } from './normalize'
+import { skeleton } from './translit'
 import type { Entry } from './types'
 
-/** Lowercase, strip accents, collapse spaces, treat ё as е. */
-export function normalize(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/ё/g, 'е')
-    .replace(/\s+/g, ' ')
-    .trim()
+export { normalize }
+
+/** Match quality, best first. 0 = no match. */
+export const MATCH = { exact: 6, prefix: 5, word: 4, substring: 3, translit: 2, fuzzy: 1 } as const
+
+/** Score of one name for a query (both already prepared). */
+function nameScore(n: string, q: string, nameSkel: string, qSkel: string): number {
+  if (n === q) return MATCH.exact
+  if (n.startsWith(q)) return MATCH.prefix
+  if (n.split(' ').some((word) => word.startsWith(q))) return MATCH.word
+  if (n.includes(q)) return MATCH.substring
+  if (!qSkel) return 0
+  const words = nameSkel.split(' ')
+  if (nameSkel.startsWith(qSkel) || words.some((w) => w.startsWith(qSkel))) return MATCH.translit
+  if ([nameSkel, ...words].some((w) => fuzzyMatches(qSkel, w))) return MATCH.fuzzy
+  return 0
 }
 
-/** Score of one entry for a query: 0 = no match, higher = better. */
+/** Score of one entry for a query: 0 = no match, higher = better. Names only. */
 export function score(entry: Entry, query: string): number {
   const q = normalize(query)
-  if (!q) return 1
+  if (!q) return MATCH.fuzzy
+  const qSkel = skeleton(q)
   let best = 0
   for (const name of entry.names) {
-    const n = normalize(name.value)
-    if (n === q) best = Math.max(best, 4)
-    else if (n.startsWith(q)) best = Math.max(best, 3)
-    else if (n.split(' ').some((word) => word.startsWith(q))) best = Math.max(best, 2)
-    else if (n.includes(q)) best = Math.max(best, 1)
+    best = Math.max(best, nameScore(normalize(name.value), q, skeleton(name.value), qSkel))
+    if (best === MATCH.exact) break
   }
   return best
 }
@@ -39,5 +47,5 @@ export function search(entries: Entry[], query: string): Entry[] {
 
 /** True when the query exactly matches some name, so "Add" is not offered. */
 export function hasExactMatch(entries: Entry[], query: string): boolean {
-  return entries.some((e) => !e.deletedAt && score(e, query) === 4)
+  return entries.some((e) => !e.deletedAt && score(e, query) === MATCH.exact)
 }

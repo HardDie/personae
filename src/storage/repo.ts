@@ -2,6 +2,8 @@ import type { BackupData } from '../domain/backup'
 import { DEFAULT_UNIVERSE_ID, DEFAULT_WORK_ID } from '../domain/defaults'
 import { resolveCurrentWork } from '../domain/library'
 import { mergeRecords } from '../domain/merge'
+import { markViewed, type Viewed } from '../domain/recent'
+import { isSortKey, type SortKey } from '../domain/sort'
 import type { Entry, Id, Universe, Work } from '../domain/types'
 import type { PersonaeDb } from './db'
 
@@ -130,6 +132,11 @@ export function createRepo(db: PersonaeDb) {
       return saved
     },
 
+    /** Saves many new entries at once (bulk add). */
+    async addEntries(entries: Entry[]): Promise<void> {
+      await db.entries.bulkPut(entries)
+    },
+
     async deleteEntry(id: Id, now = Date.now()): Promise<void> {
       await db.entries.update(id, { deletedAt: now, updatedAt: now })
     },
@@ -204,6 +211,28 @@ export function createRepo(db: PersonaeDb) {
     async setLastPlace(workId: Id, place: string): Promise<void> {
       await db.settings.put({ key: lastPlaceKey(workId), value: place.trim() })
     },
+
+    /** Recently viewed entries, newest first; device state. */
+    async listViewed(): Promise<Viewed[]> {
+      return ((await db.settings.get(RECENTLY_VIEWED))?.value as Viewed[] | undefined) ?? []
+    },
+
+    async markViewed(id: Id, now = Date.now()): Promise<void> {
+      await db.transaction('rw', db.settings, async () => {
+        const list = ((await db.settings.get(RECENTLY_VIEWED))?.value as Viewed[] | undefined) ?? []
+        await db.settings.put({ key: RECENTLY_VIEWED, value: markViewed(list, id, now) })
+      })
+    },
+
+    /** The list sort chosen on this device; name by default. */
+    async getSort(): Promise<SortKey> {
+      const value = (await db.settings.get(LIST_SORT))?.value
+      return isSortKey(value) ? value : 'name'
+    },
+
+    async setSort(key: SortKey): Promise<void> {
+      await db.settings.put({ key: LIST_SORT, value: key })
+    },
   }
 }
 
@@ -211,6 +240,8 @@ export type Repo = ReturnType<typeof createRepo>
 
 export const LAST_BACKUP_AT = 'lastBackupAt'
 export const READING_NOW = 'readingNowWorkId'
+export const RECENTLY_VIEWED = 'recentlyViewed'
+export const LIST_SORT = 'listSort'
 
 /** Setting key for the last page/chapter typed while reading a work. */
 export const lastPlaceKey = (workId: Id) => `lastPlace:${workId}`

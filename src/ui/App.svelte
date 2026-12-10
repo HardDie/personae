@@ -5,6 +5,7 @@
   import { requestPersistence } from '../storage/persist'
   import { createRepo } from '../storage/repo'
   import BackupReminder from './BackupReminder.svelte'
+  import BulkAdd from './BulkAdd.svelte'
   import EntryCard from './EntryCard.svelte'
   import Home from './Home.svelte'
   import InstallBanner from './InstallBanner.svelte'
@@ -57,6 +58,8 @@
         {#key route.id}<EntryCard {repo} id={route.id} />{/key}
       {:else if route.name === 'work'}
         {#key route.id}<WorkCard {repo} id={route.id} />{/key}
+      {:else if route.name === 'bulk'}
+        <BulkAdd {repo} />
       {:else if route.name === 'library'}
         <Library {repo} />
       {:else if route.name === 'settings'}
@@ -80,7 +83,7 @@
 {/if}
 
 <style>
-  .page { max-width: 40rem; margin: 0 auto; padding: 0 1rem 4rem; }
+  .page { max-width: 40rem; margin: 0 auto; padding: 0 1rem calc(4rem + var(--bar-height, 0px)); }
   header { display: flex; align-items: center; justify-content: space-between; padding-top: 0.75rem; border-bottom: 1px solid var(--rule); padding-bottom: 0.5rem; }
   .brand { display: flex; align-items: center; gap: 0.5rem; text-decoration: none; font-size: 1.3rem; font-weight: 600; }
   .brand img { border-radius: 4px; }
@@ -90,7 +93,9 @@
   footer { margin-top: 3rem; text-align: center; color: var(--ink-faded); font-size: 0.75rem; }
   .toast {
     position: fixed; left: 1rem; right: 1rem; margin: 0 auto; width: fit-content;
-    bottom: calc(1rem + env(safe-area-inset-bottom));
+    /* Above a bottom bar and the keyboard, if any. */
+    bottom: calc(var(--keyboard, 0px) + max(var(--bar-height, 0px) + 0.5rem, 1rem + env(safe-area-inset-bottom)));
+    z-index: 6;
     display: flex; align-items: center; gap: 1rem;
     padding: 0.5rem 0.5rem 0.5rem 1rem; border-radius: var(--radius);
     background: var(--ink); color: var(--paper); max-width: 30rem;

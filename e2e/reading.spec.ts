@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { addCharacter, backToList, expect, open, test } from './helpers.ts'
+import { addCharacter, addNote, backToList, expect, open, openCharacter, test } from './helpers.ts'
 
 /** Texts of the quick notes, as shown (newest first). */
 const noteTexts = (page: Page) =>
@@ -10,13 +10,8 @@ test('quick notes remember the place; first seen uses it', async ({ page }) => {
   await addCharacter(page, 'Arya')
   await expect(page.getByRole('textbox', { name: 'First seen at' })).toHaveValue('')
 
-  await page.getByRole('textbox', { name: 'Quick note' }).fill('Has a direwolf')
-  await page.getByRole('textbox', { name: 'Page or chapter' }).fill('p. 12')
-  await page.getByRole('button', { name: 'Add note' }).click()
-  await page.getByRole('textbox', { name: 'Quick note' }).fill('Learns the sword')
-  await page.getByRole('textbox', { name: 'Page or chapter' }).fill('p. 40')
-  await page.getByRole('button', { name: 'Add note' }).click()
-  await expect(page.getByRole('textbox', { name: 'Quick note' })).toHaveValue('')
+  await addNote(page, 'Has a direwolf', 'p. 12')
+  await addNote(page, 'Learns the sword', 'p. 40')
   await noteTexts(page).toEqual(['Learns the sword', 'Has a direwolf'])
   await expect(page.locator('.log .where')).toHaveText(['p. 40', 'p. 12'])
 
@@ -24,11 +19,15 @@ test('quick notes remember the place; first seen uses it', async ({ page }) => {
   await backToList(page)
   await addCharacter(page, 'Sansa')
   await expect(page.getByRole('textbox', { name: 'First seen at' })).toHaveValue('p. 40')
+  await page.getByRole('button', { name: 'Add note' }).click()
+  await expect(page.getByRole('textbox', { name: 'Quick note' })).toBeFocused()
+  await expect(page.getByRole('textbox', { name: 'Quick note' })).toHaveValue('')
   await expect(page.getByRole('textbox', { name: 'Page or chapter' })).toHaveValue('p. 40')
+  await page.getByRole('button', { name: 'Close' }).click()
 
   // Clearing a note's text removes it.
   await backToList(page)
-  await page.getByRole('link', { name: /Arya/ }).click()
+  await openCharacter(page, /Arya/)
   const first = page.getByRole('textbox', { name: 'Note', exact: true }).first()
   await first.fill('')
   await first.blur()
@@ -59,7 +58,7 @@ test('structured fields and tags autosave and suggest', async ({ page }) => {
   await expect(page.locator('.list .dead')).toHaveCount(1)
 
   await page.reload()
-  await page.getByRole('link', { name: /Eddard Stark/ }).click()
+  await openCharacter(page, /Eddard Stark/)
   await expect(page.getByRole('combobox', { name: 'Status' })).toHaveValue('dead')
   await expect(page.getByRole('combobox', { name: 'Gender' })).toHaveValue('male')
   await expect(page.getByLabel('Race / species')).toHaveValue('Human')

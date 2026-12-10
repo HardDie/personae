@@ -52,3 +52,17 @@ export async function addCharacter(page: Page, name: string): Promise<void> {
 export async function backToList(page: Page): Promise<void> {
   await page.getByRole('link', { name: '‹ All characters' }).click()
 }
+
+/** Opens a character from the home list (not from the "Recent" strip). */
+export async function openCharacter(page: Page, name: string | RegExp): Promise<void> {
+  await page.locator('.list').getByRole('link', { name }).click()
+}
+
+/** Opens the quick-note box in the card's bottom bar, types and saves. */
+export async function addNote(page: Page, text: string, place?: string): Promise<void> {
+  await page.getByRole('button', { name: 'Add note' }).click()
+  await page.getByRole('textbox', { name: 'Quick note' }).fill(text)
+  if (place !== undefined) await page.getByRole('textbox', { name: 'Page or chapter' }).fill(place)
+  await page.getByRole('button', { name: 'Save note' }).click()
+  await expect(page.getByRole('button', { name: 'Add note' })).toBeVisible()
+}

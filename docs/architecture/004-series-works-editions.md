@@ -35,7 +35,7 @@ Use option 1.
    2. Removing the active edition activates the first remaining one.
 4. A character's `workIds` lists the works it appears in.
    1. New characters link to the work being read now.
-   2. Home can filter to "Only characters of <work>".
+   2. Home can filter by work: Filter → Work.
 5. Edition names are `main` names with `workId` + `editionId`.
    1. Display: active edition's name, else the global main name.
    2. Search matches every name.

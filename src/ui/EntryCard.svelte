@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte'
+  import { flushSync, onDestroy, onMount } from 'svelte'
   import { aliases, mainName, makeFirstSeen, parseAliases, withNames } from '../domain/entry'
   import { scopedName, setScopedName } from '../domain/names'
   import { addNote, editNote, newestFirst } from '../domain/notes'
@@ -8,6 +8,7 @@
   import type { Entry, Gender, Id, LifeStatus, NoteItem, Work } from '../domain/types'
   import { entryHref } from '../router'
   import type { Repo } from '../storage/repo'
+  import BottomBar from './BottomBar.svelte'
   import { showToast } from './toast'
 
   let { repo, id }: { repo: Repo; id: Id } = $props()
@@ -30,6 +31,9 @@
   let log = $state.raw<NoteItem[]>([])
   let noteText = $state('')
   let notePlace = $state('')
+  /** The quick-note box in the bottom bar is open. */
+  let composing = $state(false)
+  let noteBox = $state<HTMLTextAreaElement>()
   let firstSeenWorkId = $state<Id | ''>('')
   let firstSeenPlace = $state('')
   /** Works of the character's series, oldest first. */
@@ -59,6 +63,7 @@
       return
     }
     entry = e
+    repo.markViewed(e.id)
     name = mainName(e)
     aliasText = aliases(e).join(', ')
     summary = e.summary
@@ -116,11 +121,19 @@
     changed()
   }
 
+  function openComposer() {
+    composing = true
+    // Render and focus in the same tap, or iOS does not show the keyboard.
+    flushSync()
+    noteBox?.focus()
+  }
+
   async function addQuickNote(event: SubmitEvent) {
     event.preventDefault()
     if (!noteText.trim()) return
     log = addNote(log, noteText, notePlace, readingWork?.id)
     noteText = ''
+    composing = false
     if (readingWork) await repo.setLastPlace(readingWork.id, notePlace)
     await save()
   }
@@ -217,17 +230,6 @@
       <span class="small-caps">Who is it</span>
       <input bind:value={summary} oninput={changed} placeholder="One line: e.g. the innkeeper's daughter" />
     </label>
-
-    <form class="quick" onsubmit={addQuickNote}>
-      <label>
-        <span class="small-caps">Quick note</span>
-        <textarea bind:value={noteText} rows="2" placeholder="What you just learned…"></textarea>
-      </label>
-      <div class="quick-row">
-        <input bind:value={notePlace} aria-label="Page or chapter" placeholder="p. 212, ch. 5" />
-        <button class="primary" type="submit" disabled={!noteText.trim()}>Add note</button>
-      </div>
-    </form>
 
     {#if shownLog.length}
       <ul class="log">
@@ -353,6 +355,21 @@
 
     <button class="delete" onclick={remove}>Delete character</button>
   </article>
+
+  <BottomBar>
+    {#if composing}
+      <form class="quick" onsubmit={addQuickNote}>
+        <textarea bind:this={noteBox} bind:value={noteText} rows="2" aria-label="Quick note" placeholder="What you just learned…"></textarea>
+        <div class="quick-row">
+          <input bind:value={notePlace} aria-label="Page or chapter" placeholder="p. 212, ch. 5" />
+          <button type="button" aria-label="Close" onclick={() => (composing = false)}>×</button>
+          <button class="primary" type="submit" disabled={!noteText.trim()}>Save note</button>
+        </div>
+      </form>
+    {:else}
+      <button class="primary wide" onclick={openComposer}>Add note</button>
+    {/if}
+  </BottomBar>
 {/if}
 
 <style>
@@ -369,7 +386,8 @@
   .quick-row select { flex: 1; min-width: 0; }
   .quick-row button { flex: none; }
   .quick textarea { min-height: 3rem; }
-  .log { list-style: none; margin: 0.75rem 0 0; padding: 0; border-left: 2px solid var(--gilt); }
+  .wide { width: 100%; }
+  .log { list-style: none; margin: 1.1rem 0 0; padding: 0; border-left: 2px solid var(--gilt); }
   .log li { padding: 0 0 0.5rem 0.75rem; }
   .where { display: block; color: var(--ink-faded); font-size: 0.85rem; }
   .note { border: none; padding: 0; min-height: 0; background: transparent; resize: none; field-sizing: content; }

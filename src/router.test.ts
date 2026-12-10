@@ -12,6 +12,7 @@ describe('parseHash', () => {
   it('parses settings and library', () => {
     expect(parseHash('#/settings')).toEqual({ name: 'settings' })
     expect(parseHash('#/library')).toEqual({ name: 'library' })
+    expect(parseHash('#/bulk')).toEqual({ name: 'bulk' })
   })
 
   it('round-trips a work link', () => {

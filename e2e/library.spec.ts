@@ -1,4 +1,4 @@
-import { addCharacter, backToList, expect, open, test } from './helpers.ts'
+import { addCharacter, backToList, expect, open, openCharacter, test } from './helpers.ts'
 
 test('series, reading now, editions and appearances', async ({ page }) => {
   await open(page)
@@ -27,17 +27,21 @@ test('series, reading now, editions and appearances', async ({ page }) => {
   // Home reads book 2; filter shows nobody yet.
   await page.getByRole('link', { name: '‹ Characters' }).click()
   await expect(page.locator('.reading')).toContainText('A Clash of Kings')
-  await page.getByRole('checkbox', { name: /Only characters/ }).check()
+  await page.getByRole('button', { name: 'Filter' }).click()
+  const workFilter = page.getByRole('combobox', { name: 'Work' })
+  await workFilter.selectOption({ label: 'A Clash of Kings' })
   await expect(page.locator('.list li')).toHaveCount(0)
-  await page.getByRole('checkbox', { name: /Only characters/ }).uncheck()
+  await workFilter.selectOption({ label: 'Any work' })
 
   // Edition name and appearance.
-  await page.getByRole('link', { name: /Eddard Stark/ }).click()
+  await openCharacter(page, /Eddard Stark/)
   await page.getByRole('textbox', { name: 'Name in A Game of Thrones · Russian' }).fill('Эддард Старк')
   await page.getByRole('checkbox', { name: 'A Clash of Kings' }).check()
   await backToList(page)
-  await page.getByRole('checkbox', { name: /Only characters/ }).check()
+  await page.getByRole('button', { name: 'Filter' }).click()
+  await workFilter.selectOption({ label: 'A Clash of Kings' })
   await expect(page.locator('.list li')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Clear filter' }).click()
 
   // Back to book 1: Russian edition name is shown.
   await page.getByRole('link', { name: /Reading now/ }).click()

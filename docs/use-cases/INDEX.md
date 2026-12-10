@@ -20,3 +20,7 @@
 | UC-16 | Add a quick note while reading | `src/ui/EntryCard.svelte`, `src/domain/notes.ts` | Implemented | [uc-16](characters/uc-16-quick-note.md) |
 | UC-17 | Fill in character details and tags | `src/ui/EntryCard.svelte`, `src/domain/tags.ts` | Implemented | [uc-17](characters/uc-17-character-details.md) |
 | UC-18 | First seen marker | `src/ui/Home.svelte`, `src/ui/EntryCard.svelte` | Implemented | [uc-18](characters/uc-18-first-seen.md) |
+| UC-19 | Filter and sort the list | `src/ui/Home.svelte`, `src/domain/filter.ts`, `src/domain/sort.ts` | Implemented | [uc-19](characters/uc-19-filter-and-sort.md) |
+| UC-20 | Recently viewed characters | `src/ui/Home.svelte`, `src/domain/recent.ts` | Implemented | [uc-20](characters/uc-20-recently-viewed.md) |
+| UC-21 | Add many characters at once | `src/ui/BulkAdd.svelte`, `src/domain/bulk.ts` | Implemented | [uc-21](characters/uc-21-bulk-add.md) |
+| UC-22 | Find a name with typos or in another alphabet | `src/domain/search.ts`, `src/domain/translit.ts` | Implemented | [uc-22](characters/uc-22-forgiving-search.md) |

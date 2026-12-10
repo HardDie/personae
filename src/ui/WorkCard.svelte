@@ -32,9 +32,19 @@
 
   let timer: ReturnType<typeof setTimeout> | undefined
 
-  /** Saves the work. The typed title goes along, so a quick edit is never lost to a pending autosave. */
-  async function store(next: Work) {
-    work = await repo.saveWork({ ...next, title: title.trim() || next.title })
+  /**
+   * Applies a change to the latest work and saves it. Changes run one after
+   * another, so quick taps never overwrite each other. The typed title goes
+   * along, so a pending title autosave is never lost either.
+   */
+  let queue: Promise<void> = Promise.resolve()
+  function update(change: (w: Work) => Work): Promise<void> {
+    queue = queue.then(async () => {
+      if (!work) return
+      const next = change(work)
+      work = await repo.saveWork({ ...next, title: title.trim() || next.title })
+    })
+    return queue
   }
 
   // Title and series name autosave shortly after typing.
@@ -47,7 +57,7 @@
     clearTimeout(timer)
     timer = undefined
     if (!work) return
-    if (title.trim() && title.trim() !== work.title) await store({ ...work, title: title.trim() })
+    if (title.trim() && title.trim() !== work.title) await update((w) => w)
     if (universe && siblings > 0 && seriesName.trim() && seriesName.trim() !== universe.name) {
       universe = await repo.saveUniverse({ ...universe, name: seriesName.trim() })
     }
@@ -65,9 +75,10 @@
 
   async function add(event: SubmitEvent) {
     event.preventDefault()
-    if (!work || !newEdition.trim()) return
-    await store(addEdition(work, newEdition))
-    newEdition = ''
+    const label = newEdition.trim()
+    if (!label) return
+    newEdition = '' // clear first: the reader may already be typing the next one
+    await update((w) => addEdition(w, label))
   }
 
   async function remove() {
@@ -92,10 +103,10 @@
 
   <div class="type">
     <label class="inline">
-      <input type="radio" name="type" checked={work.type === 'book'} onchange={() => work && store({ ...work, type: 'book' })} /> Book
+      <input type="radio" name="type" checked={work.type === 'book'} onchange={() => update((w) => ({ ...w, type: 'book' }))} /> Book
     </label>
     <label class="inline">
-      <input type="radio" name="type" checked={work.type === 'show'} onchange={() => work && store({ ...work, type: 'show' })} /> TV show
+      <input type="radio" name="type" checked={work.type === 'show'} onchange={() => update((w) => ({ ...w, type: 'show' }))} /> TV show
     </label>
   </div>
 
@@ -125,15 +136,18 @@
             name="active"
             aria-label="Use {edition.label}"
             checked={edition.id === work.activeEditionId}
-            onchange={() => work && store(setActiveEdition(work, edition.id))}
+            onchange={() => update((w) => setActiveEdition(w, edition.id))}
           />
           <input
             class="label"
             value={edition.label}
             aria-label="Edition name"
-            onchange={(e) => work && e.currentTarget.value.trim() && store(renameEdition(work, edition.id, e.currentTarget.value))}
+            onchange={(e) => {
+              const label = e.currentTarget.value.trim()
+              if (label) update((w) => renameEdition(w, edition.id, label))
+            }}
           />
-          <button aria-label="Remove {edition.label}" onclick={() => work && store(removeEdition(work, edition.id))}>✕</button>
+          <button aria-label="Remove {edition.label}" onclick={() => update((w) => removeEdition(w, edition.id))}>✕</button>
         </li>
       {/each}
     </ul>
