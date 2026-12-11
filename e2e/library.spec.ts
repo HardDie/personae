@@ -1,4 +1,4 @@
-import { addCharacter, backToList, expect, open, openCharacter, test } from './helpers.ts'
+import { addCharacter, addFirstBook, backToList, expect, open, openCharacter, test } from './helpers.ts'
 
 test('series, reading now, editions and appearances', async ({ page }) => {
   await open(page)
@@ -51,4 +51,31 @@ test('series, reading now, editions and appearances', async ({ page }) => {
   await expect(page.locator('.list .aka')).toHaveText(['(Eddard Stark)'])
   await page.getByRole('searchbox', { name: 'Find or add a character' }).fill('эддард')
   await expect(page.locator('.list li')).toHaveCount(1)
+})
+
+test('first launch asks for a book; deleting the last one asks again', async ({ page }) => {
+  await open(page, null)
+
+  // No default book: a welcome screen instead of the character list.
+  await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible()
+  await expect(page.getByRole('searchbox', { name: 'Find or add a character' })).toHaveCount(0)
+
+  // The library opens with the add form; nothing to share characters with yet.
+  await page.getByRole('link', { name: 'Add book or TV show' }).click()
+  await expect(page.getByPlaceholder('e.g. A Clash of Kings')).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Shares characters with' })).toHaveCount(0)
+  await page.getByRole('link', { name: '‹ Characters' }).click()
+  await addFirstBook(page, 'Dune')
+  await addCharacter(page, 'Paul Atreides')
+  await backToList(page)
+
+  // Delete the only book: the library is empty and asks for a new one.
+  await page.getByRole('link', { name: /Reading now/ }).click()
+  await page.getByRole('link', { name: /Dune/ }).click()
+  await page.getByRole('button', { name: 'Delete book' }).click()
+  await expect(page.getByText('Add the book or TV show you are reading.')).toBeVisible()
+  await expect(page.getByPlaceholder('e.g. A Clash of Kings')).toBeVisible()
+  await expect(page.getByRole('link', { name: /My book/ })).toHaveCount(0)
+  await page.getByRole('link', { name: '‹ Characters' }).click()
+  await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible()
 })

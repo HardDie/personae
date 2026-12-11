@@ -1,6 +1,4 @@
 import type { BackupData } from '../domain/backup'
-import { DEFAULT_CARD_FIELDS } from '../domain/cardFields'
-import { DEFAULT_UNIVERSE_ID, DEFAULT_WORK_ID } from '../domain/defaults'
 import { resolveCurrentWork } from '../domain/library'
 import { mergeRecords } from '../domain/merge'
 import { markViewed, type Viewed } from '../domain/recent'
@@ -32,33 +30,6 @@ export function createRepo(db: PersonaeDb) {
   const tables = [db.universes, db.works, db.entries, db.relations] as const
 
   return {
-    /**
-     * Makes sure there is something to read: when no live work exists (first
-     * run, or the last one was deleted), creates "My library" with "My book".
-     */
-    async ensureLibrary(now = Date.now()): Promise<void> {
-      await db.transaction('rw', db.universes, db.works, async () => {
-        if ((await db.works.toArray()).some((w) => !w.deletedAt)) return
-        const universe: Universe = {
-          id: DEFAULT_UNIVERSE_ID,
-          name: 'My library',
-          cardFields: [...DEFAULT_CARD_FIELDS],
-          createdAt: now,
-          updatedAt: now,
-        }
-        await db.universes.put(universe)
-        await db.works.put({
-          id: DEFAULT_WORK_ID,
-          universeId: universe.id,
-          type: 'book',
-          title: 'My book',
-          editions: [],
-          createdAt: now,
-          updatedAt: now,
-        })
-      })
-    },
-
     async listEntries(universeId: Id): Promise<Entry[]> {
       const all = await db.entries.where('universeId').equals(universeId).toArray()
       return all.filter((e) => !e.deletedAt)

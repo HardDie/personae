@@ -42,7 +42,7 @@ Use option 1.
 6. "Reading now" is device state: setting `readingNowWorkId`.
    1. Missing or deleted: the oldest live work is used.
 7. Deleting the last work of a series deletes the series and its characters.
-   1. If no work is left, "My library" / "My book" are recreated.
+   1. If no work is left, the library stays empty ([010](010-no-default-book.md)).
 8. A work cannot move to another series.
 
 ## Consequences

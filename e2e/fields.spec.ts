@@ -86,3 +86,25 @@ test('first seen sort falls back to name while its field is hidden', async ({ pa
   await expect(sort).toHaveValue('firstSeen')
   await expect(page.locator('.list .name')).toHaveText(['Bran', 'Arya'])
 })
+
+test('"Enable all" turns every card field on', async ({ page }) => {
+  await open(page)
+  await page.getByRole('link', { name: /Reading now/ }).click()
+  await page.getByRole('link', { name: /My book/ }).click()
+  const all = page.getByRole('button', { name: 'Enable all' })
+  await all.click()
+  for (const label of ['Status', 'Tags', 'First seen', 'Appearance']) {
+    await expect(page.getByRole('checkbox', { name: label, exact: true })).toBeChecked()
+  }
+  await expect(all).toBeDisabled()
+
+  // Turning one off makes the button available again.
+  await page.getByRole('checkbox', { name: 'Age', exact: true }).uncheck()
+  await expect(all).toBeEnabled()
+
+  await page.getByRole('link', { name: '‹ Library' }).click()
+  await page.getByRole('link', { name: '‹ Characters' }).click()
+  await addCharacter(page, 'Arya')
+  await expect(page.getByRole('combobox', { name: 'Status' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Appearance' })).toBeVisible()
+})

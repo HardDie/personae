@@ -32,9 +32,9 @@ Use option 1.
 4. Delete is soft; it sets `deletedAt`.
 5. An entry has a `kind`; v1 creates only `character`.
 6. Names are a list: `main` or `alias`, optional work/edition scope.
-7. First launch creates "My library" with one book "My book".
-   1. They have fixed IDs: `default-universe`, `default-work`.
-   2. Every device shares them, so merged backups land in one library.
+7. First launch starts with an empty library; see [010](010-no-default-book.md).
+   1. Older data may hold IDs `default-universe`, `default-work`.
+   2. They are plain IDs now; nothing creates them.
 8. The app calls `navigator.storage.persist()` on every launch.
 9. Only `src/storage/repo.ts` reads and writes the database.
 10. `settings` is a key-value table for app state, e.g. `lastBackupAt`.

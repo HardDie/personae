@@ -16,7 +16,7 @@
 
 * **2a. Last work of its series:** The warning says ALL its characters go too.
   * After confirm, the series and its characters are deleted.
-* **3a. No work left at all:** "My library" with "My book" is recreated.
+* **3a. No work left at all:** The library is empty; the add form opens (UC-27).
 * **2b. Reader cancels:** Nothing changes.
 
 ## Postconditions

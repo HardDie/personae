@@ -42,6 +42,15 @@
     readNow = true
   }
 
+  // An empty library has nothing else to do: the form opens by itself, once.
+  let autoOpened = false
+  $effect(() => {
+    if (!autoOpened && $data && $data.works.length === 0) {
+      autoOpened = true
+      openForm()
+    }
+  })
+
   $effect(() => {
     if (needsSeriesName && targetGroup && !seriesEdited) seriesName = targetGroup.works[0].title
   })
@@ -57,16 +66,23 @@
     } else if (needsSeriesName && targetGroup && seriesName.trim()) {
       await repo.saveUniverse({ ...targetGroup.universe, name: seriesName.trim() })
     }
+    const first = groups.length === 0
     const work = createWork(universeId, title, type)
     await repo.saveWork(work)
     if (readNow) await repo.setReadingNow(work.id)
     adding = false
+    // The first book: straight to its characters.
+    if (first) location.hash = '#/'
   }
 </script>
 
 <nav><a href="#/" class="back">‹ Characters</a></nav>
 
 <h1 class="small-caps">Library</h1>
+
+{#if $data && groups.length === 0}
+  <p class="intro">Add the book or TV show you are reading.</p>
+{/if}
 
 {#each groups as group (group.universe.id)}
   <section class:series={group.isSeries}>
@@ -101,6 +117,7 @@
       <label class="inline"><input type="radio" bind:group={type} value="show" /> TV show</label>
     </fieldset>
 
+    {#if groups.length > 0}
     <label>
       <span class="small-caps">Shares characters with</span>
       <select bind:value={target}>
@@ -110,6 +127,7 @@
         {/each}
       </select>
     </label>
+    {/if}
 
     {#if needsSeriesName}
       <label>
@@ -141,6 +159,7 @@
   .title { font-weight: 600; }
   .now { color: var(--accent); font-size: 0.85rem; }
   .meta { flex-basis: 100%; color: var(--ink-faded); font-size: 0.9rem; }
+  .intro { color: var(--ink-faded); font-style: italic; }
   .add { width: 100%; margin-top: 1.25rem; }
   .add-form { margin-top: 1.25rem; padding: 0.75rem; border: 1px solid var(--gilt); border-radius: var(--radius); background: var(--paper-deep); }
   .add-form label { display: block; margin-bottom: 0.75rem; }

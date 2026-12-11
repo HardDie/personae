@@ -17,17 +17,18 @@ test('backup from one device merges into another', async ({ newDevice }) => {
   await download.saveAs(file)
   await expect(b.getByText('Last backup: today')).toBeVisible()
 
-  // Device A merges it.
+  // Device A starts empty and restores it from the welcome screen.
   const a = await newDevice()
-  await open(a)
-  await addCharacter(a, 'Arya')
-  await backToList(a)
-  await a.getByRole('link', { name: 'Settings' }).click()
+  await open(a, null)
+  await a.getByRole('link', { name: 'Restore a backup' }).click()
   await a.locator('input[type=file]').setInputFiles(file)
   await expect(a.getByText('with 2 characters')).toBeVisible()
   await a.getByRole('button', { name: 'Merge' }).click()
-  await expect(a.getByRole('status')).toContainText('Imported: 3 new')
+  await expect(a.getByRole('status')).toContainText('Imported: 5 new')
   await a.getByRole('link', { name: '‹ All characters' }).click()
+  await expect(a.locator('.reading')).toContainText('My book')
+  await addCharacter(a, 'Arya')
+  await backToList(a)
   await expect(a.locator('.list .name')).toHaveText(['Arya', 'Bran', 'Hodor'])
 
   // The relation came along; both ends show it.

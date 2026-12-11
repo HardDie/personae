@@ -21,6 +21,7 @@
   const context = liveQuery(() => repo.readingContext())
   const allEntries = liveQuery(() => repo.listLiveEntries())
   const viewed = liveQuery(() => repo.listViewed())
+  const works = liveQuery(() => repo.listWorks())
 
   let query = $state('')
   let sort = $state<SortKey>('name')
@@ -95,6 +96,15 @@
   const STATUS_LABEL: Record<LifeStatus, string> = { alive: 'Alive', dead: 'Dead', unknown: 'Unknown' }
 </script>
 
+{#if $works && $works.length === 0}
+  <section class="welcome">
+    <h1 class="small-caps">Welcome</h1>
+    <p>Personae keeps track of the characters in what you read and watch.</p>
+    <p>Start with the book or TV show you are reading now.</p>
+    <a class="start" href="#/library">Add book or TV show</a>
+    <p class="restore">Moving from another device? <a href="#/settings">Restore a backup</a>.</p>
+  </section>
+{:else}
 {#if work}
   <a class="reading" href="#/library">
     <span class="label small-caps">Reading now</span>
@@ -192,8 +202,17 @@
     />
   </form>
 </BottomBar>
+{/if}
 
 <style>
+  .welcome { text-align: center; margin-top: 2.5rem; }
+  .welcome h1 { font-size: 1.6rem; margin: 0 0 1rem; }
+  .welcome p { color: var(--ink-faded); margin: 0 0 0.75rem; }
+  .welcome .start {
+    display: block; margin: 1.5rem 0; min-height: var(--tap); line-height: var(--tap); text-decoration: none;
+    border-radius: var(--radius); background: var(--accent); color: var(--accent-ink);
+  }
+  .welcome .restore a { color: var(--accent); }
   .reading { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; padding: 0.4rem 0; text-decoration: none; min-height: var(--tap); }
   .reading .label { color: var(--ink-faded); font-size: 0.85rem; white-space: nowrap; }
   .reading .work { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

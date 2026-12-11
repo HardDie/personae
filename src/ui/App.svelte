@@ -24,7 +24,7 @@
 
   async function loadUniverse() {
     try {
-      await repo.ensureLibrary()
+      await db.open()
       ready = true
     } catch (e) {
       error = `Cannot open storage: ${(e as Error)?.message ?? e}. Private browsing may block it.`

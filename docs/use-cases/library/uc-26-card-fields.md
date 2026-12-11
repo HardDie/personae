@@ -24,6 +24,8 @@
 * **5c. A filter on a hidden field:** It is dropped (UC-19).
 * **5d. "First seen" sort on a hidden field:** The list sorts by name.
 * **1a. Old data or old backup:** Its series gets the default set.
+* **5e. Reader taps "Enable all":** Every field is checked at once.
+  * The button is disabled while all fields are on.
 
 ## Postconditions
 

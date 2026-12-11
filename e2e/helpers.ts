@@ -37,10 +37,22 @@ export const test = base.extend<{ guard: void; newDevice: () => Promise<Page> }>
 
 export { expect }
 
-/** Opens the app with a fresh profile and hides the install banner. */
-export async function open(page: Page): Promise<void> {
+/**
+ * Opens the app with a fresh profile and hides the install banner. The library
+ * starts empty; `book` adds a first book through the welcome screen.
+ */
+export async function open(page: Page, book: string | null = 'My book'): Promise<void> {
   await page.goto('./')
   await page.getByRole('button', { name: 'Later' }).click()
+  if (book !== null) await addFirstBook(page, book)
+}
+
+/** From the welcome screen: adds the first book and lands on its characters. */
+export async function addFirstBook(page: Page, title: string): Promise<void> {
+  await page.getByRole('link', { name: 'Add book or TV show' }).click()
+  await page.getByPlaceholder('e.g. A Clash of Kings').fill(title)
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.locator('.reading')).toContainText(title)
 }
 
 export async function addCharacter(page: Page, name: string): Promise<void> {

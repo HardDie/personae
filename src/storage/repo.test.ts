@@ -1,6 +1,5 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { DEFAULT_UNIVERSE_ID, DEFAULT_WORK_ID } from '../domain/defaults'
 import { createCharacter } from '../domain/entry'
 import { createRelation } from '../domain/relation'
 import { createUniverse, createWork } from '../domain/work'
@@ -16,24 +15,27 @@ beforeEach(() => {
   repo = createRepo(db)
 })
 
-describe('ensureLibrary', () => {
-  it('creates one default universe with one book, once', async () => {
-    await repo.ensureLibrary()
-    await repo.ensureLibrary()
-    const universes = await db.universes.toArray()
-    expect(universes.map((u) => u.id)).toEqual([DEFAULT_UNIVERSE_ID])
-    expect(universes[0].cardFields).toEqual(['aliases', 'summary'])
-    const works = await db.works.toArray()
-    expect(works).toHaveLength(1)
-    expect(works[0]).toMatchObject({ id: DEFAULT_WORK_ID, universeId: DEFAULT_UNIVERSE_ID, type: 'book', editions: [] })
+const UNIVERSE_ID = 'u-lib'
+const WORK_ID = 'w-book'
+
+/** One series with one book, as the reader adds it on first launch. */
+async function seed(r: Repo, now = 1): Promise<void> {
+  await r.saveUniverse({ ...createUniverse('My library', now), id: UNIVERSE_ID }, now)
+  await r.saveWork({ ...createWork(UNIVERSE_ID, 'My book', 'book', now), id: WORK_ID }, now)
+}
+
+describe('empty library', () => {
+  it('has no reading context until a work is added', async () => {
+    expect(await repo.readingContext()).toBeUndefined()
+    await seed(repo)
+    expect((await repo.readingContext())?.work.id).toBe(WORK_ID)
   })
 
-  it('recreates the default book after the last work was deleted', async () => {
-    await repo.ensureLibrary(1)
-    await repo.deleteWork(DEFAULT_WORK_ID, 2)
+  it('stays empty after the last work is deleted', async () => {
+    await seed(repo)
+    await repo.deleteWork(WORK_ID, 2)
     expect(await repo.readingContext()).toBeUndefined()
-    await repo.ensureLibrary(3)
-    expect((await repo.readingContext())?.work.id).toBe(DEFAULT_WORK_ID)
+    expect(await repo.listWorks()).toEqual([])
   })
 })
 
@@ -61,8 +63,8 @@ describe('entries', () => {
 
 describe('backup', () => {
   it('exports everything, including deleted entries', async () => {
-    await repo.ensureLibrary()
-    const a = await repo.saveEntry(createCharacter(DEFAULT_UNIVERSE_ID, 'Arya'))
+    await seed(repo)
+    const a = await repo.saveEntry(createCharacter(UNIVERSE_ID, 'Arya'))
     await repo.deleteEntry(a.id)
     const data = await repo.exportData()
     expect(data.universes).toHaveLength(1)
@@ -70,29 +72,29 @@ describe('backup', () => {
     expect(data.entries.map((e) => e.id)).toEqual([a.id])
   })
 
-  it('merges a backup from another device into the same default library', async () => {
+  it('merges a backup of the same library from another device', async () => {
     // Device B
     const otherDb = new PersonaeDb(`test-${crypto.randomUUID()}`)
     const other = createRepo(otherDb)
-    await other.ensureLibrary(1)
-    await other.saveEntry(createCharacter(DEFAULT_UNIVERSE_ID, 'Bran'))
+    await seed(other, 1)
+    await other.saveEntry(createCharacter(UNIVERSE_ID, 'Bran'))
     const backup = await other.exportData()
 
     // Device A
-    await repo.ensureLibrary(2)
-    await repo.saveEntry(createCharacter(DEFAULT_UNIVERSE_ID, 'Arya'))
+    await seed(repo, 2)
+    await repo.saveEntry(createCharacter(UNIVERSE_ID, 'Arya'))
     const stats = await repo.importMerge(backup)
 
     expect(stats).toEqual({ added: 1, updated: 0, unchanged: 2 })
     expect(await db.universes.count()).toBe(1)
-    const names = (await repo.listEntries(DEFAULT_UNIVERSE_ID)).map((e) => e.names[0].value).sort()
+    const names = (await repo.listEntries(UNIVERSE_ID)).map((e) => e.names[0].value).sort()
     expect(names).toEqual(['Arya', 'Bran'])
   })
 
   it('replaces all data', async () => {
-    await repo.ensureLibrary()
-    await repo.saveEntry(createCharacter(DEFAULT_UNIVERSE_ID, 'Arya'))
-    const bran = createCharacter(DEFAULT_UNIVERSE_ID, 'Bran')
+    await seed(repo)
+    await repo.saveEntry(createCharacter(UNIVERSE_ID, 'Arya'))
+    const bran = createCharacter(UNIVERSE_ID, 'Bran')
     await repo.importReplace({ universes: [], works: [], entries: [bran], relations: [] })
     expect(await db.universes.count()).toBe(0)
     expect((await db.entries.toArray()).map((e) => e.id)).toEqual([bran.id])
@@ -118,32 +120,32 @@ describe('dataStats and settings', () => {
 
 describe('library', () => {
   it('resolves the reading-now work and its series', async () => {
-    await repo.ensureLibrary(1)
-    const book2 = await repo.saveWork(createWork(DEFAULT_UNIVERSE_ID, 'Book 2', 'book', 2))
+    await seed(repo, 1)
+    const book2 = await repo.saveWork(createWork(UNIVERSE_ID, 'Book 2', 'book', 2))
     const other = createUniverse('Other', 3)
     await repo.saveUniverse(other)
     const solo = await repo.saveWork(createWork(other.id, 'Solo', 'book', 3))
 
     // Default: oldest work
-    expect((await repo.readingContext())?.work.id).toBe(DEFAULT_WORK_ID)
+    expect((await repo.readingContext())?.work.id).toBe(WORK_ID)
 
     await repo.setReadingNow(book2.id)
     const ctx = await repo.readingContext()
     expect(ctx?.work.id).toBe(book2.id)
-    expect(ctx?.universe.id).toBe(DEFAULT_UNIVERSE_ID)
-    expect(ctx?.universeWorks.map((w) => w.id)).toEqual([DEFAULT_WORK_ID, book2.id])
+    expect(ctx?.universe.id).toBe(UNIVERSE_ID)
+    expect(ctx?.universeWorks.map((w) => w.id)).toEqual([WORK_ID, book2.id])
 
     await repo.setReadingNow(solo.id)
     expect((await repo.readingContext())?.universeWorks.map((w) => w.id)).toEqual([solo.id])
   })
 
   it('deleting one work of a series keeps the characters', async () => {
-    await repo.ensureLibrary(1)
-    const book2 = await repo.saveWork(createWork(DEFAULT_UNIVERSE_ID, 'Book 2', 'book', 2))
-    await repo.saveEntry(createCharacter(DEFAULT_UNIVERSE_ID, 'Arya', 1, [DEFAULT_WORK_ID]))
+    await seed(repo, 1)
+    const book2 = await repo.saveWork(createWork(UNIVERSE_ID, 'Book 2', 'book', 2))
+    await repo.saveEntry(createCharacter(UNIVERSE_ID, 'Arya', 1, [WORK_ID]))
     expect(await repo.deleteWork(book2.id)).toBe(0)
     expect(await repo.listLiveEntries()).toHaveLength(1)
-    expect((await repo.listWorks()).map((w) => w.id)).toEqual([DEFAULT_WORK_ID])
+    expect((await repo.listWorks()).map((w) => w.id)).toEqual([WORK_ID])
   })
 
   it('deleting the last work removes its universe and characters', async () => {

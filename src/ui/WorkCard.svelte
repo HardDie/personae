@@ -62,6 +62,10 @@
     updateUniverse((u) => ({ ...u, cardFields: toggleCardField(u.cardFields, field, on) }))
   }
 
+  function enableAllFields() {
+    updateUniverse((u) => ({ ...u, cardFields: [...CARD_FIELDS] }))
+  }
+
   // Title and series name autosave shortly after typing.
   function changed() {
     clearTimeout(timer)
@@ -102,7 +106,6 @@
       : `Delete “${work.title}” and ALL its characters?`
     if (!confirm(warning)) return
     const removed = await repo.deleteWork(work.id)
-    await repo.ensureLibrary()
     location.hash = '#/library'
     showToast({ message: removed ? `Deleted with ${removed} characters` : 'Deleted' })
   }
@@ -191,6 +194,9 @@
           </label>
         {/each}
       </div>
+      <button class="all" onclick={enableAllFields} disabled={universe.cardFields.length === CARD_FIELDS.length}>
+        Enable all
+      </button>
     </section>
   {/if}
 
@@ -219,5 +225,6 @@
   .fields { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.75rem; }
   .check { display: flex; align-items: center; gap: 0.5rem; min-height: var(--tap); }
   .check input { width: 1.2rem; min-height: 1.2rem; height: 1.2rem; flex: none; }
+  .all { margin-top: 0.25rem; }
   .delete { color: var(--danger); background: transparent; }
 </style>
