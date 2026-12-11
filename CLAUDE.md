@@ -25,6 +25,7 @@
    4. `src/ui/`: Svelte components.
    5. `src/router.ts`: hash routes.
    6. `assets/icon.svg`: icon source.
+   7. `src/fonts/`: Literata `woff2` files and their OFL license.
 
 5. Commands
    1. `npm run dev`, `npm test`, `npm run check`, `npm run build`.

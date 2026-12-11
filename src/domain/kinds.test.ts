@@ -51,6 +51,6 @@ describe('SUMMARY_HINT', () => {
   it('has its own example per kind', () => {
     const hints = KINDS.map((k) => SUMMARY_HINT[k])
     expect(new Set(hints).size).toBe(KINDS.length)
-    expect(SUMMARY_HINT.character).toBe("One line: e.g. the innkeeper's daughter")
+    expect(SUMMARY_HINT.character).toBe("One line: the innkeeper's daughter")
   })
 })

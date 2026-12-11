@@ -236,6 +236,7 @@ Legend:
    1. Warm paper background (cream), ink-dark text, no pure white or pure black.
    2. Serif font for names and headings (e.g. Literata or Lora, self-hosted).
       1. [ok] Serif everywhere vs serif headings + sans UI: decide during development.
+      2. [ok] Decided: serif everywhere, self-hosted Literata (ADR 014).
    3. Character card looks like a "Dramatis Personae" page entry.
    4. Thin ornamental dividers; small-caps section titles.
    5. Bookmark ribbon as the accent element (current book, active tab).

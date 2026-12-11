@@ -37,3 +37,4 @@
 | UC-33 | Merge duplicates | `src/ui/MergePicker.svelte`, `src/domain/combine.ts` | Implemented | [uc-33](cleanup/uc-33-merge-duplicates.md) |
 | UC-34 | Set the reading status of a book | `src/ui/WorkCard.svelte`, `src/domain/readingStatus.ts` | Implemented | [uc-34](library/uc-34-set-reading-status.md) |
 | UC-35 | Choose the book on launch | `src/ui/App.svelte`, `src/ui/ReadingPicker.svelte` | Implemented | [uc-35](library/uc-35-pick-on-launch.md) |
+| UC-36 | Switch between light and night | `src/ui/Settings.svelte`, `src/domain/theme.ts` | Implemented | [uc-36](look/uc-36-switch-theme.md) |

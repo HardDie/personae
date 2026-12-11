@@ -177,13 +177,29 @@ Goal: know what is being read; open on the right book.
 
 ## Phase 7 — Look and feel
 
-1. Final palette; decide serif-everywhere vs serif + sans (15.4, 15.3.2).
-2. Self-hosted book font (e.g. Literata) (18.5).
-3. Manual light/night switch (15.3.6).
-4. iOS splash screens (18.2.2).
-5. Reading mode: current book, search/add, recent only (17.2.5).
-6. "Keep screen awake" toggle (17.4).
-7. Accessibility pass + Lighthouse audit in CI (18.8, 18.10).
+Split in two steps: 7a the look, 7b focus and polish.
+
+### Phase 7a — The look ✅
+
+1. ✅ Final palette: "Paper & Ink" with oxblood kept (15.4).
+   1. Light gilt darkened to 3:1 for focus rings.
+   2. Night accent lifted to 4.5:1 on deep paper.
+   3. Field borders got their own 3:1 colour.
+2. ✅ Serif everywhere: self-hosted Literata (15.3.2, 18.5).
+   1. Variable weight 400–700, upright and italic.
+   2. Latin and Cyrillic; 4 `woff2` files, 119 KiB, precached.
+3. ✅ Manual light/night switch: System, Light, Night (15.3.6).
+   1. Per device in `localStorage`; no flash on launch.
+   2. The browser bar colour follows the theme.
+4. ✅ Trash: a book row no longer repeats its series name.
+
+### Phase 7b — Focus and polish ⏳
+
+1. ⏳ iOS splash screens (18.2.2).
+2. ⏳ Reading mode: current book, search/add, recent only (17.2.5).
+3. ⏳ "Keep screen awake" toggle (17.4).
+4. ⏳ Accessibility pass + audit in CI (18.8, 18.10).
+5. ⏳ Long "Who is it" hints clip at 390 px in Literata.
 
 ## Phase 8 — Photos and book lookup
 

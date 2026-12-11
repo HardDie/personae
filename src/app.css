@@ -1,20 +1,56 @@
-/* Draft palette "Paper & Ink". Final palette: roadmap phase 5. */
+/* Palette "Paper & Ink": paper, ink, faded ink, oxblood bookmark, gilt rules. ADR 014. */
+
+/* Literata, variable weight 400–700, Latin + Cyrillic. SIL OFL: src/fonts/OFL.txt. */
+@font-face {
+  font-family: 'Literata';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./fonts/literata-normal-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Literata';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./fonts/literata-normal-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Literata';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./fonts/literata-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Literata';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./fonts/literata-italic-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
 :root {
   --paper: #f4ecd8;
   --paper-deep: #eadfc4;
   --ink: #2b2118;
   --ink-faded: #6b5d4f;
-  --rule: #d6c8a8;
+  --rule: #d6c8a8; /* dividers only */
+  --edge: #988666; /* field borders: 3:1 on paper */
   --accent: #7a2e2e; /* bookmark oxblood */
   --accent-ink: #f4ecd8;
-  --gilt: #b08d57;
+  --gilt: #957543; /* 3:1 on paper: focus rings, selected borders */
   --danger: #8f2a1d;
 
-  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --serif: 'Literata', 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   --radius: 6px;
   --tap: 44px;
 
-  color-scheme: light dark;
+  color-scheme: light;
   accent-color: var(--accent);
   font-family: var(--serif);
   font-size: 18px;
@@ -25,19 +61,20 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-@media (prefers-color-scheme: dark) {
-  /* Night reading: dark sepia, low contrast. */
-  :root {
-    --paper: #1e1a16;
-    --paper-deep: #29231d;
-    --ink: #e8dcc4;
-    --ink-faded: #a89a85;
-    --rule: #3d342b;
-    --accent: #c46a5a;
-    --accent-ink: #1e1a16;
-    --gilt: #b08d57;
-    --danger: #e07a62;
-  }
+/* Night reading: dark sepia, low contrast. `data-theme` is set by index.html and src/ui/theme.ts. */
+:root[data-theme='night'] {
+  --paper: #1e1a16;
+  --paper-deep: #29231d;
+  --ink: #e8dcc4;
+  --ink-faded: #a89a85;
+  --rule: #3d342b;
+  --edge: #7a6b56;
+  --accent: #cc7464;
+  --accent-ink: #1e1a16;
+  --gilt: #b08d57;
+  --danger: #e07a62;
+
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -69,7 +106,7 @@ input, textarea, select {
   width: 100%;
   min-height: var(--tap);
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
   background: var(--paper);
 }

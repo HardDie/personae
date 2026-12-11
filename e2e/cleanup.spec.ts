@@ -55,6 +55,24 @@ test('trash: a deleted book comes back with the entries deleted with it', async 
   await expect(page.locator('.list .name')).toHaveText(['Jessica', 'Paul'])
 })
 
+test('trash: a book alone in its series does not repeat its title', async ({ page }) => {
+  await open(page, 'Dune')
+  await addCharacter(page, 'Ghost')
+  await page.getByRole('button', { name: 'Delete character' }).click()
+
+  await page.getByRole('link', { name: /Reading now/ }).click()
+  await page.getByRole('button', { name: 'Add book or TV show' }).click()
+  await page.getByPlaceholder('e.g. A Clash of Kings').fill('Second story')
+  await page.getByRole('combobox', { name: 'Shares characters with' }).selectOption({ label: 'Nothing — new set of characters' })
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.getByRole('link', { name: 'Edit Second story' }).click()
+  await page.getByRole('button', { name: 'Delete book' }).click()
+
+  // Two series are around, so rows name theirs; the book's series has its own title.
+  await openTrash(page, 2)
+  await expect(page.locator('li .meta')).toHaveText(['Book · 30 days left', 'Dune · 30 days left'])
+})
+
 test('merge: pick values on conflicts, names and relations move, undo', async ({ page }) => {
   await open(page)
   await addCharacter(page, 'Arya')
@@ -123,13 +141,13 @@ test('the "Who is it" example fits the kind', async ({ page }) => {
   await open(page)
   await addCharacter(page, 'Mill')
   const who = page.getByRole('textbox', { name: 'Who is it' })
-  await expect(who).toHaveAttribute('placeholder', "One line: e.g. the innkeeper's daughter")
+  await expect(who).toHaveAttribute('placeholder', "One line: the innkeeper's daughter")
   await page.getByRole('button', { name: 'Kind: character' }).click()
   await page.getByRole('radio', { name: 'place' }).click()
-  await expect(who).toHaveAttribute('placeholder', 'One line: e.g. the old mill by the river')
+  await expect(who).toHaveAttribute('placeholder', 'One line: the old mill by the river')
   await page.getByRole('button', { name: 'Kind: place' }).click()
   await page.getByRole('radio', { name: 'item' }).click()
-  await expect(who).toHaveAttribute('placeholder', "One line: e.g. the hero's sword")
+  await expect(who).toHaveAttribute('placeholder', "One line: the hero's sword")
 })
 
 test('undo right after deleting a book brings it back', async ({ page }) => {

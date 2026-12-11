@@ -62,3 +62,16 @@ export function seriesCount(universes: readonly Universe[], items: readonly Tras
   for (const item of items) if (item.universe) ids.add(item.universe.id)
   return ids.size
 }
+
+/**
+ * Series name shown on a row, if any. A book alone in its series usually
+ * gives the series its own title; repeating it adds nothing.
+ */
+export function seriesName(item: TrashItem): string | undefined {
+  const name = item.universe?.name
+  if (!name) return undefined
+  if (item.type === 'work' && same(name, item.work.title)) return undefined
+  return name
+}
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()

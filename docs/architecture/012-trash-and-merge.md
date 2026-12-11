@@ -43,6 +43,7 @@ Use options 2, 4, 6 and 8.
    3. Rows: newest delete first; "N days left"; Restore.
    4. Series name only when more than one series exists.
    5. Nothing is erased; older rows are only hidden.
+   6. A book row skips a series name equal to its title.
 2. Books are listed in Trash.
    1. Restore brings the book back.
    2. If its series is deleted, the series comes back too.

@@ -20,6 +20,7 @@
 
 * **3a. Nothing deleted:** Trash says "Trash is empty."
 * **3b. Several series:** Rows also name their series.
+  * A book row skips the name when it equals the book title.
 * **4a. A book row:** It reads "Book · with 3 entries".
   * The entries deleted with the book are not rows of their own.
 * **5a. Restore a book:** The book comes back.

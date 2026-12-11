@@ -6,6 +6,8 @@
   import { checkForUpdate, reloadToUpdate, updateReady } from '../pwa/update'
   import { persistState, type PersistState } from '../storage/persist'
   import { LAST_BACKUP_AT, type Repo } from '../storage/repo'
+  import { THEME_CHOICES, THEME_LABEL, type ThemeChoice } from '../domain/theme'
+  import { setThemeChoice, themeChoice } from './theme'
 
   let { repo, onImported }: { repo: Repo; onImported: () => Promise<void> } = $props()
 
@@ -20,6 +22,12 @@
   let updateStatus = $state('')
   let trashCount = $state(0)
   let picker: HTMLInputElement
+  let theme = $state<ThemeChoice>(themeChoice())
+
+  function pickTheme(choice: ThemeChoice) {
+    theme = choice
+    setThemeChoice(choice)
+  }
 
   // The data is read ahead of time: iOS only opens the share sheet straight from a tap.
   async function prepare() {
@@ -165,6 +173,19 @@
 </section>
 
 <section>
+  <h2 class="small-caps" id="theme-label">Theme</h2>
+  <div class="segments" role="radiogroup" aria-labelledby="theme-label">
+    {#each THEME_CHOICES as choice (choice)}
+      <label class:on={theme === choice}>
+        <input type="radio" name="theme" value={choice} checked={theme === choice} onchange={() => pickTheme(choice)} />
+        {THEME_LABEL[choice]}
+      </label>
+    {/each}
+  </div>
+  <p class="hint">System follows the phone's day and night setting. Saved on this device only.</p>
+</section>
+
+<section>
   <h2 class="small-caps">Storage</h2>
   <p class="hint">
     {#if storage === 'persisted'}
@@ -205,4 +226,13 @@
   }
   .message { padding: 0.5rem 0.75rem; border-left: 3px solid var(--gilt); background: var(--paper-deep); }
   .error { color: var(--danger); }
+  .segments { display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 0.5rem; border: 1px solid var(--edge); border-radius: var(--radius); overflow: hidden; }
+  .segments label {
+    position: relative; display: grid; place-items: center; min-height: var(--tap); cursor: pointer;
+    color: var(--ink-faded); border-left: 1px solid var(--edge);
+  }
+  .segments label:first-child { border-left: none; }
+  .segments label.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .segments label:has(input:focus-visible) { outline: 2px solid var(--gilt); outline-offset: -3px; }
+  .segments input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; min-height: 0; margin: 0; cursor: pointer; }
 </style>

@@ -183,6 +183,6 @@
   legend { color: var(--ink-faded); padding: 0; margin-bottom: 0.25rem; }
   .inline { display: inline-flex !important; align-items: center; gap: 0.4rem; margin-right: 1rem; min-height: var(--tap); }
   .inline input { width: 1.2rem; min-height: 1.2rem; height: 1.2rem; }
-  select { width: 100%; min-height: var(--tap); padding: 0 0.5rem; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); font: inherit; color: inherit; }
+  select { width: 100%; min-height: var(--tap); padding: 0 0.5rem; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--paper); font: inherit; color: inherit; }
   .buttons { display: flex; gap: 0.5rem; }
 </style>

@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { mainName } from '../domain/entry'
   import { KIND_WORD } from '../domain/kinds'
-  import { daysLeft, seriesCount, TRASH_DAYS, type TrashItem } from '../domain/trash'
+  import { daysLeft, seriesCount, seriesName, TRASH_DAYS, type TrashItem } from '../domain/trash'
   import type { Universe } from '../domain/types'
   import type { Repo } from '../storage/repo'
   import { showToast } from './toast'
@@ -38,7 +38,8 @@
     } else if (item.entry.kind !== 'character') {
       parts.push(KIND_WORD[item.entry.kind])
     }
-    if (named && item.universe) parts.push(item.universe.name)
+    const series = named ? seriesName(item) : undefined
+    if (series) parts.push(series)
     parts.push(left(item))
     return parts.join(' · ')
   }

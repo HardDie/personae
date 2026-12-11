@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createCharacter } from './entry'
-import { daysLeft, deletedWithUniverse, inTrash, seriesCount, TRASH_DAYS, trashItems } from './trash'
+import { daysLeft, deletedWithUniverse, inTrash, seriesCount, seriesName, TRASH_DAYS, trashItems } from './trash'
 import type { Entry, Universe, Work } from './types'
 import { createUniverse, createWork } from './work'
 
@@ -74,5 +74,15 @@ describe('trashItems', () => {
     const items = trashItems(universes, [work('w', 'gone', NOW - 1)], [], NOW)
     expect(seriesCount(universes, items)).toBe(2)
     expect(seriesCount([universe('a')], [])).toBe(1)
+  })
+
+  it('names the series unless it repeats the book title', () => {
+    const u = universe('Second story')
+    const at = NOW - 1
+    expect(seriesName({ type: 'work', work: work('Second story', u.id), deletedAt: at, entryCount: 0, universe: u })).toBeUndefined()
+    expect(seriesName({ type: 'work', work: work(' second STORY ', u.id), deletedAt: at, entryCount: 0, universe: u })).toBeUndefined()
+    expect(seriesName({ type: 'work', work: work('Book two', u.id), deletedAt: at, entryCount: 0, universe: u })).toBe('Second story')
+    expect(seriesName({ type: 'entry', entry: entry('Ann', u.id), deletedAt: at, universe: u })).toBe('Second story')
+    expect(seriesName({ type: 'work', work: work('Lost', u.id), deletedAt: at, entryCount: 0 })).toBeUndefined()
   })
 })

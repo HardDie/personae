@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="description" content="Keep track of characters in the books you read." />
     <meta name="theme-color" content="#7a2e2e" />
+    <script>
+      // Theme before the first paint, so it never flashes.
+      // Same rules as src/domain/theme.ts; src/ui/theme.ts takes over after start.
+      ;(function () {
+        var choice
+        try { choice = localStorage.getItem('personae-theme') } catch (e) {}
+        var night = choice === 'night' || (choice !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = night ? 'night' : 'light'
+        document.querySelector('meta[name="theme-color"]').content = night ? '#1e1a16' : '#7a2e2e'
+      })()
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Personae" />
