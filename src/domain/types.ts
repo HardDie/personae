@@ -24,10 +24,15 @@ export type CardField =
   | 'firstSeen'
   | 'appearance'
 
+/** How the works of a series are listed: by release year, or in story order. */
+export type WorkOrder = 'release' | 'story'
+
 export interface Universe extends Meta {
   name: string
   /** Optional card fields shown in this series. Hidden fields keep their data. */
   cardFields: CardField[]
+  /** The order of the series' works everywhere they are listed. */
+  workOrder: WorkOrder
 }
 
 export type WorkType = 'book' | 'show'
@@ -49,6 +54,10 @@ export interface Work extends Meta {
   /** The edition the reader uses; names in it are shown first. */
   activeEditionId?: Id
   status: ReadingStatus
+  /** Original release year; one per work, not per edition. */
+  year?: number
+  /** Place in the story, e.g. 0 for a prequel. Used by the `story` order. */
+  storyOrder?: number
 }
 
 export type EntryKind = 'character' | 'place' | 'group' | 'item' | 'term'

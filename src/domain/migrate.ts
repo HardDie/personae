@@ -1,31 +1,50 @@
 import { DEFAULT_CARD_FIELDS, normalizeCardFields } from './cardFields'
 import { normalizeKind } from './kinds'
+import { isWorkOrder } from './library'
 import { isReadingStatus } from './readingStatus'
 import { normalizeWorkNotes } from './workNotes'
 import type { Entry, Universe, Work } from './types'
 
 /** Data written before Phase 2 lacks editions; before Phase 6b, reading status. */
-type OldWork = Omit<Work, 'editions' | 'status'> & { editions?: Work['editions']; status?: unknown }
+type OldWork = Omit<Work, 'editions' | 'status' | 'year' | 'storyOrder'> & {
+  editions?: Work['editions']
+  status?: unknown
+  year?: unknown
+  storyOrder?: unknown
+}
+
+const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 
 /** Fields added after v1: Phase 2 (workIds), Phase 3 (structured fields, tags, quick notes), Phase 13 (workNotes). */
 type AddedEntryFields = 'workIds' | 'workNotes' | 'gender' | 'race' | 'age' | 'occupation' | 'location' | 'status' | 'tags' | 'log'
 type OldEntry = Omit<Entry, AddedEntryFields> & Partial<Pick<Entry, Exclude<AddedEntryFields, 'workNotes'>>> & { workNotes?: unknown }
 
-/** Data written before Phase 4b lacks card fields. */
-type OldUniverse = Omit<Universe, 'cardFields'> & { cardFields?: unknown[] }
+/** Data written before Phase 4b lacks card fields; before Phase 16, the work order. */
+type OldUniverse = Omit<Universe, 'cardFields' | 'workOrder'> & { cardFields?: unknown[]; workOrder?: unknown }
 
-/** Fills card fields: older series get the default set. `updatedAt` is kept. */
+/**
+ * Fills card fields and the work order. `updatedAt` is kept.
+ * Older series get the default card fields and the `release` order.
+ */
 export function upgradeUniverse(universe: OldUniverse): Universe {
   const fields = Array.isArray(universe.cardFields) ? normalizeCardFields(universe.cardFields) : [...DEFAULT_CARD_FIELDS]
-  return { ...universe, cardFields: fields }
+  return { ...universe, cardFields: fields, workOrder: isWorkOrder(universe.workOrder) ? universe.workOrder : 'release' }
 }
 
 /**
  * Fills editions and reading status. `updatedAt` is kept.
  * A missing or unknown status becomes `new`; see `readingAfterUpgrade` for the one that reads.
+ * Year and story number stay optional; a value that is not a number is dropped.
  */
 export function upgradeWork(work: OldWork): Work {
-  return { ...work, editions: work.editions ?? [], status: isReadingStatus(work.status) ? work.status : 'new' }
+  const { year, storyOrder, ...rest } = work
+  return {
+    ...rest,
+    editions: work.editions ?? [],
+    status: isReadingStatus(work.status) ? work.status : 'new',
+    ...(finite(year) && { year }),
+    ...(finite(storyOrder) && { storyOrder }),
+  }
 }
 
 /**

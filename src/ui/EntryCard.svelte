@@ -44,7 +44,7 @@
   let noteBox = $state<HTMLTextAreaElement>()
   let firstSeenWorkId = $state<Id | ''>('')
   let firstSeenPlace = $state('')
-  /** Works of the character's series, oldest first. */
+  /** Works of the character's series, in the series order. */
   let works = $state.raw<Work[]>([])
   let workIds = $state<Id[]>([])
   /** A note per work, as typed; hidden but kept while the work is unchecked. */

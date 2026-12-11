@@ -50,3 +50,5 @@
 | UC-46 | See and filter books by reading status | `src/ui/Library.svelte`, `src/domain/readingStatus.ts` | Implemented | [uc-46](library/uc-46-filter-library-by-status.md) |
 | UC-47 | Receive a backup shared to Personae | `src/sw.ts`, `src/ui/Settings.svelte` | Implemented | [uc-47](backup/uc-47-receive-shared-backup.md) |
 | UC-48 | Note what a character is in each book | `src/ui/EntryCard.svelte`, `src/domain/workNotes.ts` | Implemented | [uc-48](characters/uc-48-note-per-book.md) |
+| UC-49 | Set a book's release year and story order | `src/ui/WorkCard.svelte`, `src/domain/work.ts` | Implemented | [uc-49](library/uc-49-year-and-story-order.md) |
+| UC-50 | Choose the order of a series | `src/ui/Library.svelte`, `src/domain/library.ts` | Implemented | [uc-50](library/uc-50-series-order.md) |

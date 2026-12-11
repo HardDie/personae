@@ -23,3 +23,4 @@
 | [019](019-snapshot-before-upgrade.md) | Snapshot before a database upgrade or "Replace all" | Accepted |
 | [020](020-service-worker-share-target.md) | Own service worker and the Android share target | Accepted |
 | [021](021-notes-per-book.md) | Notes per book on appearances | Accepted |
+| [022](022-release-year-and-story-order.md) | Release year and story order | Accepted |

@@ -3,7 +3,19 @@
   import { CARD_FIELDS, toggleCardField } from '../domain/cardFields'
   import { READING_STATUSES } from '../domain/readingStatus'
   import type { CardField, Id, Universe, Work } from '../domain/types'
-  import { addEdition, removeEdition, renameEdition, setActiveEdition } from '../domain/work'
+  import {
+    addEdition,
+    parseStoryOrder,
+    parseYear,
+    removeEdition,
+    renameEdition,
+    setActiveEdition,
+    setStoryOrder,
+    setYear,
+    YEAR_MAX,
+    YEAR_MIN,
+    type ParsedNumber,
+  } from '../domain/work'
   import { workHref } from '../router'
   import { t } from '../i18n'
   import type { Repo } from '../storage/repo'
@@ -19,6 +31,11 @@
   let title = $state('')
   let seriesName = $state('')
   let newEdition = $state('')
+  let yearText = $state('')
+  let storyText = $state('')
+  /** Shown after the field is left with text that is not allowed. */
+  let yearBad = $state(false)
+  let storyBad = $state(false)
 
   onMount(async () => {
     const w = await repo.getWork(id)
@@ -28,6 +45,8 @@
     }
     work = w
     title = w.title
+    yearText = w.year === undefined ? '' : String(w.year)
+    storyText = w.storyOrder === undefined ? '' : String(w.storyOrder)
     universe = (await repo.listUniverses()).find((u) => u.id === w.universeId) ?? null
     seriesName = universe?.name ?? ''
     siblings = (await repo.listWorks()).filter((x) => x.universeId === w.universeId && x.id !== w.id).length
@@ -67,6 +86,21 @@
 
   function enableAllFields() {
     updateUniverse((u) => ({ ...u, cardFields: [...CARD_FIELDS] }))
+  }
+
+  /** Year and story number save as soon as the text is allowed; the error waits until the field is left. */
+  function numberTyped(parsed: ParsedNumber, apply: (w: Work, value: number | undefined) => Work, field: keyof Work): boolean {
+    if (!parsed.ok) return false
+    if (work && work[field] !== parsed.value) update((w) => apply(w, parsed.value))
+    return true
+  }
+
+  function yearInput() {
+    if (numberTyped(parseYear(yearText), setYear, 'year')) yearBad = false
+  }
+
+  function storyInput() {
+    if (numberTyped(parseStoryOrder(storyText), setStoryOrder, 'storyOrder')) storyBad = false
   }
 
   // Title and series name autosave shortly after typing.
@@ -135,6 +169,45 @@
       <input type="radio" name="type" checked={work.type === 'show'} onchange={() => update((w) => ({ ...w, type: 'show' }))} /> {$t('workType.show')}
     </label>
   </div>
+
+  <div class="numbers">
+    <label class="field">
+      <span class="small-caps">{$t('work.year')}</span>
+      <input
+        bind:value={yearText}
+        oninput={yearInput}
+        onchange={() => (yearBad = !parseYear(yearText).ok)}
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder={$t('work.yearHint')}
+        aria-invalid={yearBad}
+        aria-describedby={yearBad ? 'year-error' : undefined}
+      />
+    </label>
+    {#if siblings > 0}
+      <label class="field">
+        <span class="small-caps">{$t('work.storyOrder')}</span>
+        <input
+          bind:value={storyText}
+          oninput={storyInput}
+          onchange={() => (storyBad = !parseStoryOrder(storyText).ok)}
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder={$t('work.storyOrderPlaceholder')}
+          aria-invalid={storyBad}
+          aria-describedby={storyBad ? 'story-error' : 'story-hint'}
+        />
+      </label>
+    {/if}
+  </div>
+  {#if yearBad}<p class="error" id="year-error">{$t('work.yearInvalid', { min: String(YEAR_MIN), max: String(YEAR_MAX) })}</p>{/if}
+  {#if siblings > 0}
+    {#if storyBad}
+      <p class="error" id="story-error">{$t('work.storyOrderInvalid')}</p>
+    {:else}
+      <p class="hint" id="story-hint">{$t('work.storyOrderHint')}</p>
+    {/if}
+  {/if}
 
   <span class="field-label small-caps" aria-hidden="true">{$t('work.status')}</span>
   <div class="status" role="radiogroup" aria-label={$t('work.status')}>
@@ -243,6 +316,9 @@
   .status input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; min-height: 0; margin: 0; cursor: pointer; }
   .now { color: var(--accent); margin: 0.5rem 0; }
   .wide { width: 100%; }
+  .numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .numbers .field { margin-top: 0.25rem; }
+  .error { color: var(--danger); font-size: 0.95rem; margin: 0.25rem 0 0.5rem; }
   .field { display: block; margin-top: 1rem; }
   .field span, h2 { display: block; color: var(--ink-faded); margin-bottom: 0.25rem; }
   h2 { font-size: 1.1rem; margin: 1.5rem 0 0.25rem; }

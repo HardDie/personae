@@ -13,7 +13,7 @@ const data = () => {
 describe('createBackup / parseBackup', () => {
   it('round-trips through JSON', () => {
     const backup = createBackup(data(), 42)
-    expect(backup).toMatchObject({ app: 'personae', schemaVersion: 7, exportedAt: 42 })
+    expect(backup).toMatchObject({ app: 'personae', schemaVersion: 8, exportedAt: 42 })
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup)
   })
 
@@ -95,7 +95,7 @@ describe('v4 backups', () => {
     const v4 = { ...createBackup(data()), schemaVersion: 4, universes }
     const [old] = parseBackup(JSON.stringify(v4)).universes
     expect(old).toMatchObject({ cardFields: ['aliases', 'summary'], updatedAt: 1 })
-    const v5 = createBackup({ ...data(), universes: [{ ...universes[0], cardFields: ['tags'] }] })
+    const v5 = createBackup({ ...data(), universes: [{ ...universes[0], cardFields: ['tags'], workOrder: 'release' as const }] })
     expect(parseBackup(JSON.stringify(v5)).universes[0].cardFields).toEqual(['tags'])
   })
 })
@@ -136,5 +136,25 @@ describe('entry kinds', () => {
     const [a, b] = base.entries
     const file = createBackup({ ...base, entries: [{ ...a, kind: 'place' }, { ...b, kind: 'vehicle' as never }] })
     expect(parseBackup(JSON.stringify(file)).entries.map((e) => e.kind)).toEqual(['place', 'term'])
+  })
+})
+
+describe('year, story order and series order', () => {
+  const work = { id: 'w', universeId: 'u', type: 'book' as const, title: 'W', editions: [], status: 'new' as const, createdAt: 1, updatedAt: 1 }
+  const universe = { id: 'u', name: 'U', cardFields: [], createdAt: 1, updatedAt: 1 }
+
+  it('travel in v8 files', () => {
+    const file = createBackup({ ...data(), universes: [{ ...universe, workOrder: 'story' }], works: [{ ...work, year: 1996, storyOrder: 0.5 }] })
+    const parsed = parseBackup(JSON.stringify(file))
+    expect(parsed.universes[0].workOrder).toBe('story')
+    expect(parsed.works[0]).toMatchObject({ year: 1996, storyOrder: 0.5 })
+  })
+
+  it('are absent in v7 files: release order, no year, no number', () => {
+    const v7 = { ...createBackup(data()), schemaVersion: 7, universes: [universe], works: [work] }
+    const parsed = parseBackup(JSON.stringify(v7))
+    expect(parsed.universes[0]).toMatchObject({ workOrder: 'release', updatedAt: 1 })
+    expect(parsed.works[0]).not.toHaveProperty('year')
+    expect(parsed.works[0]).not.toHaveProperty('storyOrder')
   })
 })

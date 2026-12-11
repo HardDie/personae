@@ -1,8 +1,8 @@
 <script lang="ts">
   import { liveQuery } from 'dexie'
-  import { groupLibrary } from '../domain/library'
+  import { groupLibrary, WORK_ORDERS } from '../domain/library'
   import { countByStatus, filterGroups, statusChips, statusOnAdd } from '../domain/readingStatus'
-  import type { Id, WorkType } from '../domain/types'
+  import type { Id, Universe, WorkOrder, WorkType } from '../domain/types'
   import { activeEdition, createUniverse, createWork } from '../domain/work'
   import { t } from '../i18n'
   import { workHref } from '../router'
@@ -23,6 +23,11 @@
   let counts = $derived(countByStatus($data?.works ?? []))
   // With no chips (one book) the choice does not apply.
   let shown = $derived(chips.length ? filterGroups(groups, $libraryStatus) : groups)
+
+  /** The series switch: list its works by release year or in story order. */
+  async function setOrder(universe: Universe, workOrder: WorkOrder) {
+    if (universe.workOrder !== workOrder) await repo.saveUniverse({ ...universe, workOrder })
+  }
 
   /** Tapping a line: read it now and go to its characters. */
   async function readNow(id: Id) {
@@ -111,7 +116,23 @@
 
 {#each shown as group (group.universe.id)}
   <section class:series={group.isSeries}>
-    {#if group.isSeries}<h2 class="small-caps">{group.title}</h2>{/if}
+    {#if group.isSeries}
+      <div class="series-head">
+        <h2 class="small-caps">{group.title}</h2>
+        <div class="order" role="group" aria-label={$t('library.order', { series: group.title })}>
+          {#each WORK_ORDERS as order (order)}
+            <button
+              type="button"
+              aria-pressed={group.universe.workOrder === order}
+              class:on={group.universe.workOrder === order}
+              onclick={() => setOrder(group.universe, order)}
+            >
+              {$t(`workOrder.${order}`)}
+            </button>
+          {/each}
+        </div>
+      </div>
+    {/if}
     <ul>
       {#each group.works as work (work.id)}
         {@const edition = activeEdition(work)}
@@ -120,7 +141,7 @@
             <span class="title">{work.title}</span>
             {#if work.id === currentId}<span class="now small-caps">{$t('library.readingNow')}</span>{/if}
             <span class="meta">
-              {$t(`workType.${work.type}`)}{#if edition}{' · '}{edition.label}{/if}{' · '}{$t(`readingStatus.${work.status}`)}
+              {$t(`workType.${work.type}`)}{#if work.year !== undefined}{' · '}{work.year}{/if}{#if edition}{' · '}{edition.label}{/if}{' · '}{$t(`readingStatus.${work.status}`)}
             </span>
           </button>
           <a class="edit" href={workHref(work.id)} aria-label={$t('library.edit', { title: work.title })}>✎</a>
@@ -148,18 +169,7 @@
       <span class="small-caps">{$t('library.shares')}</span>
       <select bind:value={target}>
         <option value={SEPARATE}>{$t('library.sharesNothing')}</option>
-        {#if chips.length}
-  <div class="chips" role="group" aria-label={$t('library.show')}>
-    {#each chips as chip (chip)}
-      <button type="button" aria-pressed={chip === $libraryStatus} class:on={chip === $libraryStatus} onclick={() => libraryStatus.set(chip)}>
-        {chip === 'all' ? $t('library.all') : $t(`readingStatus.${chip}`)}
-        <span class="count">{$t.number(chip === 'all' ? $data?.works.length ?? 0 : counts[chip])}</span>
-      </button>
-    {/each}
-  </div>
-{/if}
-
-{#each shown as group (group.universe.id)}
+        {#each groups as group (group.universe.id)}
           <option value={group.universe.id}>{group.title}</option>
         {/each}
       </select>
@@ -188,7 +198,15 @@
   nav { padding: 0.75rem 0; }
   .back { text-decoration: none; color: var(--accent); display: inline-block; min-height: var(--tap); line-height: var(--tap); }
   h1 { font-size: 1.6rem; margin: 0 0 0.5rem; border-bottom: 2px solid var(--gilt); }
-  h2 { font-size: 1.05rem; color: var(--ink-faded); margin: 1rem 0 0.25rem; }
+  h2 { font-size: 1.05rem; color: var(--ink-faded); margin: 0; }
+  .series-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.75rem; margin: 1rem 0 0.25rem; }
+  .order { display: flex; border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; }
+  .order button {
+    min-height: var(--tap); padding: 0 0.7rem; border: none; border-radius: 0; background: transparent;
+    color: var(--ink-faded); font-size: 0.9rem;
+  }
+  .order button + button { border-left: 1px solid var(--rule); }
+  .order button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
   ul { list-style: none; margin: 0; padding: 0; }
   section.series ul { border-left: 2px solid var(--gilt); padding-left: 0.75rem; }
   li { display: flex; align-items: stretch; border-bottom: 1px solid var(--rule); }

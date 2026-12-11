@@ -84,6 +84,15 @@ export class PersonaeDb extends Dexie {
           ref.value = upgradeEntry(e, works)
         })
       })
+    // v9: universes get a work order, `release` at first. Works may get a year
+    // and a story number later; old works have neither. No new indexes.
+    this.version(9)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx.table('universes').toCollection().modify((u, ref) => {
+          ref.value = upgradeUniverse(u)
+        })
+      })
   }
 }
 

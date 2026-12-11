@@ -5,7 +5,7 @@ import { DAY } from './reminder'
  * Backup `schemaVersion` that holds the data of each database version.
  * Add a row with every new Dexie version; a test checks the last one.
  */
-export const BACKUP_SCHEMA_OF_DB: Readonly<Record<number, number>> = { 1: 1, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 7 }
+export const BACKUP_SCHEMA_OF_DB: Readonly<Record<number, number>> = { 1: 1, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 9: 8 }
 
 /** The newest database version this table knows. */
 export const LATEST_DB_VERSION = Math.max(...Object.keys(BACKUP_SCHEMA_OF_DB).map(Number))

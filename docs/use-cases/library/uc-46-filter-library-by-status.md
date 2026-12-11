@@ -21,6 +21,7 @@
 * **4b. Reader taps All:** Every book shows again.
 * **5a. The reader leaves and comes back:** The chip is still chosen.
 * **5b. The app is relaunched:** All is chosen again.
+* **2a. A book with a year:** The row reads "Book · 1996 · Paused" (UC-49).
 
 ## Postconditions
 

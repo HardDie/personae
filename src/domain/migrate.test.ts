@@ -15,6 +15,16 @@ describe('upgradeWork', () => {
     expect(upgradeWork({ ...work('w', 'u'), updatedAt: 7 })).toMatchObject({ status: 'new', updatedAt: 7 })
   })
 
+  it('gives old works no year and no story number; keeps numbers, drops other values', () => {
+    const up = upgradeWork(work('w', 'u'))
+    expect(up).not.toHaveProperty('year')
+    expect(up).not.toHaveProperty('storyOrder')
+    expect(upgradeWork({ ...work('w', 'u'), year: 1996, storyOrder: 0 })).toMatchObject({ year: 1996, storyOrder: 0 })
+    const bad = upgradeWork({ ...work('w', 'u'), year: '1996', storyOrder: null })
+    expect(bad).not.toHaveProperty('year')
+    expect(bad).not.toHaveProperty('storyOrder')
+  })
+
   it('keeps a known status; an unknown one becomes new', () => {
     expect(upgradeWork({ ...work('w', 'u'), status: 'finished' }).status).toBe('finished')
     expect(upgradeWork({ ...work('w', 'u'), status: 'abandoned' }).status).toBe('new')
@@ -58,6 +68,12 @@ describe('upgradeUniverse', () => {
 
   it('gives old series the default card fields and keeps updatedAt', () => {
     expect(upgradeUniverse(universe)).toMatchObject({ cardFields: ['aliases', 'summary'], updatedAt: 5 })
+  })
+
+  it('gives old series the release order and keeps a known one', () => {
+    expect(upgradeUniverse(universe)).toMatchObject({ workOrder: 'release', updatedAt: 5 })
+    expect(upgradeUniverse({ ...universe, workOrder: 'story' }).workOrder).toBe('story')
+    expect(upgradeUniverse({ ...universe, workOrder: 'alphabet' }).workOrder).toBe('release')
   })
 
   it('keeps chosen fields, even none; drops unknown ones', () => {

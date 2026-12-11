@@ -18,6 +18,7 @@
 * **2a. Character added while reading a work:** That work is already checked.
 * **3a. "Any work":** All characters of the series are listed.
 * **2b. A note per checked book:** See UC-48.
+* **1a. Order of the books:** By year or in story order, as the series chose (UC-50).
 
 ## Postconditions
 

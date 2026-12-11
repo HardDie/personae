@@ -356,7 +356,7 @@ describe('database upgrade to v6', () => {
     old.close()
 
     const upgraded = new PersonaeDb(name)
-    expect(await upgraded.universes.get('u')).toEqual({ id: 'u', name: 'U', cardFields: ['aliases', 'summary'], createdAt: 1, updatedAt: 1 })
+    expect(await upgraded.universes.get('u')).toEqual({ id: 'u', name: 'U', cardFields: ['aliases', 'summary'], workOrder: 'release', createdAt: 1, updatedAt: 1 })
     upgraded.close()
   })
 })
@@ -391,6 +391,48 @@ describe('database upgrade to v7', () => {
     const upgraded = new PersonaeDb(await v6([work('gone', 0, 5), work('a', 1), work('b', 2)]))
     expect((await upgraded.works.toArray()).filter((w) => w.status === 'reading').map((w) => w.id)).toEqual(['a'])
     upgraded.close()
+  })
+})
+
+describe('database upgrade to v9', () => {
+  it('gives v8 series the release order; works and updatedAt stay as they were', async () => {
+    const name = `test-${crypto.randomUUID()}`
+    const old = new Dexie(name)
+    old.version(8).stores({
+      universes: 'id, updatedAt',
+      works: 'id, universeId, updatedAt',
+      entries: 'id, universeId, updatedAt',
+      settings: 'key',
+      relations: 'id, universeId, fromId, toId, updatedAt',
+    })
+    const book = { id: 'w', universeId: 'u', type: 'book', title: 'W', editions: [], status: 'new', createdAt: 1, updatedAt: 1 }
+    await old.table('universes').put({ id: 'u', name: 'U', cardFields: ['tags'], createdAt: 1, updatedAt: 1 })
+    await old.table('works').put(book)
+    old.close()
+
+    const upgraded = new PersonaeDb(name)
+    expect(await upgraded.universes.get('u')).toEqual({ id: 'u', name: 'U', cardFields: ['tags'], workOrder: 'release', createdAt: 1, updatedAt: 1 })
+    expect(await upgraded.works.get('w')).toEqual(book)
+    upgraded.close()
+  })
+})
+
+describe('series order', () => {
+  it('lists works and the reading context in the order the series chose', async () => {
+    await seed(repo, 1)
+    await repo.saveWork({ ...(await repo.getWork(WORK_ID))!, year: 1999, storyOrder: 2 })
+    const prequel = await repo.saveWork({ ...createWork(UNIVERSE_ID, 'Prequel', 'book', 2), year: 2005, storyOrder: 1 })
+    const early = await repo.saveWork({ ...createWork(UNIVERSE_ID, 'Early', 'book', 3), year: 1990 })
+    const ids = async () => (await repo.listWorks()).map((w) => w.id)
+    const context = async () => (await repo.readingContext())?.universeWorks.map((w) => w.id)
+
+    expect(await ids()).toEqual([early.id, WORK_ID, prequel.id])
+    expect(await context()).toEqual([early.id, WORK_ID, prequel.id])
+
+    const universe = (await repo.listUniverses())[0]
+    await repo.saveUniverse({ ...universe, workOrder: 'story' })
+    expect(await ids()).toEqual([prequel.id, WORK_ID, early.id])
+    expect(await context()).toEqual([prequel.id, WORK_ID, early.id])
   })
 })
 

@@ -1,7 +1,7 @@
 import type { BackupData } from '../domain/backup'
 import { combineEntries, foldedEntry, moveRelations, type MergeChoices } from '../domain/combine'
 import { normalizeKind } from '../domain/kinds'
-import { resolveCurrentWork } from '../domain/library'
+import { inSeriesOrder, resolveCurrentWork, sortWorks } from '../domain/library'
 import { mergeRecords } from '../domain/merge'
 import { launchChoices, readingAfterUpgrade } from '../domain/readingStatus'
 import { markViewed, type Viewed } from '../domain/recent'
@@ -22,7 +22,7 @@ export interface ImportStats {
 export interface ReadingContext {
   work: Work
   universe: Universe
-  /** Live works of the same universe, oldest first. */
+  /** Live works of the same universe, in the series order. */
   universeWorks: Work[]
 }
 
@@ -108,8 +108,10 @@ export function createRepo(db: PersonaeDb, snapshots = new SnapshotDb()) {
       return (await db.universes.toArray()).filter((u) => !u.deletedAt)
     },
 
+    /** Live works; each series in its own order (release or story). */
     async listWorks(): Promise<Work[]> {
-      return (await db.works.toArray()).filter((w) => !w.deletedAt).sort((a, b) => a.createdAt - b.createdAt)
+      const works = (await db.works.toArray()).filter((w) => !w.deletedAt)
+      return inSeriesOrder(works, await db.universes.toArray())
     },
 
     async getWork(id: Id): Promise<Work | undefined> {
@@ -186,9 +188,11 @@ export function createRepo(db: PersonaeDb, snapshots = new SnapshotDb()) {
         if (!keep || !drop || keep.deletedAt || drop.deletedAt || keepId === dropId || keep.universeId !== drop.universeId) {
           throw new Error('These entries cannot be merged.')
         }
-        const works = (await db.works.where('universeId').equals(keep.universeId).toArray())
-          .filter((w) => !w.deletedAt)
-          .sort((a, b) => a.createdAt - b.createdAt)
+        const universe = await db.universes.get(keep.universeId)
+        const works = sortWorks(
+          (await db.works.where('universeId').equals(keep.universeId).toArray()).filter((w) => !w.deletedAt),
+          universe?.workOrder ?? 'release',
+        )
         const relations = await db.relations.where('universeId').equals(keep.universeId).toArray()
         const changed = moveRelations(relations, keepId, dropId, now)
         const before = new Map(relations.map((r) => [r.id, r]))
@@ -224,7 +228,10 @@ export function createRepo(db: PersonaeDb, snapshots = new SnapshotDb()) {
       if (!work) return undefined
       const universe = await db.universes.get(work.universeId)
       if (!universe) return undefined
-      const universeWorks = works.filter((w) => w.universeId === universe.id).sort((a, b) => a.createdAt - b.createdAt)
+      const universeWorks = sortWorks(
+        works.filter((w) => w.universeId === universe.id),
+        universe.workOrder,
+      )
       return { work, universe, universeWorks }
     },
 

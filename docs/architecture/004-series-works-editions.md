@@ -47,6 +47,8 @@ Use option 1.
 8. A work cannot move to another series.
 9. A work has a reading `status`; see [013](013-reading-status.md).
    1. It does not follow "reading now".
+10. Works of a series are listed by year or in story order.
+    1. See [022](022-release-year-and-story-order.md).
 
 ## Consequences
 

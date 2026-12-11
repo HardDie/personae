@@ -91,6 +91,29 @@ for (const scheme of ['light', 'dark'] as const) {
       await audit(page, 'launch picker')
     })
 
+    test('a11y: series order switch, year and story order', async ({ page }) => {
+      await open(page, 'Dune')
+      await page.getByRole('link', { name: /Reading now/ }).click()
+      await page.getByRole('button', { name: 'Add book or TV show' }).click()
+      await page.getByPlaceholder('e.g. A Clash of Kings').fill('Dune Messiah')
+      await page.getByRole('combobox', { name: 'Shares characters with' }).selectOption({ label: 'Dune' })
+      await page.getByPlaceholder('e.g. A Song of Ice and Fire').fill('Dune Chronicles')
+      await page.getByRole('button', { name: 'Add', exact: true }).click()
+      await page.getByRole('link', { name: 'Edit Dune Messiah' }).click()
+      await page.getByRole('textbox', { name: 'Release year' }).fill('1969')
+      await page.getByRole('textbox', { name: 'Story order' }).fill('2')
+      await audit(page, 'book with year and story order')
+      const year = page.getByRole('textbox', { name: 'Release year' })
+      await year.fill('19x')
+      await year.blur()
+      await expect(page.getByText(/Enter a whole year/)).toBeVisible()
+      await audit(page, 'book with a wrong year')
+
+      await page.getByRole('link', { name: '‹ Library' }).click()
+      await page.getByRole('group', { name: 'Order of Dune Chronicles' }).getByRole('button', { name: 'By story' }).click()
+      await audit(page, 'library with the series order switch')
+    })
+
     test('a11y: graph and family tree', async ({ page }) => {
       await open(page, 'Dune')
       await addCharacter(page, 'Leto')

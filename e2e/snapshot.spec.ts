@@ -6,11 +6,12 @@ import { addCharacter, backToList, expect, open, test } from './helpers.ts'
  * same origin that does not start the app.
  * v6 (app 0.14): native version 60, works without a reading status.
  * v7 (app 0.18): native version 70, works with a status, two books, entries without notes per book.
+ * v8 (app 0.19): native version 80, as v7 plus notes per book; series without a work order.
  */
-async function oldDatabase(page: Page, dexieVersion: 6 | 7 = 6): Promise<void> {
+async function oldDatabase(page: Page, dexieVersion: 6 | 7 | 8 = 6): Promise<void> {
   await page.goto('./favicon.svg')
   await page.evaluate(
-    (v7) =>
+    (version) =>
       new Promise<void>((resolve, reject) => {
         type Store = { createIndex(n: string, k: string): void; put(v: object): void }
         type Req = {
@@ -29,7 +30,8 @@ async function oldDatabase(page: Page, dexieVersion: 6 | 7 = 6): Promise<void> {
           settings: [],
           relations: ['universeId', 'fromId', 'toId', 'updatedAt'],
         }
-        const req = idb.open('personae', v7 ? 70 : 60)
+        const v7 = version >= 7
+        const req = idb.open('personae', version * 10)
         req.onupgradeneeded = () => {
           for (const [name, indexes] of Object.entries(stores)) {
             const store = req.result.createObjectStore(name, { keyPath: name === 'settings' ? 'key' : 'id' })
@@ -42,7 +44,7 @@ async function oldDatabase(page: Page, dexieVersion: 6 | 7 = 6): Promise<void> {
           t.objectStore('entries').put({
             id: 'e', universeId: 'u', kind: 'character', names: [{ value: 'Paul', kind: 'main' }], workIds: ['w'],
             summary: '', appearance: '', notes: '', gender: 'unknown', race: '', age: '', occupation: '', location: '',
-            status: 'unknown', tags: [], log: [], createdAt: 1, updatedAt: 1,
+            status: 'unknown', tags: [], log: [], createdAt: 1, updatedAt: 1, ...(version >= 8 && { workNotes: {} }),
           })
         }
         req.onsuccess = () => {
@@ -51,7 +53,7 @@ async function oldDatabase(page: Page, dexieVersion: 6 | 7 = 6): Promise<void> {
         }
         req.onerror = () => reject(req.error)
       }),
-    dexieVersion === 7,
+    dexieVersion,
   )
 }
 
@@ -113,6 +115,30 @@ test('a v7 database gets notes per book; the copy before the update restores it'
   await page.goto('./#/')
   await page.locator('.list').getByRole('link', { name: 'Paul' }).click()
   await expect(page.getByRole('textbox', { name: 'Note for Dune' })).toHaveValue('')
+})
+
+test('a v8 database gets the series order; the copy before the update restores it', async ({ page }) => {
+  await oldDatabase(page, 8)
+  await page.goto('./#/library')
+  await page.getByRole('button', { name: 'Later' }).click()
+
+  // The upgrade ran: the series lists its books by year, the default.
+  const order = page.getByRole('group', { name: 'Order of Dune' })
+  await expect(order.getByRole('button', { name: 'By year' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('section.series .line .title')).toHaveText(['Dune', 'Dune Messiah'])
+  await order.getByRole('button', { name: 'By story' }).click()
+  await expect(order.getByRole('button', { name: 'By story' })).toHaveAttribute('aria-pressed', 'true')
+
+  await page.goto('./#/settings')
+  await expect(page.getByRole('heading', { name: 'Copy before update' })).toBeVisible()
+  await expect(page.getByText(/before the update to version .+\. It holds 1 character\./)).toBeVisible()
+  await page.getByRole('button', { name: 'Restore' }).click()
+  await expect(page.getByRole('status')).toHaveText('Data restored from the copy.')
+
+  // The copy holds the series before the choice; import upgrades it again.
+  await page.goto('./#/library')
+  await expect(order.getByRole('button', { name: 'By year' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('section.series .line .title')).toHaveText(['Dune', 'Dune Messiah'])
 })
 
 test('"Replace all" keeps a copy first; Restore undoes the import', async ({ page }) => {

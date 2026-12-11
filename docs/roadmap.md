@@ -322,6 +322,24 @@ Done before Phase 13; see [ADR 020](architecture/020-service-worker-share-target
    2. `fcose` is 0.15 s faster at 4× slowdown but adds 33 kB gzipped.
    3. No code change and no version bump.
 
+## Phase 16 — Release year and story order ✅
+
+See [ADR 022](architecture/022-release-year-and-story-order.md).
+
+1. ✅ Release year per book or TV show; not per edition.
+   1. Set on the book's screen; 1 to 2100; empty means none.
+   2. The Library row shows it: "Book · 1996 · Reading".
+2. ✅ Story order per book; for a series of two or more.
+   1. 0 for a prequel; halves like 1.5 allowed.
+3. ✅ Series switch in the Library: "By year" / "By story".
+   1. Default "By year"; no year anywhere keeps the order added.
+   2. One comparator in `src/domain/library.ts`; every list of works uses it.
+4. ✅ DB v9 and backup `schemaVersion` 8; older files still import.
+   1. An e2e test upgrades a v8 database and restores the copy.
+5. ✅ Fix: the "Shares characters with" list had status chips pasted inside.
+   1. It now lists every series, whatever the status chip.
+6. ⏸ Year in the launch picker; not asked for.
+
 ## Parked
 
 1. LAN sync server (11.6).

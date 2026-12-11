@@ -12,7 +12,7 @@ import {
   statusChips,
   statusOnAdd,
 } from './readingStatus'
-import type { ReadingStatus, Work } from './types'
+import type { ReadingStatus, Universe, Work } from './types'
 
 const w = (id: string, status: ReadingStatus, createdAt: number, deletedAt?: number): Work => ({
   id, universeId: 'u', title: id, type: 'book', editions: [], status, createdAt, updatedAt: createdAt, deletedAt,
@@ -103,9 +103,9 @@ describe('Library status chips', () => {
 })
 
 describe('filterGroups', () => {
-  const universes = [
-    { id: 'u', name: 'Saga', cardFields: [], createdAt: 0, updatedAt: 0 },
-    { id: 'v', name: 'Solo', cardFields: [], createdAt: 0, updatedAt: 0 },
+  const universes: Universe[] = [
+    { id: 'u', name: 'Saga', cardFields: [], workOrder: 'release', createdAt: 0, updatedAt: 0 },
+    { id: 'v', name: 'Solo', cardFields: [], workOrder: 'release', createdAt: 0, updatedAt: 0 },
   ]
   const works = [w('a', 'reading', 1), w('b', 'finished', 2), { ...w('s', 'finished', 3), universeId: 'v' }]
   const groups = groupLibrary(universes, works)
