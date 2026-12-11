@@ -1,8 +1,9 @@
 // Pure message formatting: placeholders, plurals, numbers and dates by language.
 // No Svelte, no stores: unit-tested directly.
 
-/** UI languages. Russian joins in phase 10b. */
-export type Lang = 'en' | 'ru'
+import type { Lang } from '../domain/language'
+
+export type { Lang }
 
 /** Plural forms by `Intl.PluralRules` category. `other` is the fallback. */
 export interface Plural {

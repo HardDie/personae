@@ -17,7 +17,7 @@ test.describe('on a phone set to dark', () => {
     await expect(barColor(page)).toHaveAttribute('content', '#1e1a16')
 
     await page.getByRole('link', { name: 'Settings' }).click()
-    await expect(page.getByRole('radio', { name: 'System' })).toBeChecked()
+    await expect(page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: 'System' })).toBeChecked()
     await pickTheme(page, 'Light')
     await expect(theme(page)).toHaveAttribute('data-theme', 'light')
     await expect(barColor(page)).toHaveAttribute('content', '#7a2e2e')

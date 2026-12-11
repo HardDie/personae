@@ -56,16 +56,27 @@ Use option 1.
    3. `daysSince`, `relationScope`, `BackupError.problem` replace sentences.
 6. A missing key or word falls back to English.
 7. `<html lang>` follows the `lang` store.
-8. The language is English only until phase 10b.
-   1. Then: Russian dictionary, browser default, switch in Settings.
-   2. The setting will live in `localStorage`, like the theme.
+8. Languages: English (`en.ts`) and Russian (`ru.ts`).
+   1. `ru.ts` is typed `Record<MessageKey, Message>`: no missing or extra key.
+   2. A unit test checks empty texts, placeholders and all plural forms.
 9. e2e tests pin `locale: 'en-US'`; they read English text.
+   1. `e2e/i18n.spec.ts` covers Russian; a11y audits two Russian screens.
+10. The language choice: System, English or Русский.
+    1. System: Russian if `navigator.language` starts with `ru`, else English.
+    2. Per device in `localStorage` (`personae-lang`), like the theme.
+    3. The inline script in `index.html` sets `<html lang>` before first paint.
+    4. Rules in `src/domain/language.ts`; `src/ui/language.ts` applies them.
+11. Russian wording.
+    1. Sentences never decline a name: "Удалено: «Арья»".
+    2. Relation words follow the other end's gender where Russian has forms.
+    3. Links are short phrases read from the card: "Живёт в · Винтерфелл".
+    4. Language names stay in their own language: English, Русский.
 
 ## Consequences
 
 ### Positive
 
-1. Adding Russian is one dictionary file plus a switch.
+1. Another language is one dictionary file.
 2. Plurals and numbers are right in any language `Intl` knows.
 3. Typed keys catch typos at check time.
 

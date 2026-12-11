@@ -10,6 +10,8 @@
   import { KEEP_AWAKE, LAST_BACKUP_AT, type Repo } from '../storage/repo'
   import { keepAwake, wakeLockSupported } from '../pwa/wakeLock'
   import { THEME_CHOICES, type ThemeChoice } from '../domain/theme'
+  import { LANGUAGE_CHOICES, type LanguageChoice } from '../domain/language'
+  import { languageChoice, setLanguageChoice } from './language'
   import { setThemeChoice, themeChoice } from './theme'
 
   let { repo, onImported }: { repo: Repo; onImported: () => Promise<void> } = $props()
@@ -26,6 +28,7 @@
   let trashCount = $state(0)
   let picker: HTMLInputElement
   let theme = $state<ThemeChoice>(themeChoice())
+  let language = $state<LanguageChoice>(languageChoice())
 
   const canKeepAwake = wakeLockSupported()
   let awake = $state(false)
@@ -34,6 +37,11 @@
     awake = on
     await repo.setFlag(KEEP_AWAKE, on)
     await keepAwake().set(on)
+  }
+
+  function pickLanguage(choice: LanguageChoice) {
+    language = choice
+    setLanguageChoice(choice)
   }
 
   function pickTheme(choice: ThemeChoice) {
@@ -181,6 +189,19 @@
   <h2 class="small-caps">{$t('trash.title')}</h2>
   <p class="hint">{$t('settings.trashHint', { n: TRASH_DAYS })}</p>
   <a class="button" href="#/trash">{$t('settings.openTrash')}{trashCount ? ` (${$t.number(trashCount)})` : ''}</a>
+</section>
+
+<section>
+  <h2 class="small-caps" id="language-label">{$t('settings.language')}</h2>
+  <div class="segments" role="radiogroup" aria-labelledby="language-label">
+    {#each LANGUAGE_CHOICES as choice (choice)}
+      <label class:on={language === choice} lang={choice === 'system' ? undefined : choice}>
+        <input type="radio" name="language" value={choice} checked={language === choice} onchange={() => pickLanguage(choice)} />
+        {$t(`language.${choice}`)}
+      </label>
+    {/each}
+  </div>
+  <p class="hint">{$t('settings.languageHint')}</p>
 </section>
 
 <section>

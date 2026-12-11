@@ -57,6 +57,8 @@
       1. New keys go to `src/i18n/en.ts` first.
       2. Counts use a plural message with `n`, not `n === 1`.
       3. Domain returns ids, codes and numbers, never sentences.
+      4. Add the Russian text to `ru.ts` too; the type demands it.
+      5. Russian text never declines a name; check it at 390 px.
 
 7. Workflow for a roadmap phase
    1. Read `docs/roadmap.md`, `docs/ideas.md`, ADRs and use cases first.

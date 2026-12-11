@@ -79,5 +79,18 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByText('What are you reading now?')).toBeVisible()
       await audit(page, 'launch picker')
     })
+
+    test('a11y: settings and a card in Russian', async ({ page }) => {
+      await open(page, 'Dune')
+      await addCharacter(page, 'Paul')
+      await page.goto('./#/settings')
+      await page.getByRole('radio', { name: 'Русский' }).check()
+      await expect(page.getByRole('heading', { name: 'Настройки' })).toBeVisible()
+      await audit(page, 'settings in Russian')
+      await page.goto('./#/')
+      await page.locator('.list').getByRole('link', { name: 'Paul' }).click()
+      await expect(page.getByRole('button', { name: 'Удалить персонажа' })).toBeVisible()
+      await audit(page, 'card in Russian')
+    })
   })
 }

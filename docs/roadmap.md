@@ -232,7 +232,12 @@ Split in two steps: 7a the look, 7b focus and polish.
    2. Plurals by `Intl.PluralRules`; numbers and dates by the UI language.
    3. Domain keeps ids and codes; words moved to the dictionary.
    4. No visible change; e2e pin `locale: 'en-US'`.
-2. Russian translation; language switch in Settings (9.5.2).
+2. ✅ Russian translation; language switch in Settings (9.5.2); phase 10b.
+   1. `src/i18n/ru.ts`; the type rejects a missing or extra key.
+   2. Default follows the browser; System / English / Русский per device.
+   3. `<html lang>` set before the first paint.
+   4. Relation words are short phrases; names are never declined.
+3. ⏳ Deferred: Russian app name and manifest; one static manifest per build.
 
 ## Parked
 

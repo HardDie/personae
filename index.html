@@ -15,6 +15,13 @@
         document.documentElement.dataset.theme = night ? 'night' : 'light'
         document.querySelector('meta[name="theme-color"]').content = night ? '#1e1a16' : '#7a2e2e'
       })()
+      // Language too: same rules as src/domain/language.ts; src/ui/language.ts takes over.
+      ;(function () {
+        var choice
+        try { choice = localStorage.getItem('personae-lang') } catch (e) {}
+        var ru = choice === 'ru' || (choice !== 'en' && /^ru/i.test(navigator.language || ''))
+        document.documentElement.lang = ru ? 'ru' : 'en'
+      })()
     </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
