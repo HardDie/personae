@@ -245,7 +245,7 @@ Split in two steps: 7a the look, 7b focus and polish.
    6. Built-in `cose` layout; no saved positions; 200 entries in about 0.4 s.
    7. Fit button and a CSS full screen; Back leaves it.
 4. ✖ Won't do: a text alternative for screen readers; the author chose none.
-5. ⏳ `fcose` layout: a trial in Phase 15.
+5. ✅ `fcose` layout: tried in Phase 15; `cose` stays.
 6. ✖ Won't do: a filter by book beyond the read-now switch; it looks strange.
 
 ## Phase 10 — Russian UI
@@ -309,10 +309,13 @@ Done before Phase 13; see [ADR 020](architecture/020-service-worker-share-target
 4. ✅ e2e: a form POST to the action URL; offline launch.
 5. ⏳ Check on a real Android phone with Telegram.
 
-## Phase 15 — Try `fcose` ⏳
+## Phase 15 — Try `fcose` ✅
 
-1. Compare `fcose` to `cose` on 200 entries: look, time, bundle size.
-2. Keep the better one; record the numbers in ADR 018.
+1. ✅ Compare `fcose` to `cose` on 200 entries: look, time, bundle size.
+2. ✅ Keep the better one; record the numbers in ADR 018.
+   1. `cose` stays: no clear gain in look.
+   2. `fcose` is 0.15 s faster at 4× slowdown but adds 33 kB gzipped.
+   3. No code change and no version bump.
 
 ## Parked
 

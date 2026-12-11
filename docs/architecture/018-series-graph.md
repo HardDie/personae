@@ -23,6 +23,18 @@
    3. 200 entries, 290 lines: about 0.4 s on a laptop, 0.5 s at 4× CPU slowdown.
 2. **`fcose` extension**
    1. Lost. Two more packages; `cose` was good enough.
+   2. Tried again in phase 15; `cose` stays.
+   3. Set: 200 entries, 290 lines; and a Stark family, 14 entries.
+   4. Same start spiral, `randomize: false`; both give the same picture each time.
+   5. 200 entries, laptop: `cose` 128 ms, `fcose` 83 ms.
+   6. 200 entries, 4× CPU slowdown: `cose` 499 ms, `fcose` 341 ms.
+   7. Stark family: both under 10 ms.
+   8. Look: no clear winner; label overlaps 27 vs 26 after tuning.
+   9. `fcose` with `cose`-like settings had 65 overlaps.
+   10. On the Stark family `cose` crossed fewer lines.
+   11. Cost: a 122 kB chunk (33 kB gzipped), +23% on the graph code.
+   12. Three packages: `cytoscape-fcose`, `cose-base`, `layout-base`; no types.
+   13. 0.15 s saved on a slow phone does not pay for that.
 3. **Saved node positions**
    1. Lost. A fixed start makes the same picture every time.
 4. **Tap opens the card at once, as on the local graph**
