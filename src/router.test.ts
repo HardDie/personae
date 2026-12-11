@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { SHARED_HASH } from './pwa/shareTarget'
 import { entryHref, graphHref, mergeHref, parseHash, relateHref, treeHref, universeGraphHref, workHref } from './router'
 
 describe('parseHash', () => {
@@ -11,6 +12,7 @@ describe('parseHash', () => {
 
   it('parses settings and library', () => {
     expect(parseHash('#/settings')).toEqual({ name: 'settings' })
+    expect(parseHash(SHARED_HASH)).toEqual({ name: 'settings', shared: true })
     expect(parseHash('#/library')).toEqual({ name: 'library' })
     expect(parseHash('#/bulk')).toEqual({ name: 'bulk' })
   })

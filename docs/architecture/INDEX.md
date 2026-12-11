@@ -21,3 +21,4 @@
 | [017](017-local-graph-and-family-tree.md) | Local graph and family tree | Accepted |
 | [018](018-series-graph.md) | Series graph | Accepted |
 | [019](019-snapshot-before-upgrade.md) | Snapshot before a database upgrade or "Replace all" | Accepted |
+| [020](020-service-worker-share-target.md) | Own service worker and the Android share target | Accepted |

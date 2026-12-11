@@ -25,6 +25,8 @@
 * **4b. Backup made before reading status:** Its works come in as New.
   * If then no work is Reading, the current one becomes Reading.
 * **3c. Replace all keeps a copy:** The data before the import can be restored (UC-45).
+* **1b. Android, file in a messenger:** Share it to Personae instead (UC-47).
+* **1c. iPhone or iPad:** Settings shows the Files hint under Import.
 
 ## Postconditions
 

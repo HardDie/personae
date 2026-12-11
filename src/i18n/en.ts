@@ -388,6 +388,8 @@ const messages = {
   'settings.import': 'Import',
   'settings.importHint': 'Open a backup file from another device or an older backup.',
   'settings.choose': 'Choose backup file…',
+  'settings.importHintIos': 'On iPhone or iPad, save the file to Files first, then choose it here.',
+  'settings.sharedMissing': 'No file came with the share. Choose it here instead.',
   'settings.readFailed': 'Could not read the file: {error}',
   'settings.importFailed': 'Import failed, nothing was changed: {error}',
   'settings.pendingFrom': 'Backup from',

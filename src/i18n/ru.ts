@@ -433,6 +433,8 @@ const messages: Dictionary['messages'] = {
   'settings.import': 'Импорт',
   'settings.importHint': 'Откройте файл копии с другого устройства или старую копию.',
   'settings.choose': 'Выбрать файл…',
+  'settings.importHintIos': 'На iPhone и iPad сначала сохраните файл в «Файлы», затем выберите его здесь.',
+  'settings.sharedMissing': 'Файл не пришёл. Выберите его здесь.',
   'settings.readFailed': 'Не удалось прочитать файл: {error}',
   'settings.importFailed': 'Импорт не удался, ничего не изменено: {error}',
   'settings.pendingFrom': 'Копия от',

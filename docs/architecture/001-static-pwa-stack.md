@@ -38,6 +38,9 @@ Use option 1.
 9. mise pins Node and runs tasks, locally and in CI.
    1. CI: `jdx/mise-action@v4`, then `mise run ci` and `mise run build`.
    2. Tasks wrap npm scripts; npm alone still works.
+10. Own service worker `src/sw.ts` in `injectManifest` mode.
+    1. Precache, offline and the update prompt as before.
+    2. It adds the Android share target; see [020](020-service-worker-share-target.md).
 
 ## Consequences
 

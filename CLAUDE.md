@@ -27,6 +27,7 @@
    6. `assets/icon.svg`: icon source.
    7. `src/fonts/`: Literata `woff2` files and their OFL license.
    8. `src/i18n/`: UI text; `en.ts` dictionary and `t()`.
+   9. `src/sw.ts`: the service worker; own `tsconfig.sw.json`.
 
 5. Commands
    1. `npm run dev`, `npm test`, `npm run check`, `npm run build`.
@@ -41,6 +42,7 @@
       7. `e2e/a11y.spec.ts` runs axe on each main screen.
          1. A new screen gets an `audit()` call there.
          2. A disabled rule needs a reason in ADR 015.
+      8. Service workers are blocked; `e2e/share.spec.ts` allows them.
    4. mise (`mise.toml`) pins Node and wraps the npm scripts as tasks.
       1. `mise run ci` runs check, unit and e2e tests; CI uses it.
       2. Add a new command as an npm script plus a mise task.

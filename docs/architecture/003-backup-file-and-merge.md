@@ -47,6 +47,9 @@ Use option 1.
 10. Reminder: changes not backed up for 14 days.
 11. "Replace all" first keeps the current data as a copy.
     1. Settings can restore it; see [019](019-snapshot-before-upgrade.md).
+12. Android: a file shared to Personae opens the import box.
+    1. See [020](020-service-worker-share-target.md).
+    2. iOS still goes through Files; Settings says so there.
 
 ## Consequences
 
@@ -54,6 +57,7 @@ Use option 1.
 
 1. Works with any messenger, AirDrop, or e-mail.
 2. Merge needs no conflict UI.
+3. Android needs no Files step: share the file to Personae.
 
 ### Negative and risks
 

@@ -48,3 +48,4 @@
 | UC-44 | Series graph in full screen | `src/ui/SeriesGraph.svelte` | Implemented | [uc-44](graphs/uc-44-series-graph-full-screen.md) |
 | UC-45 | Restore the copy made before an update or import | `src/ui/Settings.svelte`, `src/storage/snapshot.ts` | Implemented | [uc-45](backup/uc-45-restore-safety-copy.md) |
 | UC-46 | See and filter books by reading status | `src/ui/Library.svelte`, `src/domain/readingStatus.ts` | Implemented | [uc-46](library/uc-46-filter-library-by-status.md) |
+| UC-47 | Receive a backup shared to Personae | `src/sw.ts`, `src/ui/Settings.svelte` | Implemented | [uc-47](backup/uc-47-receive-shared-backup.md) |

@@ -120,7 +120,7 @@
       {:else if route.name === 'library'}
         <Library {repo} />
       {:else if route.name === 'settings'}
-        <Settings {repo} onImported={loadUniverse} />
+        <Settings {repo} onImported={loadUniverse} shared={route.shared ?? false} />
       {:else if launchPick}
         <ReadingPicker {repo} choices={launchPick} onPicked={() => (launchPick = null)} />
       {:else}

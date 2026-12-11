@@ -39,6 +39,7 @@ Find them again in a few seconds when the name comes back.
 - All data stays on your device.
 - Works without internet after the first visit.
 - Back up to a file and share it to Telegram, AirDrop, or email.
+- On Android, share a backup file to Personae to import it.
 - Restore the file on any device to move your data.
 
 ## Install on your phone

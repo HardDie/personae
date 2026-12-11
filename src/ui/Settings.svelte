@@ -1,11 +1,13 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, tick } from 'svelte'
   import { BACKUP_MIME, BackupError, backupFileName, type BackupFormat, countLiveEntries, createBackup, madeBeforeStatus, parseBackup, type BackupFile } from '../domain/backup'
   import { daysSince } from '../domain/reminder'
   import { snapshotFileName, snapshotShown, type Snapshot } from '../domain/snapshot'
   import { TRASH_DAYS } from '../domain/trash'
   import { t } from '../i18n'
+  import { detectPlatform } from '../pwa/install'
   import { canShareFiles, downloadFile, shareFile } from '../pwa/share'
+  import { takeSharedFile } from '../pwa/shareTarget'
   import { checkForUpdate, reloadToUpdate, updateReady } from '../pwa/update'
   import { persistState, type PersistState } from '../storage/persist'
   import { KEEP_AWAKE, LAST_BACKUP_AT, type Repo } from '../storage/repo'
@@ -15,7 +17,16 @@
   import { languageChoice, setLanguageChoice } from './language'
   import { setThemeChoice, themeChoice } from './theme'
 
-  let { repo, onImported }: { repo: Repo; onImported: () => Promise<void> } = $props()
+  let {
+    repo,
+    onImported,
+    shared = false,
+  }: {
+    repo: Repo
+    onImported: () => Promise<void>
+    /** Opened by the Android share target: a shared file waits to be imported. */
+    shared?: boolean
+  } = $props()
 
   let json = $state('')
   let canShare = $state(false)
@@ -31,6 +42,9 @@
   let snapshot = $state.raw<Snapshot | undefined>()
   let snapshotFile = $state.raw<BackupFile | undefined>()
   let picker: HTMLInputElement
+  let pendingBox = $state<HTMLDivElement>()
+  /** iOS cannot share a file to a web app: the file goes through Files. */
+  const ios = detectPlatform(navigator.userAgent, navigator.maxTouchPoints) === 'ios'
   let theme = $state<ThemeChoice>(themeChoice())
   let language = $state<LanguageChoice>(languageChoice())
 
@@ -71,8 +85,23 @@
   onMount(async () => {
     awake = await repo.getFlag(KEEP_AWAKE)
     await prepare()
+    if (shared) await openShared()
     storage = await persistState()
   })
+
+  /** Takes the file the share target kept and offers it like a picked one. Nothing imports without a tap. */
+  async function openShared() {
+    // A reload must not look for the file again.
+    history.replaceState(null, '', '#/settings')
+    const file = 'caches' in window ? await takeSharedFile(caches, new URL(import.meta.env.BASE_URL, location.href).href) : undefined
+    if (!file) {
+      error = $t('settings.sharedMissing')
+      return
+    }
+    await read(file)
+    await tick()
+    pendingBox?.scrollIntoView({ block: 'center' })
+  }
 
   function backupFile(format: BackupFormat): File {
     return new File([json], backupFileName(new Date(), format), { type: BACKUP_MIME[format] })
@@ -105,7 +134,10 @@
   async function picked() {
     const chosen = picker.files?.[0]
     picker.value = ''
-    if (!chosen) return
+    if (chosen) await read(chosen)
+  }
+
+  async function read(chosen: File) {
     error = message = ''
     pending = null
     try {
@@ -188,12 +220,13 @@
 <section>
   <h2 class="small-caps">{$t('settings.import')}</h2>
   <p class="hint">{$t('settings.importHint')}</p>
+  {#if ios}<p class="hint">{$t('settings.importHintIos')}</p>{/if}
   <!-- No accept filter: Android pickers grey out files a messenger saved with an unknown type. -->
   <input bind:this={picker} type="file" onchange={picked} hidden />
   <button onclick={() => picker.click()}>{$t('settings.choose')}</button>
 
   {#if pending}
-    <div class="pending">
+    <div class="pending" bind:this={pendingBox}>
       <p>
         {$t('settings.pendingFrom')} <strong>{pending.exportedAt ? $t.dateTime(pending.exportedAt) : $t('settings.unknownDate')}</strong>
         {$t('settings.pendingWith')} <strong>{$t.number(countLiveEntries(pending))}</strong> {$t('settings.pendingCharacters', { n: countLiveEntries(pending) })}.

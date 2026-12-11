@@ -3,6 +3,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { SHARE_ACCEPT, SHARE_ACTION, SHARE_FIELD } from './src/pwa/shareTarget.ts'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 
@@ -21,6 +22,10 @@ export default defineConfig({
     svelte(),
     VitePWA({
       registerType: 'prompt',
+      // Own service worker (src/sw.ts) for the share target; ADR 020.
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         id: base,
@@ -39,8 +44,15 @@ export default defineConfig({
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
           { src: 'maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
+        // Android: a backup file shared to Personae; the service worker takes the POST.
+        share_target: {
+          action: `${base}${SHARE_ACTION}`,
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: { files: [{ name: SHARE_FIELD, accept: SHARE_ACCEPT }] },
+        },
       },
-      workbox: {
+      injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // iOS reads splash screens when the app is added to the home screen, not offline.
         globIgnores: ['**/splash/**'],

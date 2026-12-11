@@ -1,6 +1,6 @@
 export type Route =
   | { name: 'home' }
-  | { name: 'settings' }
+  | { name: 'settings'; shared?: true }
   | { name: 'library' }
   | { name: 'bulk' }
   | { name: 'entry'; id: string }
@@ -15,7 +15,8 @@ export type Route =
 /** Parses a location hash like "#/entry/abc" into a route. */
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean)
-  if (parts[0] === 'settings') return { name: 'settings' }
+  // A file shared to the app waits for Settings (ADR 020).
+  if (parts[0] === 'settings') return parts[1] === 'shared' ? { name: 'settings', shared: true } : { name: 'settings' }
   if (parts[0] === 'library') return { name: 'library' }
   if (parts[0] === 'bulk') return { name: 'bulk' }
   if (parts[0] === 'trash') return { name: 'trash' }
