@@ -65,6 +65,8 @@ Use options 1 and 5, one step deep.
    4. The line word describes the far end, from the centre.
    5. Between two neighbours the record's `toId` is the near end.
    6. Words come from `$t.role`, so they are gendered and translated.
+   7. Lines among neighbours are thin, faint and carry no word.
+      1. Their words read from another entry and cluttered busy graphs.
 5. Family tree.
    1. Characters only; two generations up and two down.
    2. Ancestors via `parent`, `grandparent`; descendants via `child`, `grandchild`.

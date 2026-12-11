@@ -13,7 +13,7 @@
 3. "Graph · Arya" opens; Arya sits in the middle.
 4. Her neighbours sit round her: family, friends, foes, other, links.
 5. Each line carries a word about the far end: "mother", "lives in".
-6. Lines among neighbours show too: Catelyn and Ned, "husband".
+6. Lines among neighbours show too, faint and without a word: Catelyn and Ned.
 7. A legend names the line colours drawn.
 8. The reader taps Catelyn; Catelyn's card opens.
 

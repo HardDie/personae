@@ -74,6 +74,8 @@ export function graphStyle(): StylesheetJson {
       selector: `edge[group = "${g}"]`,
       style: { 'line-color': cssVar(`--rel-${g}`), 'line-style': LINE_STYLE[g] },
     })),
+    // Local graph: a line between two neighbours is a faint hint, without a word.
+    { selector: 'edge.aside', style: { width: 1, opacity: 0.45 } },
     // Family tree: few words per node, so larger names.
     { selector: 'node.kin', style: { 'font-size': 16, 'text-max-width': '84px' } },
     // Family tree lines.

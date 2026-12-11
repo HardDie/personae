@@ -57,16 +57,21 @@
           data: { id: n.entry.id, label: nodeLabel(n.entry), kind: n.entry.kind },
           classes: n.centre ? 'centre' : '',
         })),
-        ...graph.edges.map((e) => ({
-          data: {
-            id: e.relation.id,
-            source: e.nearId,
-            target: e.farId,
-            group: e.group,
-            // The word describes the far end, gendered by it: "mother", "home of".
-            label: $t.role(e.role, byId.get(e.farId)!),
-          },
-        })),
+        ...graph.edges.map((e) => {
+          // Lines between two neighbours stay faint and wordless: their words read from another entry.
+          const aside = e.nearId !== id && e.farId !== id
+          return {
+            data: {
+              id: e.relation.id,
+              source: e.nearId,
+              target: e.farId,
+              group: e.group,
+              // The word describes the far end, gendered by it: "mother", "home of".
+              label: aside ? '' : $t.role(e.role, byId.get(e.farId)!),
+            },
+            classes: aside ? 'aside' : '',
+          }
+        }),
       ]
     }
     if (tree) {
