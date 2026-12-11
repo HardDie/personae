@@ -1,13 +1,13 @@
 import { DEFAULT_CARD_FIELDS } from './cardFields'
 import { newId } from './ids'
-import type { Edition, Id, Universe, Work, WorkType } from './types'
+import type { Edition, Id, ReadingStatus, Universe, Work, WorkType } from './types'
 
 export function createUniverse(name: string, now = Date.now()): Universe {
   return { id: newId(), name: name.trim(), cardFields: [...DEFAULT_CARD_FIELDS], createdAt: now, updatedAt: now }
 }
 
-export function createWork(universeId: Id, title: string, type: WorkType, now = Date.now()): Work {
-  return { id: newId(), universeId, type, title: title.trim(), editions: [], createdAt: now, updatedAt: now }
+export function createWork(universeId: Id, title: string, type: WorkType, now = Date.now(), status: ReadingStatus = 'new'): Work {
+  return { id: newId(), universeId, type, title: title.trim(), editions: [], status, createdAt: now, updatedAt: now }
 }
 
 /** Adds an edition; the first one becomes active. */

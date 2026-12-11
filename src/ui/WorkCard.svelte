@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte'
   import { CARD_FIELD_LABEL, CARD_FIELDS, toggleCardField } from '../domain/cardFields'
+  import { READING_STATUS_LABEL, READING_STATUSES } from '../domain/readingStatus'
   import type { CardField, Id, Universe, Work } from '../domain/types'
   import { addEdition, removeEdition, renameEdition, setActiveEdition } from '../domain/work'
   import { workHref } from '../router'
@@ -136,6 +137,22 @@
     </label>
   </div>
 
+  <span class="field-label small-caps" aria-hidden="true">Status</span>
+  <div class="status" role="radiogroup" aria-label="Status">
+    {#each READING_STATUSES as status (status)}
+      <label class:on={work.status === status}>
+        <input
+          type="radio"
+          name="status"
+          value={status}
+          checked={work.status === status}
+          onchange={() => update((w) => ({ ...w, status }))}
+        />
+        {READING_STATUS_LABEL[status]}
+      </label>
+    {/each}
+  </div>
+
   {#if isCurrent}
     <p class="now small-caps">Reading now</p>
   {:else}
@@ -221,6 +238,16 @@
   .type { margin: 0.5rem 0; }
   .inline { display: inline-flex; align-items: center; gap: 0.4rem; margin-right: 1rem; min-height: var(--tap); }
   input[type='radio'] { width: 1.2rem; min-height: 1.2rem; height: 1.2rem; flex: none; }
+  .field-label { display: block; color: var(--ink-faded); margin-top: 0.5rem; }
+  .status { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0.25rem 0 0.75rem; border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; }
+  .status label {
+    position: relative; display: grid; place-items: center; min-height: var(--tap); padding: 0 0.25rem; cursor: pointer;
+    color: var(--ink-faded); border-left: 1px solid var(--rule); font-size: 0.95rem;
+  }
+  .status label:first-child { border-left: none; }
+  .status label.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .status label:has(input:focus-visible) { outline: 2px solid var(--gilt); outline-offset: -3px; }
+  .status input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; min-height: 0; margin: 0; cursor: pointer; }
   .now { color: var(--accent); margin: 0.5rem 0; }
   .wide { width: 100%; }
   .field { display: block; margin-top: 1rem; }

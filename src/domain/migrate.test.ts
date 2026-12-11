@@ -10,6 +10,15 @@ describe('upgradeWork', () => {
     expect(upgradeWork(work('w', 'u')).editions).toEqual([])
     expect(upgradeWork({ ...work('w', 'u'), editions: [{ id: 'x', label: 'X' }] }).editions).toHaveLength(1)
   })
+
+  it('gives a work without status `new` and keeps updatedAt', () => {
+    expect(upgradeWork({ ...work('w', 'u'), updatedAt: 7 })).toMatchObject({ status: 'new', updatedAt: 7 })
+  })
+
+  it('keeps a known status; an unknown one becomes new', () => {
+    expect(upgradeWork({ ...work('w', 'u'), status: 'finished' }).status).toBe('finished')
+    expect(upgradeWork({ ...work('w', 'u'), status: 'abandoned' }).status).toBe('new')
+  })
 })
 
 describe('upgradeEntry', () => {

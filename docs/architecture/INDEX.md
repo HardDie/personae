@@ -14,3 +14,4 @@
 | [010](010-no-default-book.md) | No default book | Accepted |
 | [011](011-entry-kinds-and-links.md) | Entry kinds and links | Accepted |
 | [012](012-trash-and-merge.md) | Trash and merge of duplicates | Accepted |
+| [013](013-reading-status.md) | Reading status and the launch picker | Accepted |

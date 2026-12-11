@@ -1,6 +1,7 @@
 <script lang="ts">
   import { liveQuery } from 'dexie'
   import { groupLibrary } from '../domain/library'
+  import { statusOnAdd } from '../domain/readingStatus'
   import type { Id, WorkType } from '../domain/types'
   import { activeEdition, createUniverse, createWork, WORK_TYPE_LABEL } from '../domain/work'
   import { workHref } from '../router'
@@ -73,7 +74,7 @@
       await repo.saveUniverse({ ...targetGroup.universe, name: seriesName.trim() })
     }
     const first = groups.length === 0
-    const work = createWork(universeId, title, type)
+    const work = createWork(universeId, title, type, Date.now(), statusOnAdd(readingNow))
     await repo.saveWork(work)
     if (readingNow) await repo.setReadingNow(work.id)
     adding = false

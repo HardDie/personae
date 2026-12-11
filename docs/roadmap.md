@@ -159,6 +159,22 @@ Goal: track places, houses and items next to people.
 4. ⏳ Deferred: "Delete forever" and "Empty trash".
 5. ⏳ Deferred: restoring a single relation from Trash.
 
+## Phase 6b — Reading status ✅
+
+Goal: know what is being read; open on the right book.
+
+1. ✅ Work status: Reading, Paused, Finished, New.
+   1. Set by hand on the book's screen only.
+   2. Never changes on its own; "reading now" keeps it.
+   3. The add form's "I am reading it now" gives Reading, else New.
+2. ✅ Launch picker: "What are you reading now?"
+   1. Fresh launch into Home with two or more Reading works.
+   2. Last read first; "Open the library" for anything else.
+   3. No question on resume or on a deep link.
+3. ✅ DB v7 and backup `schemaVersion` 6; older data and files still import.
+   1. The work read now becomes Reading; the rest New.
+4. ⏳ Deferred: status labels, grouping and filters in the Library.
+
 ## Phase 7 — Look and feel
 
 1. Final palette; decide serif-everywhere vs serif + sans (15.4, 15.3.2).

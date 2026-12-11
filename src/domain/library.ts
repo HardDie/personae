@@ -10,7 +10,7 @@ export interface LibraryGroup {
 }
 
 const live = <T extends { deletedAt?: number }>(items: T[]) => items.filter((x) => !x.deletedAt)
-const byCreated = (a: Work, b: Work) => a.createdAt - b.createdAt
+const byCreated = (a: { createdAt: number }, b: { createdAt: number }) => a.createdAt - b.createdAt
 
 /** A universe is shown as a series only once it has a second work. */
 export function universeTitle(universe: Universe, works: Work[]): string {
@@ -30,7 +30,7 @@ export function groupLibrary(universes: Universe[], works: Work[]): LibraryGroup
 }
 
 /** The work being read: the chosen one if it is still there, else the oldest live work. */
-export function resolveCurrentWork(works: Work[], readingNowId?: Id): Work | undefined {
+export function resolveCurrentWork<T extends Pick<Work, 'id' | 'createdAt' | 'deletedAt'>>(works: T[], readingNowId?: Id): T | undefined {
   const liveWorks = live(works).sort(byCreated)
   return liveWorks.find((w) => w.id === readingNowId) ?? liveWorks[0]
 }

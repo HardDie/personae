@@ -3,11 +3,12 @@ import { combineEntries, foldedEntry, moveRelations, type MergeChoices } from '.
 import { normalizeKind } from '../domain/kinds'
 import { resolveCurrentWork } from '../domain/library'
 import { mergeRecords } from '../domain/merge'
+import { launchChoices, readingAfterUpgrade } from '../domain/readingStatus'
 import { markViewed, type Viewed } from '../domain/recent'
 import { isSortKey, type SortKey } from '../domain/sort'
 import { deletedWithUniverse, trashItems, type TrashItem } from '../domain/trash'
 import type { Entry, Id, Relation, Universe, Work } from '../domain/types'
-import type { PersonaeDb } from './db'
+import { READING_NOW, type PersonaeDb } from './db'
 
 export interface ImportStats {
   added: number
@@ -49,6 +50,16 @@ function undeleted<T extends { deletedAt?: number; mergedIntoId?: Id }>(record: 
 /** The only module that reads and writes the database. UI goes through it. */
 export function createRepo(db: PersonaeDb) {
   const tables = [db.universes, db.works, db.entries, db.relations] as const
+
+  /**
+   * After an import of a file made before reading status: if no live work is
+   * Reading, the current work becomes Reading. `updatedAt` is kept, as in an upgrade.
+   */
+  async function settleReading(): Promise<void> {
+    const readingNowId = (await db.settings.get(READING_NOW))?.value as Id | undefined
+    const work = readingAfterUpgrade(await db.works.toArray(), readingNowId)
+    if (work) await db.works.put({ ...work, status: 'reading' })
+  }
 
   return {
     async listEntries(universeId: Id): Promise<Entry[]> {
@@ -163,6 +174,12 @@ export function createRepo(db: PersonaeDb) {
       })
     },
 
+    /** Reading works to offer on launch, the current one first. See `launchChoices`. */
+    async launchChoices(): Promise<Work[]> {
+      const readingNowId = (await db.settings.get(READING_NOW))?.value as Id | undefined
+      return launchChoices(await db.works.toArray(), readingNowId)
+    },
+
     async setReadingNow(workId: Id): Promise<void> {
       await db.settings.put({ key: READING_NOW, value: workId })
     },
@@ -240,20 +257,24 @@ export function createRepo(db: PersonaeDb) {
       }))
     },
 
-    /** Wipes all records and writes the backup's records. */
-    async importReplace(data: BackupData): Promise<void> {
-      await db.transaction('rw', tables, async () => {
+    /**
+     * Wipes all records and writes the backup's records.
+     * `beforeStatus`: the file predates reading status; see `settleReading`.
+     */
+    async importReplace(data: BackupData, beforeStatus = false): Promise<void> {
+      await db.transaction('rw', [...tables, db.settings], async () => {
         await Promise.all(tables.map((t) => t.clear()))
         await db.universes.bulkPut(data.universes)
         await db.works.bulkPut(data.works)
         await db.entries.bulkPut(data.entries)
         await db.relations.bulkPut(data.relations)
+        if (beforeStatus) await settleReading()
       })
     },
 
     /** Merges by id; the newer updatedAt wins. Returns totals over all tables. */
-    async importMerge(data: BackupData): Promise<ImportStats> {
-      return db.transaction('rw', tables, async () => {
+    async importMerge(data: BackupData, beforeStatus = false): Promise<ImportStats> {
+      return db.transaction('rw', [...tables, db.settings], async () => {
         const results = [
           mergeRecords(await db.universes.toArray(), data.universes),
           mergeRecords(await db.works.toArray(), data.works),
@@ -264,6 +285,7 @@ export function createRepo(db: PersonaeDb) {
         await db.works.bulkPut(results[1].toPut)
         await db.entries.bulkPut(results[2].toPut)
         await db.relations.bulkPut(results[3].toPut)
+        if (beforeStatus) await settleReading()
         return results.reduce<ImportStats>(
           (sum, r) => ({ added: sum.added + r.added, updated: sum.updated + r.updated, unchanged: sum.unchanged + r.unchanged }),
           { added: 0, updated: 0, unchanged: 0 },
@@ -325,7 +347,7 @@ export function createRepo(db: PersonaeDb) {
 export type Repo = ReturnType<typeof createRepo>
 
 export const LAST_BACKUP_AT = 'lastBackupAt'
-export const READING_NOW = 'readingNowWorkId'
+export { READING_NOW }
 export const RECENTLY_VIEWED = 'recentlyViewed'
 export const LIST_SORT = 'listSort'
 

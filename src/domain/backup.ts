@@ -6,11 +6,15 @@ export const BACKUP_APP = 'personae'
 // v3: entries get structured fields, tags, quick notes (log), firstSeen.
 // v4: relations.
 // v5: universes get cardFields.
+// v6: works get a reading status.
 // Older files are upgraded on import.
-export const BACKUP_SCHEMA_VERSION = 5
+export const BACKUP_SCHEMA_VERSION = 6
 
 /** The first schema version with a `relations` list. */
 const RELATIONS_SINCE = 4
+
+/** The first schema version where works carry a reading status. */
+const STATUS_SINCE = 6
 
 export interface BackupData {
   universes: Universe[]
@@ -83,6 +87,14 @@ export function parseBackup(text: string): BackupFile {
     // Files made before relations existed have none.
     relations: raw.schemaVersion < RELATIONS_SINCE && raw.relations === undefined ? [] : records<Relation>(raw.relations, 'relations'),
   }
+}
+
+/**
+ * Works in older files had no status; they read as `new`. The import then marks
+ * the current work Reading if no live work is Reading (see `readingAfterUpgrade`).
+ */
+export function madeBeforeStatus(file: BackupFile): boolean {
+  return file.schemaVersion < STATUS_SINCE
 }
 
 /** Live characters in a backup, for the "N characters" summary. */

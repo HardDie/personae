@@ -4,7 +4,7 @@ import type { Universe, Work } from './types'
 
 const u = (id: string, name: string, deletedAt?: number): Universe => ({ id, name, cardFields: [], createdAt: 0, updatedAt: 0, deletedAt })
 const w = (id: string, universeId: string, title: string, createdAt: number, deletedAt?: number): Work => ({
-  id, universeId, title, type: 'book', editions: [], createdAt, updatedAt: createdAt, deletedAt,
+  id, universeId, title, type: 'book', editions: [], status: 'new', createdAt, updatedAt: createdAt, deletedAt,
 })
 
 describe('universeTitle', () => {

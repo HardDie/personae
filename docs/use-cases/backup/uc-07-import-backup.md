@@ -22,6 +22,8 @@
 * **3a. Reader taps Replace all:** After a confirm, all data is replaced by the backup.
 * **3b. Reader taps Cancel:** Nothing changes.
 * **4a. Write fails:** "Import failed, nothing was changed."
+* **4b. Backup made before reading status:** Its works come in as New.
+  * If then no work is Reading, the current one becomes Reading.
 
 ## Postconditions
 

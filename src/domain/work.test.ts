@@ -6,6 +6,11 @@ describe('createUniverse / createWork', () => {
     expect(createUniverse('  Saga ', 5)).toMatchObject({ name: 'Saga', cardFields: ['aliases', 'summary'], createdAt: 5, updatedAt: 5 })
     expect(createWork('u', ' Book ', 'show', 5)).toMatchObject({ universeId: 'u', title: 'Book', type: 'show', editions: [] })
   })
+
+  it('starts as New unless a status is given', () => {
+    expect(createWork('u', 'B', 'book').status).toBe('new')
+    expect(createWork('u', 'B', 'book', 5, 'reading').status).toBe('reading')
+  })
 })
 
 describe('editions', () => {

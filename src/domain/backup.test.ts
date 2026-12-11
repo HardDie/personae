@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BackupError, backupFileName, countLiveEntries, createBackup, parseBackup } from './backup'
+import { BackupError, backupFileName, countLiveEntries, createBackup, madeBeforeStatus, parseBackup } from './backup'
 import { createCharacter } from './entry'
 import { createRelation } from './relation'
 
@@ -13,7 +13,7 @@ const data = () => {
 describe('createBackup / parseBackup', () => {
   it('round-trips through JSON', () => {
     const backup = createBackup(data(), 42)
-    expect(backup).toMatchObject({ app: 'personae', schemaVersion: 5, exportedAt: 42 })
+    expect(backup).toMatchObject({ app: 'personae', schemaVersion: 6, exportedAt: 42 })
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup)
   })
 
@@ -97,6 +97,21 @@ describe('v4 backups', () => {
     expect(old).toMatchObject({ cardFields: ['aliases', 'summary'], updatedAt: 1 })
     const v5 = createBackup({ ...data(), universes: [{ ...universes[0], cardFields: ['tags'] }] })
     expect(parseBackup(JSON.stringify(v5)).universes[0].cardFields).toEqual(['tags'])
+  })
+})
+
+describe('v5 backups', () => {
+  const works = [{ id: 'w', universeId: 'u', type: 'book', title: 'W', editions: [], createdAt: 1, updatedAt: 1 }]
+
+  it('give works the status New and keep updatedAt; v6 files keep theirs', () => {
+    const v5 = { ...createBackup(data()), schemaVersion: 5, works }
+    const parsed = parseBackup(JSON.stringify(v5))
+    expect(parsed.works[0]).toMatchObject({ status: 'new', updatedAt: 1 })
+    expect(madeBeforeStatus(parsed)).toBe(true)
+    const v6 = createBackup({ ...data(), works: [{ ...works[0], type: 'book' as const, status: 'finished' as const }] })
+    const parsed6 = parseBackup(JSON.stringify(v6))
+    expect(parsed6.works[0].status).toBe('finished')
+    expect(madeBeforeStatus(parsed6)).toBe(false)
   })
 })
 

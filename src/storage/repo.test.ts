@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createCharacter } from '../domain/entry'
 import { createRelation } from '../domain/relation'
+import type { Work } from '../domain/types'
 import { createUniverse, createWork } from '../domain/work'
 import Dexie from 'dexie'
 import { PersonaeDb } from './db'
@@ -335,6 +336,80 @@ describe('database upgrade to v6', () => {
     const upgraded = new PersonaeDb(name)
     expect(await upgraded.universes.get('u')).toEqual({ id: 'u', name: 'U', cardFields: ['aliases', 'summary'], createdAt: 1, updatedAt: 1 })
     upgraded.close()
+  })
+})
+
+describe('database upgrade to v7', () => {
+  async function v6(works: object[], readingNow?: string): Promise<string> {
+    const name = `test-${crypto.randomUUID()}`
+    const old = new Dexie(name)
+    old.version(6).stores({
+      universes: 'id, updatedAt',
+      works: 'id, universeId, updatedAt',
+      entries: 'id, universeId, updatedAt',
+      settings: 'key',
+      relations: 'id, universeId, fromId, toId, updatedAt',
+    })
+    await old.table('works').bulkPut(works)
+    if (readingNow) await old.table('settings').put({ key: 'readingNowWorkId', value: readingNow })
+    old.close()
+    return name
+  }
+  const work = (id: string, createdAt: number, deletedAt?: number) =>
+    ({ id, universeId: 'u', type: 'book', title: id, editions: [], createdAt, updatedAt: createdAt, deletedAt })
+
+  it('marks the reading-now work Reading, the rest New, without touching updatedAt', async () => {
+    const upgraded = new PersonaeDb(await v6([work('a', 1), work('b', 2), work('c', 3)], 'b'))
+    const works = await upgraded.works.orderBy('id').toArray()
+    expect(works.map((w) => [w.id, w.status, w.updatedAt])).toEqual([['a', 'new', 1], ['b', 'reading', 2], ['c', 'new', 3]])
+    upgraded.close()
+  })
+
+  it('without a reading-now setting, the oldest live work reads', async () => {
+    const upgraded = new PersonaeDb(await v6([work('gone', 0, 5), work('a', 1), work('b', 2)]))
+    expect((await upgraded.works.toArray()).filter((w) => w.status === 'reading').map((w) => w.id)).toEqual(['a'])
+    upgraded.close()
+  })
+})
+
+describe('reading status', () => {
+  const add = (id: string, createdAt: number, status: Work['status']) =>
+    repo.saveWork({ ...createWork(UNIVERSE_ID, id, 'book', createdAt, status), id }, createdAt)
+
+  it('offers Reading works on launch, the current one first', async () => {
+    await seed(repo)
+    await add('r1', 2, 'reading')
+    await add('r2', 3, 'reading')
+    await add('done', 4, 'finished')
+    await repo.setReadingNow('r2')
+    expect((await repo.launchChoices()).map((w) => w.id)).toEqual(['r2', 'r1'])
+  })
+
+  it('an old backup without status: the current work reads after import', async () => {
+    await seed(repo)
+    await add('other', 2, 'new')
+    await repo.setReadingNow('other')
+    const old = { universes: [], works: [{ ...createWork(UNIVERSE_ID, 'Imported', 'book', 3), id: 'imp' }], entries: [], relations: [] }
+
+    // The device has no Reading work: the current one gets it, updatedAt kept.
+    await repo.importMerge(old, true)
+    expect((await repo.getWork('other'))).toMatchObject({ status: 'reading', updatedAt: 2 })
+    expect((await repo.getWork('imp'))?.status).toBe('new')
+  })
+
+  it('an old backup changes nothing when a work is Reading already', async () => {
+    await seed(repo)
+    await add('r', 2, 'reading')
+    await repo.importMerge({ universes: [], works: [{ ...createWork(UNIVERSE_ID, 'X', 'book', 3), id: 'x' }], entries: [], relations: [] }, true)
+    expect((await repo.listWorks()).filter((w) => w.status === 'reading').map((w) => w.id)).toEqual(['r'])
+  })
+
+  it('replace with an old backup marks the oldest work Reading; a new backup may have none', async () => {
+    const works = [{ ...createWork(UNIVERSE_ID, 'A', 'book', 1), id: 'a' }, { ...createWork(UNIVERSE_ID, 'B', 'book', 2), id: 'b' }]
+    await repo.importReplace({ universes: [], works, entries: [], relations: [] }, true)
+    expect((await repo.listWorks()).map((w) => w.status)).toEqual(['reading', 'new'])
+    await repo.importReplace({ universes: [], works, entries: [], relations: [] })
+    expect((await repo.listWorks()).map((w) => w.status)).toEqual(['new', 'new'])
   })
 })
 

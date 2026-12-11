@@ -35,3 +35,5 @@
 | UC-31 | Pick a book from the library | `src/ui/Library.svelte` | Implemented | [uc-31](library/uc-31-pick-book-from-library.md) |
 | UC-32 | Restore from Trash | `src/ui/Trash.svelte`, `src/domain/trash.ts` | Implemented | [uc-32](cleanup/uc-32-restore-from-trash.md) |
 | UC-33 | Merge duplicates | `src/ui/MergePicker.svelte`, `src/domain/combine.ts` | Implemented | [uc-33](cleanup/uc-33-merge-duplicates.md) |
+| UC-34 | Set the reading status of a book | `src/ui/WorkCard.svelte`, `src/domain/readingStatus.ts` | Implemented | [uc-34](library/uc-34-set-reading-status.md) |
+| UC-35 | Choose the book on launch | `src/ui/App.svelte`, `src/ui/ReadingPicker.svelte` | Implemented | [uc-35](library/uc-35-pick-on-launch.md) |

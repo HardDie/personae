@@ -26,7 +26,7 @@
 
 Use option 1.
 
-1. Database `personae`, version 6.
+1. Database `personae`, version 7.
 2. Tables: `universes`, `works`, `entries`, `relations`, `settings`.
 3. Every record: UUID `id`, `createdAt`, `updatedAt`, optional `deletedAt`.
 4. Delete is soft; it sets `deletedAt`.
@@ -51,6 +51,8 @@ Use option 1.
     1. Details: see [009](009-card-fields-per-series.md).
 16. Trash and merge of duplicates: see [012](012-trash-and-merge.md).
     1. Entries get an optional `mergedIntoId`; no Dexie version.
+17. v7 upgrade: works get a reading `status`.
+    1. Details: see [013](013-reading-status.md).
 
 ## Consequences
 

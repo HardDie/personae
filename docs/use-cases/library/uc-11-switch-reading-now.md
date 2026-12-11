@@ -19,6 +19,8 @@
   * **I am reading this now** does the same.
   * A work already being read says "Reading now".
 * **4a. The chosen work was deleted:** The oldest work is used.
+* **1a. Fresh launch with two or more Reading works:** The app asks first (UC-35).
+* **3b. Status:** Switching does not change any work's status (UC-34).
 
 ## Postconditions
 

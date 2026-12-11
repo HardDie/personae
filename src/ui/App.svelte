@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { shouldAskOnLaunch } from '../domain/readingStatus'
+  import type { Work } from '../domain/types'
   import { updateReady, reloadToUpdate } from '../pwa/update'
   import { parseHash } from '../router'
   import { db } from '../storage/db'
@@ -13,6 +15,7 @@
   import RelationPicker from './RelationPicker.svelte'
   import Settings from './Settings.svelte'
   import MergePicker from './MergePicker.svelte'
+  import ReadingPicker from './ReadingPicker.svelte'
   import { toast } from './toast'
   import Trash from './Trash.svelte'
   import WorkCard from './WorkCard.svelte'
@@ -21,12 +24,33 @@
   let ready = $state(false)
   let error = $state('')
   let route = $state(parseHash(location.hash))
+  /** Works offered by the launch picker; null when it is not shown. */
+  let launchPick = $state.raw<Work[] | null>(null)
 
-  window.addEventListener('hashchange', () => (route = parseHash(location.hash)))
+  window.addEventListener('hashchange', () => {
+    route = parseHash(location.hash)
+    launchPick = null // any navigation answers the question
+  })
+
+  /**
+   * A fresh launch into Home asks which Reading work it is, if there are two or
+   * more. Deep links and resume from background never ask.
+   */
+  async function askOnLaunch() {
+    if (route.name !== 'home') return
+    const choices = await repo.launchChoices()
+    if (shouldAskOnLaunch(choices)) launchPick = choices
+  }
+
+  let launched = false
 
   async function loadUniverse() {
     try {
       await db.open()
+      if (!launched) {
+        launched = true
+        await askOnLaunch()
+      }
       ready = true
     } catch (e) {
       error = `Cannot open storage: ${(e as Error)?.message ?? e}. Private browsing may block it.`
@@ -51,7 +75,7 @@
   {/if}
 
   <InstallBanner />
-  {#if route.name === 'home'}<BackupReminder {repo} />{/if}
+  {#if route.name === 'home' && !launchPick}<BackupReminder {repo} />{/if}
 
   <main>
     {#if error}
@@ -73,6 +97,8 @@
         <Library {repo} />
       {:else if route.name === 'settings'}
         <Settings {repo} onImported={loadUniverse} />
+      {:else if launchPick}
+        <ReadingPicker {repo} choices={launchPick} onPicked={() => (launchPick = null)} />
       {:else}
         <Home {repo} />
       {/if}

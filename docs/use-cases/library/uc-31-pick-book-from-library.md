@@ -19,6 +19,7 @@
 * **3a. Edit:** The pencil on the right opens the work's screen.
   * Its label is "Edit <title>".
   * Reading now does not change.
+* **4a. Status:** The work keeps its reading status (UC-34).
 
 ## Postconditions
 

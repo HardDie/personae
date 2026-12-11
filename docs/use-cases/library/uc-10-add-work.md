@@ -21,6 +21,7 @@
 * **4a. Target is already a series:** No series name is asked.
 * **5a. Reader unchecks "reading now":** The current work stays.
 * **2a. Empty title:** The form does not submit.
+* **5b. Status:** Checked gives the work status Reading; unchecked gives New (UC-34).
 
 ## Postconditions
 

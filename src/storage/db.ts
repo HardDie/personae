@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { upgradeEntry, upgradeUniverse, upgradeWork } from '../domain/migrate'
+import { readingAfterUpgrade } from '../domain/readingStatus'
 import type { Entry, Relation, Universe, Work } from '../domain/types'
 
 /** Small key-value store for app state, e.g. the last backup time. */
@@ -7,6 +8,9 @@ export interface Setting {
   key: string
   value: unknown
 }
+
+/** Setting key: the work being read on this device. */
+export const READING_NOW = 'readingNowWorkId'
 
 /** IndexedDB schema. Bump the version and add an upgrade step for every change. */
 export class PersonaeDb extends Dexie {
@@ -60,6 +64,16 @@ export class PersonaeDb extends Dexie {
         await tx.table('universes').toCollection().modify((u, ref) => {
           ref.value = upgradeUniverse(u)
         })
+      })
+    // v7: works get a reading status. The work read now on this device becomes
+    // `reading`, every other one `new`. No new indexes.
+    this.version(7)
+      .stores({})
+      .upgrade(async (tx) => {
+        const works = (await tx.table('works').toArray()).map(upgradeWork)
+        const readingNowId = (await tx.table('settings').get(READING_NOW))?.value as string | undefined
+        const current = readingAfterUpgrade(works, readingNowId)
+        await tx.table('works').bulkPut(works.map((w) => (w.id === current?.id ? { ...w, status: 'reading' } : w)))
       })
   }
 }

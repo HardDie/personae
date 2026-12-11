@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { BACKUP_MIME, BackupError, backupFileName, type BackupFormat, countLiveEntries, createBackup, parseBackup, type BackupFile } from '../domain/backup'
+  import { BACKUP_MIME, BackupError, backupFileName, type BackupFormat, countLiveEntries, createBackup, madeBeforeStatus, parseBackup, type BackupFile } from '../domain/backup'
   import { daysAgo } from '../domain/reminder'
   import { canShareFiles, downloadFile, shareFile } from '../pwa/share'
   import { checkForUpdate, reloadToUpdate, updateReady } from '../pwa/update'
@@ -90,7 +90,7 @@
 
   function merge() {
     return run(async (backup) => {
-      const stats = await repo.importMerge(backup)
+      const stats = await repo.importMerge(backup, madeBeforeStatus(backup))
       return `Imported: ${stats.added} new, ${stats.updated} updated, ${stats.unchanged} already up to date.`
     })
   }
@@ -98,7 +98,7 @@
   function replace() {
     if (!confirm('Replace ALL data on this device with the backup? Characters that are not in the backup will be lost.')) return
     return run(async (backup) => {
-      await repo.importReplace(backup)
+      await repo.importReplace(backup, madeBeforeStatus(backup))
       return 'All data replaced with the backup.'
     })
   }

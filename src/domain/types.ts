@@ -32,6 +32,9 @@ export interface Universe extends Meta {
 
 export type WorkType = 'book' | 'show'
 
+/** Where the reader is with a work. Set by hand only; never changes on its own. */
+export type ReadingStatus = 'reading' | 'paused' | 'finished' | 'new'
+
 /** One translation (book) or dub (show) of a work. */
 export interface Edition {
   id: Id
@@ -45,6 +48,7 @@ export interface Work extends Meta {
   editions: Edition[]
   /** The edition the reader uses; names in it are shown first. */
   activeEditionId?: Id
+  status: ReadingStatus
 }
 
 export type EntryKind = 'character' | 'place' | 'group' | 'item' | 'term'

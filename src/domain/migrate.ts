@@ -1,9 +1,10 @@
 import { DEFAULT_CARD_FIELDS, normalizeCardFields } from './cardFields'
 import { normalizeKind } from './kinds'
+import { isReadingStatus } from './readingStatus'
 import type { Entry, Universe, Work } from './types'
 
-/** Data written before Phase 2 lacks editions and appearances. */
-type OldWork = Omit<Work, 'editions'> & { editions?: Work['editions'] }
+/** Data written before Phase 2 lacks editions; before Phase 6b, reading status. */
+type OldWork = Omit<Work, 'editions' | 'status'> & { editions?: Work['editions']; status?: unknown }
 
 /** Fields added after v1: Phase 2 (workIds) and Phase 3 (structured fields, tags, quick notes). */
 type AddedEntryFields = 'workIds' | 'gender' | 'race' | 'age' | 'occupation' | 'location' | 'status' | 'tags' | 'log'
@@ -18,8 +19,12 @@ export function upgradeUniverse(universe: OldUniverse): Universe {
   return { ...universe, cardFields: fields }
 }
 
+/**
+ * Fills editions and reading status. `updatedAt` is kept.
+ * A missing or unknown status becomes `new`; see `readingAfterUpgrade` for the one that reads.
+ */
 export function upgradeWork(work: OldWork): Work {
-  return { ...work, editions: work.editions ?? [] }
+  return { ...work, editions: work.editions ?? [], status: isReadingStatus(work.status) ? work.status : 'new' }
 }
 
 /**

@@ -44,6 +44,8 @@ Use option 1.
 7. Deleting the last work of a series deletes the series and its characters.
    1. If no work is left, the library stays empty ([010](010-no-default-book.md)).
 8. A work cannot move to another series.
+9. A work has a reading `status`; see [013](013-reading-status.md).
+   1. It does not follow "reading now".
 
 ## Consequences
 
