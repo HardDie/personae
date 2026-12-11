@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte'
-  import type { Id, Universe, Work } from '../domain/types'
+  import { CARD_FIELD_LABEL, CARD_FIELDS, toggleCardField } from '../domain/cardFields'
+  import type { CardField, Id, Universe, Work } from '../domain/types'
   import { addEdition, removeEdition, renameEdition, setActiveEdition } from '../domain/work'
   import type { Repo } from '../storage/repo'
   import { showToast } from './toast'
@@ -47,6 +48,20 @@
     return queue
   }
 
+  /** Universe changes queue up too: series name and card fields share the record. */
+  let universeQueue: Promise<void> = Promise.resolve()
+  function updateUniverse(change: (u: Universe) => Universe): Promise<void> {
+    universeQueue = universeQueue.then(async () => {
+      if (!universe) return
+      universe = await repo.saveUniverse(change(universe))
+    })
+    return universeQueue
+  }
+
+  function toggleField(field: CardField, on: boolean) {
+    updateUniverse((u) => ({ ...u, cardFields: toggleCardField(u.cardFields, field, on) }))
+  }
+
   // Title and series name autosave shortly after typing.
   function changed() {
     clearTimeout(timer)
@@ -58,9 +73,8 @@
     timer = undefined
     if (!work) return
     if (title.trim() && title.trim() !== work.title) await update((w) => w)
-    if (universe && siblings > 0 && seriesName.trim() && seriesName.trim() !== universe.name) {
-      universe = await repo.saveUniverse({ ...universe, name: seriesName.trim() })
-    }
+    const name = seriesName.trim()
+    if (universe && siblings > 0 && name && name !== universe.name) await updateUniverse((u) => ({ ...u, name }))
   }
 
   onDestroy(() => {
@@ -157,6 +171,29 @@
     </form>
   </section>
 
+  {#if universe}
+    <section>
+      <h2 class="small-caps">Card fields</h2>
+      <p class="hint">
+        Name, notes, quick notes and relations are always on the card. Turn on the rest as needed{siblings > 0
+          ? '; this applies to every book and show in the series'
+          : ''}. Hidden fields keep what was typed.
+      </p>
+      <div class="fields">
+        {#each CARD_FIELDS as field (field)}
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={universe.cardFields.includes(field)}
+              onchange={(e) => toggleField(field, e.currentTarget.checked)}
+            />
+            {CARD_FIELD_LABEL[field]}
+          </label>
+        {/each}
+      </div>
+    </section>
+  {/if}
+
   <div class="ornament">❦</div>
   <button class="delete wide" onclick={remove}>Delete {work.type === 'book' ? 'book' : 'TV show'}</button>
 {/if}
@@ -179,5 +216,8 @@
   li { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; }
   li .label { flex: 1; }
   .new-edition { display: flex; gap: 0.5rem; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.75rem; }
+  .check { display: flex; align-items: center; gap: 0.5rem; min-height: var(--tap); }
+  .check input { width: 1.2rem; min-height: 1.2rem; height: 1.2rem; flex: none; }
   .delete { color: var(--danger); background: transparent; }
 </style>

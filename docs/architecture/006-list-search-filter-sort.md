@@ -50,6 +50,11 @@ Use options 1 and in-memory filtering.
 8. Recently viewed: `settings` key `recentlyViewed`.
    1. Up to 50 `{ id, at }`, newest first; device state.
    2. Home shows the last 5 live ones of the series.
+9. Hidden card fields leave the list ([009](009-card-fields-per-series.md)).
+   1. No tag filter without Tags; no status filter without Status.
+   2. A filter part on a hidden field is dropped.
+   3. No "First seen" sort without First seen; the list sorts by name.
+   4. The stored sort is kept; it applies again when the field returns.
 
 ## Consequences
 

@@ -82,3 +82,19 @@ export async function relate(page: Page, type: RegExp | string, other: string): 
   await page.locator('.list').getByRole('button', { name: other, exact: true }).click()
   await expect(page.getByRole('link', { name: 'Relate' })).toBeVisible()
 }
+
+/**
+ * From Home: turns optional card fields on (or off) for the book being read,
+ * then returns to Home. `work` is the book's title in the library.
+ */
+export async function setFields(page: Page, labels: string[], on = true, work: string | RegExp = /My book/): Promise<void> {
+  await page.getByRole('link', { name: /Reading now/ }).click()
+  await page.getByRole('link', { name: work }).click()
+  for (const label of labels) {
+    const box = page.getByRole('checkbox', { name: label, exact: true })
+    await box.setChecked(on)
+    await expect(box).toBeChecked({ checked: on })
+  }
+  await page.getByRole('link', { name: '‹ Library' }).click()
+  await page.getByRole('link', { name: '‹ Characters' }).click()
+}

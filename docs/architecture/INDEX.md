@@ -10,3 +10,4 @@
 | [006](006-list-search-filter-sort.md) | List search, filters and sort | Accepted |
 | [007](007-bottom-bars-keyboard.md) | Bottom bars and the on-screen keyboard | Accepted |
 | [008](008-relations.md) | Relations | Accepted |
+| [009](009-card-fields-per-series.md) | Card fields per series | Accepted |

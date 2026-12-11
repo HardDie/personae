@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { groupLibrary, resolveCurrentWork, universeTitle } from './library'
 import type { Universe, Work } from './types'
 
-const u = (id: string, name: string, deletedAt?: number): Universe => ({ id, name, createdAt: 0, updatedAt: 0, deletedAt })
+const u = (id: string, name: string, deletedAt?: number): Universe => ({ id, name, cardFields: [], createdAt: 0, updatedAt: 0, deletedAt })
 const w = (id: string, universeId: string, title: string, createdAt: number, deletedAt?: number): Work => ({
   id, universeId, title, type: 'book', editions: [], createdAt, updatedAt: createdAt, deletedAt,
 })

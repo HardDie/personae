@@ -5,9 +5,9 @@
   import { addNote, editNote, newestFirst } from '../domain/notes'
   import { raceSuggestions, tagSuggestions } from '../domain/suggest'
   import { addTag, removeTag } from '../domain/tags'
-  import type { Entry, Gender, Id, LifeStatus, NoteItem, Work } from '../domain/types'
+  import type { CardField, Entry, Gender, Id, LifeStatus, NoteItem, Work } from '../domain/types'
   import { activeEdition } from '../domain/work'
-  import { entryHref, relateHref } from '../router'
+  import { entryHref, relateHref, workHref } from '../router'
   import type { Repo } from '../storage/repo'
   import BottomBar from './BottomBar.svelte'
   import RelationChips from './RelationChips.svelte'
@@ -45,6 +45,9 @@
   let readingWork = $state.raw<Work | undefined>()
   let tagOptions = $state.raw<string[]>([])
   let raceOptions = $state.raw<string[]>([])
+  /** Optional fields the series shows. Hidden fields keep their data. */
+  let fields = $state.raw<CardField[]>([])
+  const shows = (field: CardField) => fields.includes(field)
   /** Names per edition, keyed "workId/editionId". */
   let editionNames = $state<Record<string, string>>({})
 
@@ -56,6 +59,8 @@
       .flatMap((w) => w.editions.map((e) => ({ work: w, edition: e, key: key(w.id, e.id) }))),
   )
   let isSeries = $derived(works.length > 1)
+  /** Card fields are set on a work's screen; any work of the series will do. */
+  let settingsWork = $derived(readingWork ?? works[0])
   let shownLog = $derived(newestFirst(log))
   /** Names of other characters follow the edition being read. */
   let nameScope = $derived(readingWork ? { workId: readingWork.id, editionId: activeEdition(readingWork)?.id } : {})
@@ -85,6 +90,7 @@
     firstSeenPlace = e.firstSeen?.place ?? ''
     workIds = [...e.workIds]
     works = (await repo.listWorks()).filter((w) => w.universeId === e.universeId)
+    fields = (await repo.listUniverses()).find((u) => u.id === e.universeId)?.cardFields ?? []
     for (const w of works) {
       for (const ed of w.editions) editionNames[key(w.id, ed.id)] = scopedName(e, w.id, ed.id) ?? ''
     }
@@ -218,10 +224,12 @@
   <article>
     <input class="title small-caps" bind:value={name} oninput={changed} aria-label="Name" />
 
-    <label>
-      <span class="small-caps">Also known as</span>
-      <input bind:value={aliasText} oninput={changed} placeholder="Nicknames, titles — comma separated" />
-    </label>
+    {#if shows('aliases')}
+      <label>
+        <span class="small-caps">Also known as</span>
+        <input bind:value={aliasText} oninput={changed} placeholder="Nicknames, titles — comma separated" />
+      </label>
+    {/if}
 
     {#each editionSlots as slot (slot.key)}
       <label>
@@ -230,10 +238,12 @@
       </label>
     {/each}
 
-    <label>
-      <span class="small-caps">Who is it</span>
-      <input bind:value={summary} oninput={changed} placeholder="One line: e.g. the innkeeper's daughter" />
-    </label>
+    {#if shows('summary')}
+      <label>
+        <span class="small-caps">Who is it</span>
+        <input bind:value={summary} oninput={changed} placeholder="One line: e.g. the innkeeper's daughter" />
+      </label>
+    {/if}
 
     {#if shownLog.length}
       <ul class="log">
@@ -256,89 +266,109 @@
     <RelationChips {repo} entryId={entry.id} universeId={entry.universeId} {works} scope={nameScope} />
 
     {#if entry.kind === 'character'}
-      <div class="grid">
-        <label>
-          <span class="small-caps">Status</span>
-          <select bind:value={status} onchange={changed}>
-            <option value="unknown">Unknown</option>
-            <option value="alive">Alive</option>
-            <option value="dead">Dead</option>
-          </select>
-        </label>
-        <label>
-          <span class="small-caps">Gender</span>
-          <select bind:value={gender} onchange={changed}>
-            <option value="unknown">Unknown</option>
-            <option value="female">Female</option>
-            <option value="male">Male</option>
-          </select>
-        </label>
-        <label>
-          <span class="small-caps">Race / species</span>
-          <input bind:value={race} oninput={changed} list="race-options" placeholder="human, elf…" />
-        </label>
-        <label>
-          <span class="small-caps">Age</span>
-          <input bind:value={age} oninput={changed} placeholder="about 40" />
-        </label>
-      </div>
+      {#if shows('status') || shows('gender') || shows('race') || shows('age')}
+        <div class="grid">
+          {#if shows('status')}
+            <label>
+              <span class="small-caps">Status</span>
+              <select bind:value={status} onchange={changed}>
+                <option value="unknown">Unknown</option>
+                <option value="alive">Alive</option>
+                <option value="dead">Dead</option>
+              </select>
+            </label>
+          {/if}
+          {#if shows('gender')}
+            <label>
+              <span class="small-caps">Gender</span>
+              <select bind:value={gender} onchange={changed}>
+                <option value="unknown">Unknown</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+              </select>
+            </label>
+          {/if}
+          {#if shows('race')}
+            <label>
+              <span class="small-caps">Race / species</span>
+              <input bind:value={race} oninput={changed} list="race-options" placeholder="human, elf…" />
+            </label>
+          {/if}
+          {#if shows('age')}
+            <label>
+              <span class="small-caps">Age</span>
+              <input bind:value={age} oninput={changed} placeholder="about 40" />
+            </label>
+          {/if}
+        </div>
+      {/if}
       <datalist id="race-options">
         {#each raceOptions as option (option)}<option value={option}></option>{/each}
       </datalist>
 
-      <label>
-        <span class="small-caps">Occupation</span>
-        <input bind:value={occupation} oninput={changed} placeholder="Title, job, role" />
-      </label>
+      {#if shows('occupation')}
+        <label>
+          <span class="small-caps">Occupation</span>
+          <input bind:value={occupation} oninput={changed} placeholder="Title, job, role" />
+        </label>
+      {/if}
 
-      <label>
-        <span class="small-caps">Location</span>
-        <input bind:value={whereabouts} oninput={changed} placeholder="Where they live or are now" />
-      </label>
+      {#if shows('location')}
+        <label>
+          <span class="small-caps">Location</span>
+          <input bind:value={whereabouts} oninput={changed} placeholder="Where they live or are now" />
+        </label>
+      {/if}
     {/if}
 
-    <div class="field">
-      <label for="tag-input" class="small-caps">Tags</label>
-      {#if tags.length}
-        <ul class="tags">
-          {#each tags as tag (tag)}
-            <li>
-              {tag}<button type="button" aria-label="Remove tag {tag}" onclick={() => dropTag(tag)}>×</button>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-      <input
-        id="tag-input"
-        bind:value={tagInput}
-        onkeydown={tagKey}
-        onblur={() => tagInput.trim() && commitTag()}
-        list="tag-options"
-        enterkeyhint="done"
-        placeholder="Add a tag: main, villain, House Stark"
-      />
-      <datalist id="tag-options">
-        {#each tagOptions.filter((t) => !tags.includes(t)) as option (option)}<option value={option}></option>{/each}
-      </datalist>
-    </div>
-
-    <div class="field">
-      <span class="small-caps caption">First seen</span>
-      <div class="quick-row">
-        {#if isSeries}
-          <select bind:value={firstSeenWorkId} onchange={changed} aria-label="First seen in">
-            <option value="">—</option>
-            {#each works as work (work.id)}<option value={work.id}>{work.title}</option>{/each}
-          </select>
+    {#if shows('tags')}
+      <div class="field">
+        <label for="tag-input" class="small-caps">Tags</label>
+        {#if tags.length}
+          <ul class="tags">
+            {#each tags as tag (tag)}
+              <li>
+                {tag}<button type="button" aria-label="Remove tag {tag}" onclick={() => dropTag(tag)}>×</button>
+              </li>
+            {/each}
+          </ul>
         {/if}
-        <input bind:value={firstSeenPlace} oninput={firstSeenPlaceInput} aria-label="First seen at" placeholder="p. 12, ch. 1" />
+        <input
+          id="tag-input"
+          bind:value={tagInput}
+          onkeydown={tagKey}
+          onblur={() => tagInput.trim() && commitTag()}
+          list="tag-options"
+          enterkeyhint="done"
+          placeholder="Add a tag: main, villain, House Stark"
+        />
+        <datalist id="tag-options">
+          {#each tagOptions.filter((t) => !tags.includes(t)) as option (option)}<option value={option}></option>{/each}
+        </datalist>
       </div>
-    </div>
+    {/if}
 
-    <label>
-      <span class="small-caps">Appearance</span>
-      <textarea bind:value={appearance} oninput={changed} placeholder="Tall, red hair, scar over the left eye…"></textarea>
-    </label>
+    {#if shows('firstSeen')}
+      <div class="field">
+        <span class="small-caps caption">First seen</span>
+        <div class="quick-row">
+          {#if isSeries}
+            <select bind:value={firstSeenWorkId} onchange={changed} aria-label="First seen in">
+              <option value="">—</option>
+              {#each works as work (work.id)}<option value={work.id}>{work.title}</option>{/each}
+            </select>
+          {/if}
+          <input bind:value={firstSeenPlace} oninput={firstSeenPlaceInput} aria-label="First seen at" placeholder="p. 12, ch. 1" />
+        </div>
+      </div>
+    {/if}
+
+    {#if shows('appearance')}
+      <label>
+        <span class="small-caps">Appearance</span>
+        <textarea bind:value={appearance} oninput={changed} placeholder="Tall, red hair, scar over the left eye…"></textarea>
+      </label>
+    {/if}
 
     <label>
       <span class="small-caps">Notes</span>
@@ -355,6 +385,10 @@
           </label>
         {/each}
       </fieldset>
+    {/if}
+
+    {#if settingsWork}
+      <a class="more" href={workHref(settingsWork.id)}>More fields…</a>
     {/if}
 
     <div class="ornament">❦</div>
@@ -412,5 +446,6 @@
   legend { color: var(--ink-faded); padding: 0; margin-bottom: 0.25rem; }
   .check { display: flex; align-items: center; gap: 0.5rem; margin: 0; min-height: var(--tap); }
   .check input { width: 1.2rem; min-height: 1.2rem; height: 1.2rem; flex: none; }
+  .more { display: inline-block; margin-top: 1.1rem; min-height: var(--tap); line-height: var(--tap); color: var(--accent); }
   .delete { width: 100%; color: var(--danger); background: transparent; }
 </style>

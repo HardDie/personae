@@ -13,7 +13,7 @@ const data = () => {
 describe('createBackup / parseBackup', () => {
   it('round-trips through JSON', () => {
     const backup = createBackup(data(), 42)
-    expect(backup).toMatchObject({ app: 'personae', schemaVersion: 4, exportedAt: 42 })
+    expect(backup).toMatchObject({ app: 'personae', schemaVersion: 5, exportedAt: 42 })
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup)
   })
 
@@ -86,5 +86,16 @@ describe('v3 backups', () => {
     const parsed = parseBackup(JSON.stringify(v3))
     expect(parsed.relations).toEqual([])
     expect(parsed.entries).toHaveLength(2)
+  })
+})
+
+describe('v4 backups', () => {
+  it('give series the default card fields; v5 files keep theirs', () => {
+    const universes = [{ id: 'u', name: 'U', createdAt: 1, updatedAt: 1 }]
+    const v4 = { ...createBackup(data()), schemaVersion: 4, universes }
+    const [old] = parseBackup(JSON.stringify(v4)).universes
+    expect(old).toMatchObject({ cardFields: ['aliases', 'summary'], updatedAt: 1 })
+    const v5 = createBackup({ ...data(), universes: [{ ...universes[0], cardFields: ['tags'] }] })
+    expect(parseBackup(JSON.stringify(v5)).universes[0].cardFields).toEqual(['tags'])
   })
 })

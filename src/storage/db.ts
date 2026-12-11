@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import { upgradeEntry, upgradeWork } from '../domain/migrate'
+import { upgradeEntry, upgradeUniverse, upgradeWork } from '../domain/migrate'
 import type { Entry, Relation, Universe, Work } from '../domain/types'
 
 /** Small key-value store for app state, e.g. the last backup time. */
@@ -53,6 +53,14 @@ export class PersonaeDb extends Dexie {
     this.version(5).stores({
       relations: 'id, universeId, fromId, toId, updatedAt',
     })
+    // v6: universes get the card fields they show. No new indexes.
+    this.version(6)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx.table('universes').toCollection().modify((u, ref) => {
+          ref.value = upgradeUniverse(u)
+        })
+      })
   }
 }
 

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { addCharacter, addNote, backToList, expect, open, openCharacter, test } from './helpers.ts'
+import { addCharacter, addNote, backToList, expect, open, openCharacter, setFields, test } from './helpers.ts'
 
 /** Texts of the quick notes, as shown (newest first). */
 const noteTexts = (page: Page) =>
@@ -7,6 +7,7 @@ const noteTexts = (page: Page) =>
 
 test('quick notes remember the place; first seen uses it', async ({ page }) => {
   await open(page)
+  await setFields(page, ['First seen'])
   await addCharacter(page, 'Arya')
   await expect(page.getByRole('textbox', { name: 'First seen at' })).toHaveValue('')
 
@@ -38,6 +39,7 @@ test('quick notes remember the place; first seen uses it', async ({ page }) => {
 
 test('structured fields and tags autosave and suggest', async ({ page }) => {
   await open(page)
+  await setFields(page, ['Status', 'Gender', 'Race / species', 'Age', 'Occupation', 'Location', 'Tags'])
   await addCharacter(page, 'Eddard Stark')
   await page.getByRole('combobox', { name: 'Status' }).selectOption('dead')
   await page.getByRole('combobox', { name: 'Gender' }).selectOption('male')

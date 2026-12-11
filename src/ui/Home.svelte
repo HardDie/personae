@@ -1,14 +1,15 @@
 <script lang="ts">
   import { liveQuery } from 'dexie'
   import { onMount } from 'svelte'
+  import { listOtherNames, visibleFilter, visibleSort, visibleSortKeys } from '../domain/cardFields'
   import { createCharacter, makeFirstSeen } from '../domain/entry'
   import { activeFilterCount, applyFilter } from '../domain/filter'
-  import { displayName, otherNames } from '../domain/names'
+  import { displayName } from '../domain/names'
   import { recentIds } from '../domain/recent'
   import { hasExactMatch, search } from '../domain/search'
   import { SORT_KEYS, SORT_LABEL, sortEntries, type SortKey } from '../domain/sort'
   import { tagSuggestions } from '../domain/suggest'
-  import type { Entry, LifeStatus } from '../domain/types'
+  import type { CardField, Entry, LifeStatus } from '../domain/types'
   import { activeEdition } from '../domain/work'
   import { entryHref } from '../router'
   import type { Repo } from '../storage/repo'
@@ -38,13 +39,23 @@
   let entries = $derived(($allEntries ?? []).filter((e) => e.universeId === $context?.universe.id))
   let byId = $derived(new Map(entries.map((e) => [e.id, e])))
   let tags = $derived(tagSuggestions(entries))
-  let filterCount = $derived(activeFilterCount($listFilter))
-  let filtered = $derived(applyFilter(entries, $listFilter))
+  // Hidden card fields do not show, filter or sort.
+  let fields = $derived($context?.universe.cardFields ?? [])
+  let shows = $derived((field: CardField) => fields.includes(field))
+  let sortKeys = $derived(visibleSortKeys(SORT_KEYS, fields))
+  let sortKey = $derived(visibleSort(sort, fields))
+  let filter = $derived(visibleFilter($listFilter, fields))
+  // A filter part on a field that got hidden is dropped, not kept for later.
+  $effect(() => {
+    if ($context && activeFilterCount(filter) !== activeFilterCount($listFilter)) listFilter.set(filter)
+  })
+  let filterCount = $derived(activeFilterCount(filter))
+  let filtered = $derived(applyFilter(entries, filter))
   let nameOf = $derived((e: Entry) => displayName(e, scope))
   let results = $derived(
     query.trim()
       ? search(filtered, query)
-      : sortEntries(filtered, sort, { nameOf, viewed: $viewed ?? [], workOrder: seriesWorks.map((w) => w.id) }),
+      : sortEntries(filtered, sortKey, { nameOf, viewed: $viewed ?? [], workOrder: seriesWorks.map((w) => w.id) }),
   )
   let recent = $derived(
     query.trim() ? [] : recentIds($viewed ?? [], new Set(byId.keys())).map((id) => byId.get(id)!),
@@ -97,8 +108,8 @@
 
 {#if entries.length > 0}
   <div class="controls">
-    <select aria-label="Sort" value={sort} onchange={setSort}>
-      {#each SORT_KEYS as key (key)}<option value={key}>{SORT_LABEL[key]}</option>{/each}
+    <select aria-label="Sort" value={sortKey} onchange={setSort}>
+      {#each sortKeys as key (key)}<option value={key}>{SORT_LABEL[key]}</option>{/each}
     </select>
     <button type="button" class:on={filterCount > 0} aria-expanded={filterOpen} onclick={() => (filterOpen = !filterOpen)}>
       Filter{filterCount ? ` · ${filterCount}` : ''}
@@ -108,20 +119,24 @@
 
   {#if filterOpen}
     <div class="filters">
-      <select aria-label="Tag" value={$listFilter.tag ?? ''} onchange={(e) => setFilter('tag', e.currentTarget.value)}>
-        <option value="">Any tag</option>
-        {#each tags as tag (tag)}<option value={tag}>{tag}</option>{/each}
-      </select>
+      {#if shows('tags')}
+        <select aria-label="Tag" value={filter.tag ?? ''} onchange={(e) => setFilter('tag', e.currentTarget.value)}>
+          <option value="">Any tag</option>
+          {#each tags as tag (tag)}<option value={tag}>{tag}</option>{/each}
+        </select>
+      {/if}
       {#if isSeries}
-        <select aria-label="Work" value={$listFilter.workId ?? ''} onchange={(e) => setFilter('workId', e.currentTarget.value)}>
+        <select aria-label="Work" value={filter.workId ?? ''} onchange={(e) => setFilter('workId', e.currentTarget.value)}>
           <option value="">Any work</option>
           {#each seriesWorks as w (w.id)}<option value={w.id}>{w.title}</option>{/each}
         </select>
       {/if}
-      <select aria-label="Status" value={$listFilter.status ?? ''} onchange={(e) => setFilter('status', e.currentTarget.value)}>
-        <option value="">Any status</option>
-        {#each Object.entries(STATUS_LABEL) as [value, label] (value)}<option {value}>{label}</option>{/each}
-      </select>
+      {#if shows('status')}
+        <select aria-label="Status" value={filter.status ?? ''} onchange={(e) => setFilter('status', e.currentTarget.value)}>
+          <option value="">Any status</option>
+          {#each Object.entries(STATUS_LABEL) as [value, label] (value)}<option {value}>{label}</option>{/each}
+        </select>
+      {/if}
       {#if filterCount}<button type="button" class="clear" onclick={clearFilter}>Clear filter</button>{/if}
     </div>
   {/if}
@@ -151,12 +166,12 @@
 <ul class="list">
   {#each results as entry (entry.id)}
     {@const name = displayName(entry, scope)}
-    {@const others = otherNames(entry, name)}
+    {@const others = listOtherNames(entry, name, fields)}
     <li>
       <a href={entryHref(entry.id)}>
-        <span class="name small-caps">{name}</span>{#if entry.status === 'dead'}<span class="dead" title="Dead">{' †'}</span>{/if}
+        <span class="name small-caps">{name}</span>{#if shows('status') && entry.status === 'dead'}<span class="dead" title="Dead">{' †'}</span>{/if}
         {#if others.length}<span class="aka">({others.join(', ')})</span>{/if}
-        {#if entry.summary}<span class="summary">— {entry.summary}</span>{/if}
+        {#if shows('summary') && entry.summary}<span class="summary">— {entry.summary}</span>{/if}
       </a>
     </li>
   {/each}

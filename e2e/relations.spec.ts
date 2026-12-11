@@ -1,7 +1,8 @@
-import { addCharacter, addNote, backToList, chips, expect, open, openCharacter, relate, test } from './helpers.ts'
+import { addCharacter, addNote, backToList, chips, expect, open, openCharacter, relate, setFields, test } from './helpers.ts'
 
 test('relate two characters; both cards show it, gendered by the other one', async ({ page }) => {
   await open(page)
+  await setFields(page, ['Gender'])
   await addCharacter(page, 'Catelyn')
   await page.getByRole('combobox', { name: 'Gender' }).selectOption('female')
   await backToList(page)
@@ -37,6 +38,7 @@ test('relate two characters; both cards show it, gendered by the other one', asy
 
 test('custom type, add a new character from the picker, no duplicates', async ({ page }) => {
   await open(page)
+  await setFields(page, ['First seen'])
   await addCharacter(page, 'Brienne')
   await addNote(page, 'Tall', 'p. 5')
 

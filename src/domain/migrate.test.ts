@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { upgradeEntry, upgradeWork } from './migrate'
+import { upgradeEntry, upgradeUniverse, upgradeWork } from './migrate'
 
 const work = (id: string, universeId: string, deletedAt?: number) =>
   ({ id, universeId, type: 'book' as const, title: id, createdAt: 0, updatedAt: 0, deletedAt })
@@ -31,5 +31,18 @@ describe('upgradeEntry', () => {
   it('keeps Phase 3 fields that are already set', () => {
     const set = { ...entry, workIds: [], gender: 'female' as const, status: 'dead' as const, race: 'Elf', tags: ['main'] }
     expect(upgradeEntry(set, [])).toMatchObject({ gender: 'female', status: 'dead', race: 'Elf', tags: ['main'] })
+  })
+})
+
+describe('upgradeUniverse', () => {
+  const universe = { id: 'u', name: 'U', createdAt: 0, updatedAt: 5 }
+
+  it('gives old series the default card fields and keeps updatedAt', () => {
+    expect(upgradeUniverse(universe)).toMatchObject({ cardFields: ['aliases', 'summary'], updatedAt: 5 })
+  })
+
+  it('keeps chosen fields, even none; drops unknown ones', () => {
+    expect(upgradeUniverse({ ...universe, cardFields: [] }).cardFields).toEqual([])
+    expect(upgradeUniverse({ ...universe, cardFields: ['tags', 'bogus'] }).cardFields).toEqual(['tags'])
   })
 })

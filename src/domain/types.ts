@@ -10,8 +10,24 @@ export interface Meta {
   deletedAt?: number
 }
 
+/** Optional character card fields; each series picks which ones it shows. */
+export type CardField =
+  | 'aliases'
+  | 'summary'
+  | 'status'
+  | 'gender'
+  | 'race'
+  | 'age'
+  | 'occupation'
+  | 'location'
+  | 'tags'
+  | 'firstSeen'
+  | 'appearance'
+
 export interface Universe extends Meta {
   name: string
+  /** Optional card fields shown in this series. Hidden fields keep their data. */
+  cardFields: CardField[]
 }
 
 export type WorkType = 'book' | 'show'

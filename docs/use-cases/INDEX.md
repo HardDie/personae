@@ -27,3 +27,4 @@
 | UC-23 | Relate two characters | `src/ui/RelationPicker.svelte`, `src/domain/relation.ts` | Implemented | [uc-23](relations/uc-23-relate-characters.md) |
 | UC-24 | Edit or remove a relation | `src/ui/RelationChips.svelte`, `src/domain/relation.ts` | Implemented | [uc-24](relations/uc-24-edit-relation.md) |
 | UC-25 | Use a custom relation type | `src/ui/RelationPicker.svelte`, `src/domain/relation.ts` | Implemented | [uc-25](relations/uc-25-custom-relation-type.md) |
+| UC-26 | Choose card fields for a series | `src/ui/WorkCard.svelte`, `src/domain/cardFields.ts` | Implemented | [uc-26](library/uc-26-card-fields.md) |

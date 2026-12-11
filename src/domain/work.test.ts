@@ -3,7 +3,7 @@ import { activeEdition, addEdition, createUniverse, createWork, removeEdition, r
 
 describe('createUniverse / createWork', () => {
   it('trims names and starts without editions', () => {
-    expect(createUniverse('  Saga ', 5)).toMatchObject({ name: 'Saga', createdAt: 5, updatedAt: 5 })
+    expect(createUniverse('  Saga ', 5)).toMatchObject({ name: 'Saga', cardFields: ['aliases', 'summary'], createdAt: 5, updatedAt: 5 })
     expect(createWork('u', ' Book ', 'show', 5)).toMatchObject({ universeId: 'u', title: 'Book', type: 'show', editions: [] })
   })
 })

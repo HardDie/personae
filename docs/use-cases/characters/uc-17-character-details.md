@@ -24,6 +24,8 @@
 * **5c. Leaving the tag field:** Typed text is added as a tag.
 * **6a. Remove:** Tapping × on a chip removes the tag.
 * **1a. Dead:** The list shows † after the name.
+* **1b. Fields off by default:** The reader turns them on first (UC-26).
+* **1c. Status turned off:** No † in the list, no status filter.
 
 ## Postconditions
 

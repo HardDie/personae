@@ -1,12 +1,13 @@
-import { upgradeEntry, upgradeWork } from './migrate'
+import { upgradeEntry, upgradeUniverse, upgradeWork } from './migrate'
 import type { Entry, Meta, Relation, Universe, Work } from './types'
 
 export const BACKUP_APP = 'personae'
 // v2: works.editions, entries.workIds.
 // v3: entries get structured fields, tags, quick notes (log), firstSeen.
 // v4: relations.
+// v5: universes get cardFields.
 // Older files are upgraded on import.
-export const BACKUP_SCHEMA_VERSION = 4
+export const BACKUP_SCHEMA_VERSION = 5
 
 /** The first schema version with a `relations` list. */
 const RELATIONS_SINCE = 4
@@ -76,7 +77,7 @@ export function parseBackup(text: string): BackupFile {
     app: BACKUP_APP,
     schemaVersion: raw.schemaVersion,
     exportedAt: typeof raw.exportedAt === 'number' ? raw.exportedAt : 0,
-    universes: records<Universe>(raw.universes, 'universes'),
+    universes: records<Universe>(raw.universes, 'universes').map(upgradeUniverse),
     works,
     entries: records<Entry>(raw.entries, 'entries').map((e) => upgradeEntry(e, works)),
     // Files made before relations existed have none.

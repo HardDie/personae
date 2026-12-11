@@ -50,6 +50,8 @@ Use option 1.
 8. Dexie v4 and backup `schemaVersion` 3.
    1. `upgradeEntry` fills missing fields with empty values.
    2. `updatedAt` is not changed by the upgrade.
+9. Each series picks which of these fields the card shows.
+   1. See [009](009-card-fields-per-series.md).
 
 ## Consequences
 

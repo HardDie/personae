@@ -18,6 +18,7 @@
 * **1b. Aliases:** Comma separated; empty and duplicate items are dropped.
 * **3a. Leaves before autosave fires:** The pending change is saved on leave.
 * **1c. Unknown or deleted id in the URL:** The card says it does not exist.
+* **1d. Field turned off for the series:** It is not on the card (UC-26).
 
 ## Postconditions
 

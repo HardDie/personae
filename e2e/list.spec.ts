@@ -1,9 +1,10 @@
-import { addCharacter, backToList, expect, open, openCharacter, test } from './helpers.ts'
+import { addCharacter, backToList, expect, open, openCharacter, setFields, test } from './helpers.ts'
 
 const names = '.list .name'
 
 test('sort is remembered, filters reset on relaunch', async ({ page }) => {
   await open(page)
+  await setFields(page, ['Status', 'Tags'])
   for (const name of ['Bran', 'Arya', 'Ned']) {
     await addCharacter(page, name)
     if (name === 'Ned') await page.getByRole('combobox', { name: 'Status' }).selectOption('dead')

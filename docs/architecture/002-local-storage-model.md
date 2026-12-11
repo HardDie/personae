@@ -26,7 +26,7 @@
 
 Use option 1.
 
-1. Database `personae`, version 5.
+1. Database `personae`, version 6.
 2. Tables: `universes`, `works`, `entries`, `relations`, `settings`.
 3. Every record: UUID `id`, `createdAt`, `updatedAt`, optional `deletedAt`.
 4. Delete is soft; it sets `deletedAt`.
@@ -47,6 +47,8 @@ Use option 1.
     1. Details: see [005](005-reading-flow-fields.md).
 14. v5 adds the `relations` table; no data upgrade.
     1. Details: see [008](008-relations.md).
+15. v6 upgrade: universes get `cardFields`.
+    1. Details: see [009](009-card-fields-per-series.md).
 
 ## Consequences
 

@@ -1,8 +1,9 @@
+import { DEFAULT_CARD_FIELDS } from './cardFields'
 import { newId } from './ids'
 import type { Edition, Id, Universe, Work, WorkType } from './types'
 
 export function createUniverse(name: string, now = Date.now()): Universe {
-  return { id: newId(), name: name.trim(), createdAt: now, updatedAt: now }
+  return { id: newId(), name: name.trim(), cardFields: [...DEFAULT_CARD_FIELDS], createdAt: now, updatedAt: now }
 }
 
 export function createWork(universeId: Id, title: string, type: WorkType, now = Date.now()): Work {

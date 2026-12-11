@@ -22,6 +22,7 @@ describe('ensureLibrary', () => {
     await repo.ensureLibrary()
     const universes = await db.universes.toArray()
     expect(universes.map((u) => u.id)).toEqual([DEFAULT_UNIVERSE_ID])
+    expect(universes[0].cardFields).toEqual(['aliases', 'summary'])
     const works = await db.works.toArray()
     expect(works).toHaveLength(1)
     expect(works[0]).toMatchObject({ id: DEFAULT_WORK_ID, universeId: DEFAULT_UNIVERSE_ID, type: 'book', editions: [] })
@@ -303,6 +304,26 @@ describe('database upgrade to v5', () => {
     expect(await upgraded.relations.count()).toBe(0)
     await upgraded.relations.put(createRelation('u', arya.id, 'x', { type: 'friend' }))
     expect(await upgraded.relations.where('toId').equals(arya.id).count()).toBe(1)
+    upgraded.close()
+  })
+})
+
+describe('database upgrade to v6', () => {
+  it('gives v5 series the default card fields without touching updatedAt', async () => {
+    const name = `test-${crypto.randomUUID()}`
+    const old = new Dexie(name)
+    old.version(5).stores({
+      universes: 'id, updatedAt',
+      works: 'id, universeId, updatedAt',
+      entries: 'id, universeId, updatedAt',
+      settings: 'key',
+      relations: 'id, universeId, fromId, toId, updatedAt',
+    })
+    await old.table('universes').put({ id: 'u', name: 'U', createdAt: 1, updatedAt: 1 })
+    old.close()
+
+    const upgraded = new PersonaeDb(name)
+    expect(await upgraded.universes.get('u')).toEqual({ id: 'u', name: 'U', cardFields: ['aliases', 'summary'], createdAt: 1, updatedAt: 1 })
     upgraded.close()
   })
 })

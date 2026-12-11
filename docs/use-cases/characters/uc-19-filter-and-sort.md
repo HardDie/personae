@@ -25,6 +25,9 @@
 * **4a. One work only:** The work picker is hidden.
 * **5a. Nobody matches:** "No characters match the filter."
 * **6a. "Clear filter":** All parts are reset.
+* **4b. Tags or Status turned off (UC-26):** That picker is hidden.
+  * A tag or status already picked is dropped.
+* **1d. First seen turned off (UC-26):** The option is hidden; the list sorts by name.
 
 ## Postconditions
 

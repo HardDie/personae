@@ -108,6 +108,22 @@ Goal: who is whose mother, friend, enemy.
 6. ✅ Relations as tappable chips on the card (9.2).
 7. ✅ DB v5 and backup `schemaVersion` 4; older backups still import.
 
+## Phase 4b — Card fields per series ✅
+
+Goal: a short card by default; each book turns on the fields it needs.
+
+1. ✅ Always shown: name, notes, quick notes, relations.
+2. ✅ Optional: aliases and "Who is it" on by default; 9 more off.
+   1. Status, gender, race, age, occupation, location.
+   2. Tags, first seen, appearance.
+3. ✅ "Card fields" checkboxes on the book's screen; set per series.
+4. ✅ "More fields…" link on the card.
+5. ✅ Hidden fields keep their data but show nowhere.
+   1. No † or summary line in the list; no tag or status filter.
+   2. A filter on a hidden field is dropped; "First seen" sort falls back to name.
+6. ✅ DB v6 and backup `schemaVersion` 5; older data gets the default set.
+7. ⏳ Deferred: field sets per entry kind (Phase 5).
+
 ## Phase 5 — Terms: places, groups, items
 
 1. Entry kinds: character, place, group, item, term (20.2).
