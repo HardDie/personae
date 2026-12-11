@@ -10,14 +10,15 @@
 
 1. The reader taps **Add book or TV show**.
 2. The reader types the title and picks Book or TV show.
-3. "Shares characters with" defaults to the current series.
+3. The reader picks the series in "Shares characters with".
+   1. It defaults to "Nothing — new set of characters".
 4. The current series has one work, so the app asks for a series name.
    1. It is prefilled with that work's title.
 5. "I am reading it now" is checked; the reader taps **Add**.
 
 ## Alternative scenarios and errors
 
-* **3a. Reader picks "Nothing — new set of characters":** A new series of one work is created.
+* **3a. Reader keeps "Nothing — new set of characters":** A new series of one work is created.
 * **4a. Target is already a series:** No series name is asked.
 * **5a. Reader unchecks "reading now":** The current work stays.
 * **2a. Empty title:** The form does not submit.

@@ -43,7 +43,8 @@
     adding = true
     title = ''
     type = 'book'
-    target = $data?.context?.universe.id ?? SEPARATE
+    // A new book starts its own set of characters; joining a series is a choice.
+    target = SEPARATE
     seriesName = ''
     seriesEdited = false
     readingNow = true

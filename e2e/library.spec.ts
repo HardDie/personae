@@ -19,6 +19,11 @@ test('series, reading now, editions and appearances', async ({ page }) => {
   await page.getByRole('link', { name: '‹ Library' }).click()
   await page.getByRole('button', { name: 'Add book or TV show' }).click()
   await page.getByPlaceholder('e.g. A Clash of Kings').fill('A Clash of Kings')
+  // By default a new book shares characters with nothing.
+  const shares = page.getByRole('combobox', { name: 'Shares characters with' })
+  await expect(shares.locator('option:checked')).toHaveText('Nothing — new set of characters')
+  await expect(page.getByPlaceholder('e.g. A Song of Ice and Fire')).toHaveCount(0)
+  await shares.selectOption({ label: 'A Game of Thrones' })
   await expect(page.getByPlaceholder('e.g. A Song of Ice and Fire')).toHaveValue('A Game of Thrones')
   await page.getByPlaceholder('e.g. A Song of Ice and Fire').fill('A Song of Ice and Fire')
   await page.getByRole('button', { name: 'Add', exact: true }).click()

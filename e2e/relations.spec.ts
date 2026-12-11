@@ -78,6 +78,7 @@ test('edit type, note and work scope; remove with undo; deleted characters hide 
   await page.getByRole('link', { name: /Reading now/ }).click()
   await page.getByRole('button', { name: 'Add book or TV show' }).click()
   await page.getByPlaceholder('e.g. A Clash of Kings').fill('Book 2')
+  await page.getByRole('combobox', { name: 'Shares characters with' }).selectOption({ label: 'My book' })
   await page.getByRole('button', { name: 'Add', exact: true }).click()
   await page.getByRole('link', { name: '‹ Characters' }).click()
   await addCharacter(page, 'Brienne')
