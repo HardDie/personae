@@ -67,6 +67,7 @@ Use options 2, 4, 6 and 8.
    1. Empty fields are filled from the duplicate.
    2. Tags, works and quick notes are joined without repeats.
    3. The earlier "first seen" wins: earlier work, then lower page.
+   4. Notes per book: two different ones are joined ([021](021-notes-per-book.md)).
 8. Names: every name of the duplicate becomes a global alias.
    1. An edition name is copied if the survivor has none there.
 9. Relations of the duplicate move to the survivor.

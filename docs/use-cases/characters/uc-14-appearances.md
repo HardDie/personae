@@ -17,6 +17,7 @@
 
 * **2a. Character added while reading a work:** That work is already checked.
 * **3a. "Any work":** All characters of the series are listed.
+* **2b. A note per checked book:** See UC-48.
 
 ## Postconditions
 

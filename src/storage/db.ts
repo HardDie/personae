@@ -75,6 +75,15 @@ export class PersonaeDb extends Dexie {
         const current = readingAfterUpgrade(works, readingNowId)
         await tx.table('works').bulkPut(works.map((w) => (w.id === current?.id ? { ...w, status: 'reading' } : w)))
       })
+    // v8: entries get a note per work, empty at first. No new indexes.
+    this.version(8)
+      .stores({})
+      .upgrade(async (tx) => {
+        const works = await tx.table('works').toArray()
+        await tx.table('entries').toCollection().modify((e, ref) => {
+          ref.value = upgradeEntry(e, works)
+        })
+      })
   }
 }
 

@@ -26,6 +26,7 @@ export function createEntry(
     kind,
     names: [{ value: name.trim(), kind: 'main' }],
     workIds,
+    workNotes: {},
     summary: '',
     appearance: '',
     notes: '',

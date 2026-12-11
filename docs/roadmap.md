@@ -60,6 +60,7 @@ Goal: many books and shows; names per translation.
 6. ✅ Appearance: link a character to the works it appears in (4.5.4).
    1. Per-work notes on an appearance: not yet; one notes field per character.
    2. Planned in Phase 13.
+   3. Done in Phase 13; see [ADR 021](architecture/021-notes-per-book.md).
 
 ## Phase 3 — Reading flow
 
@@ -285,16 +286,20 @@ Split in two steps: 7a the look, 7b focus and polish.
    1. The copy stays stored.
    2. The error screen still offers it, at any age.
 
-## Phase 13 — Per-book notes ⏳
+## Phase 13 — Per-book notes ✅
 
-1. A note per book on an appearance (4.5.4).
+Done after Phases 14 and 15; see [ADR 021](architecture/021-notes-per-book.md).
+
+1. ✅ A note per book on an appearance (4.5.4).
    1. A small field under each checked book in "Appears in".
    2. Book order kept; the book read now is marked.
    3. Unchecking a book hides its note but keeps it.
    4. Series with one book: no per-book notes.
-2. Merge of duplicates joins two notes of one book.
-3. DB v8 and backup `schemaVersion` 7; older files still import.
+   5. Back to one book: the notes hide and are kept.
+2. ✅ Merge of duplicates joins two notes of one book.
+3. ✅ DB v8 and backup `schemaVersion` 7; older files still import.
    1. The first real use of the copy before an update.
+   2. An e2e test upgrades a v7 database and restores the copy.
 
 ## Phase 14 — Android share target ✅
 

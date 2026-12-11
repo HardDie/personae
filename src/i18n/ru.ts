@@ -230,6 +230,8 @@ const messages: Dictionary['messages'] = {
   'card.notes': 'Заметки',
   'card.notesHint': 'Подробно: прошлое, догадки',
   'card.appearsIn': 'Появляется в',
+  'card.workNote': 'Заметка к «{title}»',
+  'card.workNoteHint': 'В этой книге…',
   'card.moreFields': 'Другие поля…',
   'card.mergeInto': 'Объединить с…',
   'card.delete.character': 'Удалить персонажа',

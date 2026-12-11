@@ -2,14 +2,15 @@ import type { Page } from '@playwright/test'
 import { addCharacter, backToList, expect, open, test } from './helpers.ts'
 
 /**
- * Builds the `personae` database as app version 0.14 (Dexie v6) left it:
- * native version 60, works without a reading status. Runs on a page of the
+ * Builds the `personae` database as an older app left it. Runs on a page of the
  * same origin that does not start the app.
+ * v6 (app 0.14): native version 60, works without a reading status.
+ * v7 (app 0.18): native version 70, works with a status, two books, entries without notes per book.
  */
-async function oldDatabase(page: Page): Promise<void> {
+async function oldDatabase(page: Page, dexieVersion: 6 | 7 = 6): Promise<void> {
   await page.goto('./favicon.svg')
   await page.evaluate(
-    () =>
+    (v7) =>
       new Promise<void>((resolve, reject) => {
         type Store = { createIndex(n: string, k: string): void; put(v: object): void }
         type Req = {
@@ -28,7 +29,7 @@ async function oldDatabase(page: Page): Promise<void> {
           settings: [],
           relations: ['universeId', 'fromId', 'toId', 'updatedAt'],
         }
-        const req = idb.open('personae', 60)
+        const req = idb.open('personae', v7 ? 70 : 60)
         req.onupgradeneeded = () => {
           for (const [name, indexes] of Object.entries(stores)) {
             const store = req.result.createObjectStore(name, { keyPath: name === 'settings' ? 'key' : 'id' })
@@ -36,7 +37,8 @@ async function oldDatabase(page: Page): Promise<void> {
           }
           const t = req.transaction
           t.objectStore('universes').put({ id: 'u', name: 'Dune', cardFields: ['aliases', 'summary'], createdAt: 1, updatedAt: 1 })
-          t.objectStore('works').put({ id: 'w', universeId: 'u', title: 'Dune', type: 'book', editions: [], createdAt: 1, updatedAt: 1 })
+          t.objectStore('works').put({ id: 'w', universeId: 'u', title: 'Dune', type: 'book', editions: [], createdAt: 1, updatedAt: 1, ...(v7 && { status: 'reading' }) })
+          if (v7) t.objectStore('works').put({ id: 'w2', universeId: 'u', title: 'Dune Messiah', type: 'book', editions: [], status: 'new', createdAt: 2, updatedAt: 2 })
           t.objectStore('entries').put({
             id: 'e', universeId: 'u', kind: 'character', names: [{ value: 'Paul', kind: 'main' }], workIds: ['w'],
             summary: '', appearance: '', notes: '', gender: 'unknown', race: '', age: '', occupation: '', location: '',
@@ -49,6 +51,7 @@ async function oldDatabase(page: Page): Promise<void> {
         }
         req.onerror = () => reject(req.error)
       }),
+    dexieVersion === 7,
   )
 }
 
@@ -85,6 +88,31 @@ test('an older database is copied before its upgrade; the copy restores', async 
   await page.reload()
   await page.getByRole('link', { name: 'Settings' }).click()
   await expect(page.getByText(/It holds 1 character\./)).toBeVisible()
+})
+
+test('a v7 database gets notes per book; the copy before the update restores it', async ({ page }) => {
+  await oldDatabase(page, 7)
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Later' }).click()
+
+  // The upgrade ran: the card offers a note per book.
+  await expect(page.locator('.reading')).toContainText('Dune')
+  await page.locator('.list').getByRole('link', { name: 'Paul' }).click()
+  const note = page.getByRole('textbox', { name: 'Note for Dune' })
+  await expect(note).toHaveValue('')
+  await note.fill('the heir')
+  await backToList(page)
+
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByRole('heading', { name: 'Copy before update' })).toBeVisible()
+  await expect(page.getByText(/before the update to version .+\. It holds 1 character\./)).toBeVisible()
+  await page.getByRole('button', { name: 'Restore' }).click()
+  await expect(page.getByRole('status')).toHaveText('Data restored from the copy.')
+
+  // The copy holds the data before the note.
+  await page.goto('./#/')
+  await page.locator('.list').getByRole('link', { name: 'Paul' }).click()
+  await expect(page.getByRole('textbox', { name: 'Note for Dune' })).toHaveValue('')
 })
 
 test('"Replace all" keeps a copy first; Restore undoes the import', async ({ page }) => {

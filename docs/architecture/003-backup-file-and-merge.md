@@ -29,11 +29,12 @@ Use option 1.
    1. Shared files end in `.txt` (`text/plain`); same JSON inside.
    2. Chrome on Android refuses to share `.json`: "Permission denied".
    3. Import accepts any file and checks its content.
-   4. `schemaVersion` 6; v6 adds work `status` ([013](013-reading-status.md)).
+   4. `schemaVersion` 7; v7 adds entry `workNotes` ([021](021-notes-per-book.md)).
       1. v3 added the entry fields of [005](005-reading-flow-fields.md).
       2. v4 added `relations` ([008](008-relations.md)).
       3. v5 added universe `cardFields` ([009](009-card-fields-per-series.md)).
-   5. v1–v5 files are upgraded on import (`src/domain/migrate.ts`, `backup.ts`).
+      4. v6 added work `status` ([013](013-reading-status.md)).
+   5. v1–v6 files are upgraded on import (`src/domain/migrate.ts`, `backup.ts`).
 2. Content: `app`, `schemaVersion`, `exportedAt`, `universes`, `works`, `entries`, `relations`.
 3. Soft-deleted records are exported, so deletes travel too.
 4. Import checks `app` and `schemaVersion`.

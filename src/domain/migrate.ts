@@ -1,14 +1,15 @@
 import { DEFAULT_CARD_FIELDS, normalizeCardFields } from './cardFields'
 import { normalizeKind } from './kinds'
 import { isReadingStatus } from './readingStatus'
+import { normalizeWorkNotes } from './workNotes'
 import type { Entry, Universe, Work } from './types'
 
 /** Data written before Phase 2 lacks editions; before Phase 6b, reading status. */
 type OldWork = Omit<Work, 'editions' | 'status'> & { editions?: Work['editions']; status?: unknown }
 
-/** Fields added after v1: Phase 2 (workIds) and Phase 3 (structured fields, tags, quick notes). */
-type AddedEntryFields = 'workIds' | 'gender' | 'race' | 'age' | 'occupation' | 'location' | 'status' | 'tags' | 'log'
-type OldEntry = Omit<Entry, AddedEntryFields> & Partial<Pick<Entry, AddedEntryFields>>
+/** Fields added after v1: Phase 2 (workIds), Phase 3 (structured fields, tags, quick notes), Phase 13 (workNotes). */
+type AddedEntryFields = 'workIds' | 'workNotes' | 'gender' | 'race' | 'age' | 'occupation' | 'location' | 'status' | 'tags' | 'log'
+type OldEntry = Omit<Entry, AddedEntryFields> & Partial<Pick<Entry, Exclude<AddedEntryFields, 'workNotes'>>> & { workNotes?: unknown }
 
 /** Data written before Phase 4b lacks card fields. */
 type OldUniverse = Omit<Universe, 'cardFields'> & { cardFields?: unknown[] }
@@ -39,6 +40,7 @@ export function upgradeEntry(entry: OldEntry, works: OldWork[]): Entry {
     ...entry,
     kind: normalizeKind(entry.kind),
     workIds,
+    workNotes: normalizeWorkNotes(entry.workNotes),
     gender: entry.gender ?? 'unknown',
     race: entry.race ?? '',
     age: entry.age ?? '',

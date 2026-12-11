@@ -13,7 +13,7 @@ const data = () => {
 describe('createBackup / parseBackup', () => {
   it('round-trips through JSON', () => {
     const backup = createBackup(data(), 42)
-    expect(backup).toMatchObject({ app: 'personae', schemaVersion: 6, exportedAt: 42 })
+    expect(backup).toMatchObject({ app: 'personae', schemaVersion: 7, exportedAt: 42 })
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup)
   })
 
@@ -112,6 +112,21 @@ describe('v5 backups', () => {
     const parsed6 = parseBackup(JSON.stringify(v6))
     expect(parsed6.works[0].status).toBe('finished')
     expect(madeBeforeStatus(parsed6)).toBe(false)
+  })
+})
+
+describe('notes per book', () => {
+  it('travel in v7 files', () => {
+    const base = data()
+    const file = createBackup({ ...base, entries: [{ ...base.entries[0], workNotes: { w1: 'scared girl' } }, base.entries[1]] })
+    expect(parseBackup(JSON.stringify(file)).entries[0].workNotes).toEqual({ w1: 'scared girl' })
+  })
+
+  it('are empty for entries of v6 files', () => {
+    const base = data()
+    const old = base.entries.map(({ workNotes: _, ...e }) => e)
+    const v6 = { ...createBackup(base), schemaVersion: 6, entries: old }
+    expect(parseBackup(JSON.stringify(v6)).entries.map((e) => e.workNotes)).toEqual([{}, {}])
   })
 })
 

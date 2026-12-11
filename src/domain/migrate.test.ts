@@ -37,6 +37,11 @@ describe('upgradeEntry', () => {
     expect(up).not.toHaveProperty('firstSeen')
   })
 
+  it('gives old entries no notes per work and keeps existing ones', () => {
+    expect(upgradeEntry({ ...entry, workIds: ['z'] }, []).workNotes).toEqual({})
+    expect(upgradeEntry({ ...entry, workIds: ['z'], workNotes: { z: 'scared girl' } }, []).workNotes).toEqual({ z: 'scared girl' })
+  })
+
   it('keeps known kinds; an unknown kind becomes term', () => {
     expect(upgradeEntry({ ...entry, kind: 'place' }, []).kind).toBe('place')
     expect(upgradeEntry({ ...entry, kind: 'vehicle' as never }, []).kind).toBe('term')

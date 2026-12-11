@@ -200,6 +200,8 @@ const messages = {
   'card.notes': 'Notes',
   'card.notesHint': 'Longer notes: background, theories',
   'card.appearsIn': 'Appears in',
+  'card.workNote': 'Note for {title}',
+  'card.workNoteHint': 'In this book…',
   'card.moreFields': 'More fields…',
   'card.mergeInto': 'Merge into…',
   'card.delete.character': 'Delete character',

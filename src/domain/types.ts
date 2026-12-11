@@ -88,6 +88,8 @@ export interface Entry extends Meta {
   names: Name[]
   /** Works this entry appears in. */
   workIds: Id[]
+  /** A short note per work: what the entry is in that book. Kept when the work is unchecked. */
+  workNotes: Record<Id, string>
   summary: string
   appearance: string
   /** Long free-form notes. */

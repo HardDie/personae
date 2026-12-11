@@ -8,6 +8,7 @@
   import { addTag, removeTag } from '../domain/tags'
   import type { CardField, Entry, EntryKind, Gender, Id, LifeStatus, NoteItem, Work } from '../domain/types'
   import { activeEdition } from '../domain/work'
+  import { normalizeWorkNotes } from '../domain/workNotes'
   import { t } from '../i18n'
   import { entryHref, mergeHref, relateHref, workHref } from '../router'
   import type { Repo } from '../storage/repo'
@@ -46,6 +47,8 @@
   /** Works of the character's series, oldest first. */
   let works = $state.raw<Work[]>([])
   let workIds = $state<Id[]>([])
+  /** A note per work, as typed; hidden but kept while the work is unchecked. */
+  let workNotes = $state<Record<Id, string>>({})
   /** The work being read, if it belongs to this character's series. */
   let readingWork = $state.raw<Work | undefined>()
   let tagOptions = $state.raw<string[]>([])
@@ -97,6 +100,7 @@
     firstSeenWorkId = e.firstSeen?.workId ?? ''
     firstSeenPlace = e.firstSeen?.place ?? ''
     workIds = [...e.workIds]
+    workNotes = { ...e.workNotes }
     works = (await repo.listWorks()).filter((w) => w.universeId === e.universeId)
     fields = (await repo.listUniverses()).find((u) => u.id === e.universeId)?.cardFields ?? []
     for (const w of works) {
@@ -194,6 +198,7 @@
       kind,
       names,
       workIds: $state.snapshot(workIds),
+      workNotes: normalizeWorkNotes($state.snapshot(workNotes)),
       summary: summary.trim(),
       appearance,
       notes,
@@ -407,14 +412,25 @@
       <textarea bind:value={notes} oninput={changed} rows="6" placeholder={$t('card.notesHint')}></textarea>
     </label>
 
+    <!-- One book: no list and no notes per book; notes made before stay hidden. ADR 021. -->
     {#if isSeries}
-      <fieldset>
+      <fieldset class="appears">
         <legend class="small-caps">{$t('card.appearsIn')}</legend>
         {#each works as work (work.id)}
           <label class="check">
             <input type="checkbox" checked={workIds.includes(work.id)} onchange={(e) => toggleWork(work.id, e.currentTarget.checked)} />
-            {work.title}
+            <span>{work.title}{#if work.id === readingWork?.id}{' '}<span class="now">· {$t('library.readingNow')}</span>{/if}</span>
           </label>
+          {#if workIds.includes(work.id)}
+            <textarea
+              class="work-note"
+              rows="1"
+              bind:value={workNotes[work.id]}
+              oninput={changed}
+              aria-label={$t('card.workNote', { title: work.title })}
+              placeholder={$t('card.workNoteHint')}
+            ></textarea>
+          {/if}
         {/each}
       </fieldset>
     {/if}
@@ -488,6 +504,13 @@
   legend { color: var(--ink-faded); padding: 0; margin-bottom: 0.25rem; }
   .check { display: flex; align-items: center; gap: 0.5rem; margin: 0; min-height: var(--tap); }
   .check input { width: 1.2rem; min-height: 1.2rem; height: 1.2rem; flex: none; }
+  /* Not the faded block caption of `label span`. */
+  .check span { display: inline; color: inherit; margin: 0; }
+  .check .now { color: var(--ink-faded); font-size: 0.85rem; }
+  .work-note {
+    display: block; width: calc(100% - 1.7rem); margin: -0.25rem 0 0.4rem 1.7rem; min-height: 2.5rem;
+    padding: 0.35rem 0.5rem; font-size: 0.95rem; resize: none; field-sizing: content;
+  }
   .more { display: inline-block; margin-top: 1.1rem; min-height: var(--tap); line-height: var(--tap); color: var(--accent); }
   .merge { margin-bottom: 0.5rem; background: transparent; }
   .delete { width: 100%; color: var(--danger); background: transparent; }

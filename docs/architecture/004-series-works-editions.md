@@ -36,6 +36,7 @@ Use option 1.
 4. A character's `workIds` lists the works it appears in.
    1. New characters link to the work being read now.
    2. Home can filter by work: Filter → Work.
+   3. A note per work sits in `workNotes`; see [021](021-notes-per-book.md).
 5. Edition names are `main` names with `workId` + `editionId`.
    1. Display: active edition's name, else the global main name.
    2. Search matches every name.

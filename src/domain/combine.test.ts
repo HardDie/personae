@@ -72,6 +72,7 @@ describe('combineEntries', () => {
     appearance: 'dark hair',
     tags: ['Main'],
     workIds: ['w2'],
+    workNotes: { w2: 'Lord Commander' },
     log: [{ id: 'n2', text: 'later', createdAt: 20 }],
     firstSeen: { workId: 'w2' },
   })
@@ -84,6 +85,7 @@ describe('combineEntries', () => {
     status: 'dead',
     tags: ['main', 'mystery'],
     workIds: ['w1', 'w2'],
+    workNotes: { w1: 'a hooded man', w2: 'on the Wall' },
     log: [{ id: 'n1', text: 'earlier', createdAt: 10 }],
     firstSeen: { workId: 'w1', place: 'p. 3' },
   })
@@ -101,6 +103,7 @@ describe('combineEntries', () => {
       gender: 'unknown',
       tags: ['Main', 'mystery'],
       workIds: ['w2', 'w1'],
+      workNotes: { w1: 'a hooded man', w2: 'Lord Commander\n\non the Wall' },
       firstSeen: { workId: 'w1', place: 'p. 3' },
       updatedAt: 99,
     })

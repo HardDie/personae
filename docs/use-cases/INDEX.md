@@ -49,3 +49,4 @@
 | UC-45 | Restore the copy made before an update or import | `src/ui/Settings.svelte`, `src/storage/snapshot.ts` | Implemented | [uc-45](backup/uc-45-restore-safety-copy.md) |
 | UC-46 | See and filter books by reading status | `src/ui/Library.svelte`, `src/domain/readingStatus.ts` | Implemented | [uc-46](library/uc-46-filter-library-by-status.md) |
 | UC-47 | Receive a backup shared to Personae | `src/sw.ts`, `src/ui/Settings.svelte` | Implemented | [uc-47](backup/uc-47-receive-shared-backup.md) |
+| UC-48 | Note what a character is in each book | `src/ui/EntryCard.svelte`, `src/domain/workNotes.ts` | Implemented | [uc-48](characters/uc-48-note-per-book.md) |

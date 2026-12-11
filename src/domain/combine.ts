@@ -1,6 +1,7 @@
 // Merging duplicates: one entry (the "drop") is folded into another (the "keep").
 import { otherEnd, roleOf, sameRole } from './relation'
 import type { Entry, FirstSeen, Id, Name, NoteItem, Relation, Work } from './types'
+import { joinWorkNotes } from './workNotes'
 
 /** Single-value fields where both entries may hold different values. */
 export type MergeField =
@@ -129,6 +130,7 @@ export function combineEntries(
     ...rest,
     names: mergeNames(keep, drop),
     workIds: union(keep.workIds, drop.workIds),
+    workNotes: joinWorkNotes(keep.workNotes, drop.workNotes),
     summary: text('summary'),
     appearance: text('appearance'),
     notes: text('notes'),
