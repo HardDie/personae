@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { BACKUP_MIME, BackupError, backupFileName, type BackupFormat, countLiveEntries, createBackup, madeBeforeStatus, parseBackup, type BackupFile } from '../domain/backup'
   import { daysSince } from '../domain/reminder'
-  import { snapshotFileName, type Snapshot } from '../domain/snapshot'
+  import { snapshotFileName, snapshotShown, type Snapshot } from '../domain/snapshot'
   import { TRASH_DAYS } from '../domain/trash'
   import { t } from '../i18n'
   import { canShareFiles, downloadFile, shareFile } from '../pwa/share'
@@ -27,7 +27,7 @@
   let pending = $state.raw<BackupFile | null>(null)
   let updateStatus = $state('')
   let trashCount = $state(0)
-  /** The copy from before the last database upgrade, and its parsed file. */
+  /** The latest copy and its parsed file; unset once 30 days old (the copy is kept). */
   let snapshot = $state.raw<Snapshot | undefined>()
   let snapshotFile = $state.raw<BackupFile | undefined>()
   let picker: HTMLInputElement
@@ -59,7 +59,8 @@
     canShare = canShareFiles(backupFile('txt'))
     lastBackupAt = await repo.getSetting<number>(LAST_BACKUP_AT)
     trashCount = (await repo.listTrash()).length
-    snapshot = await repo.latestSnapshot()
+    const copy = await repo.latestSnapshot()
+    snapshot = copy && snapshotShown(copy, Date.now()) ? copy : undefined
     try {
       snapshotFile = snapshot && parseBackup(snapshot.text)
     } catch {

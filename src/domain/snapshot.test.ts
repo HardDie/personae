@@ -7,6 +7,7 @@ import {
   LATEST_DB_VERSION,
   needsSnapshot,
   snapshotFileName,
+  snapshotShown,
   snapshotText,
 } from './snapshot'
 
@@ -86,5 +87,24 @@ describe('snapshotFileName', () => {
     const takenAt = new Date(2026, 11, 3, 10).getTime()
     expect(snapshotFileName({ reason: 'update', takenAt })).toBe('personae-before-update-2026-12-03.json')
     expect(snapshotFileName({ reason: 'import', takenAt })).toBe('personae-before-import-2026-12-03.json')
+  })
+})
+
+describe('snapshotShown', () => {
+  const DAY = 24 * 60 * 60 * 1000
+  const takenAt = Date.UTC(2026, 11, 1)
+
+  it('shows the copy for 30 days', () => {
+    expect(snapshotShown({ takenAt }, takenAt)).toBe(true)
+    expect(snapshotShown({ takenAt }, takenAt + 30 * DAY - 1)).toBe(true)
+  })
+
+  it('hides it from day 30 on', () => {
+    expect(snapshotShown({ takenAt }, takenAt + 30 * DAY)).toBe(false)
+    expect(snapshotShown({ takenAt }, takenAt + 365 * DAY)).toBe(false)
+  })
+
+  it('shows a copy dated in the future (a wrong clock)', () => {
+    expect(snapshotShown({ takenAt }, takenAt - DAY)).toBe(true)
   })
 })

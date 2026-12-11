@@ -7,7 +7,7 @@ Rules for every phase:
 - Each phase ends with a working, deployed app.
 - Data model changes ship with a DB migration and a test.
 
-Status: ✅ done · 🚧 in progress · ⏳ planned
+Status: ✅ done · 🚧 in progress · ⏳ planned · ⏸ postponed · ✖ won't do
 
 ---
 
@@ -38,6 +38,7 @@ Goal: the user can never lose data.
 3. ✅ Share the file via the share sheet: Telegram, WhatsApp, AirDrop (18.12).
 4. ⏳ Android share target: receive a file shared to Personae (18.12.2).
    1. Needs a custom service worker (`injectManifest` mode).
+   2. Planned in Phase 14.
 5. ✅ Settings screen: version, storage status, "Check for updates" (3.6, 13.3).
 6. ✅ Backup reminder after 14 days without export (3.9).
 7. ✅ DB migration framework + "snapshot before migration" (13.5).
@@ -57,6 +58,7 @@ Goal: many books and shows; names per translation.
 5. ✅ Names with work/edition scope; display name by active edition (4.9).
 6. ✅ Appearance: link a character to the works it appears in (4.5.4).
    1. Per-work notes on an appearance: not yet; one notes field per character.
+   2. Planned in Phase 13.
 
 ## Phase 3 — Reading flow
 
@@ -123,7 +125,7 @@ Goal: a short card by default; each book turns on the fields it needs.
    1. No † or summary line in the list; no tag or status filter.
    2. A filter on a hidden field is dropped; "First seen" sort falls back to name.
 6. ✅ DB v6 and backup `schemaVersion` 5; older data gets the default set.
-7. ⏳ Deferred: field sets per entry kind (Phase 5).
+7. ⏸ Postponed: field sets per entry kind.
 
 ## Phase 5 — Terms: places, groups, items ✅
 
@@ -142,8 +144,8 @@ Goal: track places, houses and items next to people.
 4. ✅ Group card lists members (20.4.4).
    1. "Members (N)" section with "Add member".
 5. ✅ Library: tapping a work reads it now; a pencil edits it.
-6. ⏳ Deferred: own card-field sets per kind.
-7. ⏳ Deferred: limits on which kinds a link may join.
+6. ⏸ Postponed: own card-field sets per kind.
+7. ✖ Won't do: limits on which kinds a link may join.
 
 ## Phase 6 — Cleanup tools ✅
 
@@ -157,8 +159,8 @@ Goal: track places, houses and items next to people.
    2. Conflicting fields are picked one by one; notes can keep both.
    3. Undo in the toast; merged entries stay out of Trash.
 3. ✅ "Who is it" example per kind.
-4. ⏳ Deferred: "Delete forever" and "Empty trash".
-5. ⏳ Deferred: restoring a single relation from Trash.
+4. ⏸ Postponed: "Delete forever" and "Empty trash".
+5. ✖ Won't do: restoring a single relation from Trash.
 
 ## Phase 6b — Reading status ✅
 
@@ -210,8 +212,8 @@ Split in two steps: 7a the look, 7b focus and polish.
    3. One gilt focus ring for links and buttons.
 5. ✅ Long "Who is it" hints clip at 390 px in Literata.
    1. Three hints shortened; an e2e test measures every hint.
-6. ⏳ Deferred: landscape and iPad splash screens.
-7. ⏳ Deferred: night splash; iOS picks it by `media` only.
+6. ✖ Won't do: landscape and iPad splash screens.
+7. ✖ Won't do: night splash; iOS picks it by `media` only.
 
 ## Phase 8 — Photos and book lookup
 
@@ -241,9 +243,9 @@ Split in two steps: 7a the look, 7b focus and polish.
    5. A tap lights up a node and its ties; a bar opens its card or graph.
    6. Built-in `cose` layout; no saved positions; 200 entries in about 0.4 s.
    7. Fit button and a CSS full screen; Back leaves it.
-4. ⏳ Deferred: a text alternative for screen readers; the author chose none.
-5. ⏳ Deferred: `fcose` layout; only if `cose` looks bad on real data.
-6. ⏳ Deferred: a filter by book beyond the read-now switch.
+4. ✖ Won't do: a text alternative for screen readers; the author chose none.
+5. ⏳ `fcose` layout: a trial in Phase 15.
+6. ✖ Won't do: a filter by book beyond the read-now switch; it looks strange.
 
 ## Phase 10 — Russian UI
 
@@ -257,7 +259,7 @@ Split in two steps: 7a the look, 7b focus and polish.
    2. Default follows the browser; System / English / Русский per device.
    3. `<html lang>` set before the first paint.
    4. Relation words are short phrases; names are never declined.
-3. ⏳ Deferred: Russian app name and manifest; one static manifest per build.
+3. ✖ Won't do: Russian app name and manifest; "Personae" in every language.
 
 ## Phase 11 — Polish ✅
 
@@ -272,8 +274,40 @@ Split in two steps: 7a the look, 7b focus and polish.
    1. Restore takes no new copy; merge takes none either.
 4. ✅ Library: status on each row; chips filter by status.
    1. Kept until relaunch; series groups stay.
-5. ⏳ Deferred: grouping the Library by status instead of series.
-6. ⏳ Deferred: a "Delete copy" button; the copy stays until replaced.
+5. ✖ Won't do: grouping the Library by status; the chips cover it.
+6. ✖ Won't do: a "Delete copy" button; the copy stays until replaced.
+
+## Phase 12 — Cleanup ✅
+
+1. ✅ Roadmap: dropped items marked ✖, postponed items ⏸.
+2. ✅ Settings hides the copy 30 days after it was made; see [ADR 019](architecture/019-snapshot-before-upgrade.md).
+   1. The copy stays stored.
+   2. The error screen still offers it, at any age.
+
+## Phase 13 — Per-book notes ⏳
+
+1. A note per book on an appearance (4.5.4).
+   1. A small field under each checked book in "Appears in".
+   2. Book order kept; the book read now is marked.
+   3. Unchecking a book hides its note but keeps it.
+   4. Series with one book: no per-book notes.
+2. Merge of duplicates joins two notes of one book.
+3. DB v8 and backup `schemaVersion` 7; older files still import.
+   1. The first real use of the copy before an update.
+
+## Phase 14 — Android share target ⏳
+
+1. Receive a backup file shared to Personae (18.12.2).
+   1. `.json` and `.txt` only.
+   2. Settings opens with Merge / Replace all / Cancel.
+2. Custom service worker (`injectManifest`).
+   1. Keeps precache, offline and the update banner.
+3. iOS has no share target; the import hint says "Save the file to Files first".
+
+## Phase 15 — Try `fcose` ⏳
+
+1. Compare `fcose` to `cose` on 200 entries: look, time, bundle size.
+2. Keep the better one; record the numbers in ADR 018.
 
 ## Parked
 

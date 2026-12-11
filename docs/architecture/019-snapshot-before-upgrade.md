@@ -66,6 +66,9 @@ Use options 2 and 4.
    4. "Restore": confirm, then "Replace all" with the copy.
    5. Restore takes no new copy; the copy being restored stays.
    6. So a second Restore gives the same data again.
+   7. Hidden 30 days after `takenAt`; the copy stays stored.
+      1. `SNAPSHOT_DAYS` and `snapshotShown()` in `src/domain/snapshot.ts`.
+      2. The error screen of item 7 still offers it, at any age.
 7. The database fails to open after a copy was taken.
    1. The error screen offers "Save as file" for the copy.
 8. Only data tables are copied; `settings` is device state, as in backups.
@@ -84,6 +87,7 @@ Use options 2 and 4.
 2. Changes made after the copy are lost on Restore.
 3. A copy before import replaces an older copy before update.
 4. Every new Dexie version needs a row in `BACKUP_SCHEMA_OF_DB`.
+5. After 30 days Settings cannot restore the copy; only the error screen can.
 
 ### Neutral
 

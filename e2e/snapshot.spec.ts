@@ -126,3 +126,50 @@ test('"Replace all" keeps a copy first; Restore undoes the import', async ({ pag
   await page.goto('./#/')
   await expect(names(page)).toHaveText(['Jessica', 'Paul'])
 })
+
+test('Settings hides the copy after 30 days; the copy stays stored', async ({ page }) => {
+  const DAY = 24 * 60 * 60 * 1000
+  const start = Date.now() - 40 * DAY
+  await page.clock.install({ time: start })
+  await open(page, 'Dune')
+  await addCharacter(page, 'Paul')
+  await backToList(page)
+  await page.getByRole('link', { name: 'Settings' }).click()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save backup file' }).click()])
+  const file = test.info().outputPath('backup.json')
+  await download.saveAs(file)
+  await page.locator('input[type=file]').setInputFiles(file)
+  await page.getByRole('button', { name: 'Replace all' }).click()
+  await expect(page.getByRole('heading', { name: 'Copy before import' })).toBeVisible()
+
+  // Day 29: still offered.
+  await page.clock.setSystemTime(start + 29 * DAY)
+  await page.goto('./#/')
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByRole('heading', { name: 'Copy before import' })).toBeVisible()
+
+  // Day 31: the section is gone, the copy is not.
+  await page.clock.setSystemTime(start + 31 * DAY)
+  await page.goto('./#/')
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByRole('heading', { name: 'Backup' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Copy before/ })).toHaveCount(0)
+  const stored = await page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        type Req<T> = { result: T; onsuccess: () => void; onerror: () => void; error: unknown }
+        type Db = { transaction(n: string): { objectStore(n: string): { count(): Req<number> } }; close(): void }
+        const idb = (globalThis as unknown as { indexedDB: { open(n: string): Req<Db> } }).indexedDB
+        const req = idb.open('personae-snapshots')
+        req.onsuccess = () => {
+          const count = req.result.transaction('snapshots').objectStore('snapshots').count()
+          count.onsuccess = () => {
+            req.result.close()
+            resolve(count.result)
+          }
+        }
+        req.onerror = () => reject(req.error)
+      }),
+  )
+  expect(stored).toBe(1)
+})

@@ -28,6 +28,9 @@
   * It imports later like any backup.
 * **5b. Reader cancels the confirm:** Nothing changes.
 * **6a. A newer copy is made later:** It replaces this one; only the latest is kept.
+* **3a. The copy is 30 days old or more:** The section does not show.
+  * The copy stays on the device.
+  * The error screen of 2c still offers it.
 
 ## Postconditions
 

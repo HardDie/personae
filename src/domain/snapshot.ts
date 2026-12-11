@@ -1,4 +1,5 @@
 import { BACKUP_APP, BACKUP_SCHEMA_VERSION } from './backup'
+import { DAY } from './reminder'
 
 /**
  * Backup `schemaVersion` that holds the data of each database version.
@@ -68,4 +69,12 @@ export function snapshotFileName(snapshot: Pick<Snapshot, 'reason' | 'takenAt'>)
   const date = new Date(snapshot.takenAt)
   const pad = (n: number) => String(n).padStart(2, '0')
   return `personae-before-${snapshot.reason}-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.json`
+}
+
+/** Settings shows the copy this long after it was made. The copy itself is kept. */
+export const SNAPSHOT_DAYS = 30
+
+/** True while Settings offers the copy: made less than 30 days ago. */
+export function snapshotShown(snapshot: Pick<Snapshot, 'takenAt'>, now: number): boolean {
+  return now - snapshot.takenAt < SNAPSHOT_DAYS * DAY
 }
