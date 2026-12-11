@@ -18,3 +18,4 @@
 | [014](014-look-and-feel.md) | Palette, book font and theme switch | Accepted |
 | [015](015-reading-mode-wake-lock-a11y.md) | Reading mode, wake lock, splash and a11y audit | Accepted |
 | [016](016-ui-language-i18n.md) | UI language and the i18n layer | Accepted |
+| [017](017-local-graph-and-family-tree.md) | Local graph and family tree | Accepted |

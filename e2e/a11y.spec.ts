@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { addCharacter, backToList, expect, open, test } from './helpers.ts'
+import { addCharacter, backToList, expect, open, relate, test } from './helpers.ts'
 
 /** Runs axe on the page as it is; fails with a short list of what broke. */
 async function audit(page: Page, screen: string): Promise<void> {
@@ -78,6 +78,21 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.reload()
       await expect(page.getByText('What are you reading now?')).toBeVisible()
       await audit(page, 'launch picker')
+    })
+
+    test('a11y: graph and family tree', async ({ page }) => {
+      await open(page, 'Dune')
+      await addCharacter(page, 'Leto')
+      await backToList(page)
+      await addCharacter(page, 'Paul')
+      await relate(page, 'Parent mother / father', 'Leto')
+      await page.getByRole('link', { name: 'Graph' }).click()
+      await expect(page.locator('.canvas canvas').first()).toBeVisible()
+      await audit(page, 'graph')
+      await page.getByRole('link', { name: '‹ Paul' }).click()
+      await page.getByRole('link', { name: 'Family tree' }).click()
+      await expect(page.locator('.canvas canvas').first()).toBeVisible()
+      await audit(page, 'family tree')
     })
 
     test('a11y: settings and a card in Russian', async ({ page }) => {

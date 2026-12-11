@@ -17,10 +17,11 @@
     type RelationView,
     type Role,
   } from '../domain/relation'
+  import { hasKinship } from '../domain/familyTree'
   import { groupOrderFor, relationType, typeChoices } from '../domain/relationTypes'
   import { CUSTOM_TYPE, type EntryKind, type Id, type Relation, type Work } from '../domain/types'
   import { t } from '../i18n'
-  import { entryHref, relateHref } from '../router'
+  import { entryHref, graphHref, relateHref, treeHref } from '../router'
   import type { Repo } from '../storage/repo'
   import { showToast } from './toast'
 
@@ -42,6 +43,8 @@
   /** A group card lists its members apart from other relations. */
   let isGroup = $derived(kind === 'group')
   let parts = $derived(isGroup ? splitMembers(views) : { members: [], rest: views })
+  /** The family tree is offered only to characters with family. */
+  let showTree = $derived(kind === 'character' && hasKinship(entryId, $relations ?? [], $entries ?? []))
   let suggestions = $derived(customWordSuggestions($relations ?? []))
   let isSeries = $derived(works.length > 1)
   let typeGroups = $derived(order.map((group) => ({ group, choices: typeChoices(group) })))
@@ -231,15 +234,30 @@
   </section>
 {/if}
 
+{#snippet graphLinks()}
+  <span class="views">
+    <a href={graphHref(entryId)}>{$t('relation.graph')}</a>
+    {#if showTree}<a href={treeHref(entryId)}>{$t('relation.tree')}</a>{/if}
+  </span>
+{/snippet}
+
 {#if parts.rest.length}
   <section class="relations" aria-label={$t('relation.relations')}>
-    <h2 class="small-caps">{$t('relation.relations')}</h2>
+    <div class="head">
+      <h2 class="small-caps">{$t('relation.relations')}</h2>
+      {@render graphLinks()}
+    </div>
     {@render chipList(parts.rest, false)}
   </section>
+{:else if views.length}
+  <div class="head">{@render graphLinks()}</div>
 {/if}
 
 <style>
   .relations, .members { margin-top: 1.1rem; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
+  .views { display: flex; gap: 1rem; margin-left: auto; }
+  .views a { display: inline-block; min-height: var(--tap); line-height: var(--tap); color: var(--accent); font-size: 0.95rem; }
   .add-member { display: inline-block; margin-top: 0.25rem; min-height: var(--tap); line-height: var(--tap); color: var(--accent); }
   h2 { font-size: 1rem; font-weight: normal; color: var(--ink-faded); margin: 0 0 0.35rem; }
   .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }

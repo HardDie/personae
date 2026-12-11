@@ -65,6 +65,7 @@ Use options 1, 4, 6 and 8.
    3. Also library, book, settings, trash and the launch picker.
    4. Each screen in light and night.
    5. No rule is disabled.
+   6. Also the graph and the family tree; see [017](017-local-graph-and-family-tree.md).
 5. Manual pass.
    1. Links and buttons share a gilt `:focus-visible` ring.
    2. Tag remove and Recent chips grew to 45 px.

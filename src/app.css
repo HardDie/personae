@@ -45,6 +45,12 @@
   --accent-ink: #f4ecd8;
   --gilt: #957543; /* 3:1 on paper: focus rings, selected borders */
   --danger: #8f2a1d;
+  /* Graph lines by relation group; each 4:1 or more on paper. ADR 017. */
+  --rel-family: #7a2e2e;
+  --rel-friendly: #3d6b45;
+  --rel-hostile: #a3501a;
+  --rel-other: #6b5d4f;
+  --rel-link: #2f5f86;
 
   --serif: 'Literata', 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   --radius: 6px;
@@ -73,6 +79,11 @@
   --accent-ink: #1e1a16;
   --gilt: #b08d57;
   --danger: #e07a62;
+  --rel-family: #cc7464;
+  --rel-friendly: #8db57f;
+  --rel-hostile: #e8a04f;
+  --rel-other: #a89a85;
+  --rel-link: #7fa9cf;
 
   color-scheme: dark;
 }

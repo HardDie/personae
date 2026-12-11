@@ -221,9 +221,18 @@ Split in two steps: 7a the look, 7b focus and polish.
 
 ## Phase 9 — Visualization
 
-1. Local graph on the character card (12.2.1).
-2. Family tree (12.2.2).
-3. Full universe graph (12.2.3).
+1. ✅ Local graph on the character card (12.2.1); phase 9a, see [ADR 017](architecture/017-local-graph-and-family-tree.md).
+   1. "Graph" link by the card's Relations heading; own screen.
+   2. One step: the entry, its neighbours, lines among them.
+   3. Lines coloured by group; foes dashed, links dotted; a legend.
+   4. Tapping a node opens its card.
+   5. Cytoscape.js in a lazy chunk, precached for offline.
+   6. A 2-step toggle was tried and dropped: too crowded at 390 px.
+2. ✅ Family tree (12.2.2); phase 9a.
+   1. Characters only; two generations up and two down.
+   2. Offered only when the character has family.
+3. ⏳ Deferred: full universe graph with zoom, pan, filters (12.2.3); phase 9b.
+4. ⏳ Deferred: a text alternative for screen readers; the author chose none.
 
 ## Phase 10 — Russian UI
 

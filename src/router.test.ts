@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { entryHref, mergeHref, parseHash, relateHref, workHref } from './router'
+import { entryHref, graphHref, mergeHref, parseHash, relateHref, treeHref, workHref } from './router'
 
 describe('parseHash', () => {
   it('parses home for empty or unknown hashes', () => {
@@ -33,5 +33,12 @@ describe('parseHash', () => {
     expect(parseHash('#/trash')).toEqual({ name: 'trash' })
     expect(mergeHref('a b')).toBe('#/entry/a%20b/merge')
     expect(parseHash(mergeHref('a b'))).toEqual({ name: 'merge', id: 'a b' })
+  })
+
+  it('round-trips graph and family tree links', () => {
+    expect(graphHref('a b')).toBe('#/entry/a%20b/graph')
+    expect(parseHash(graphHref('a b'))).toEqual({ name: 'graph', id: 'a b' })
+    expect(treeHref('a')).toBe('#/entry/a/tree')
+    expect(parseHash(treeHref('a b/c'))).toEqual({ name: 'tree', id: 'a b/c' })
   })
 })

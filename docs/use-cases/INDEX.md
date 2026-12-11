@@ -41,3 +41,5 @@
 | UC-37 | Reading mode | `src/ui/Home.svelte`, `src/storage/repo.ts` | Implemented | [uc-37](look/uc-37-reading-mode.md) |
 | UC-38 | Keep the screen awake | `src/ui/Settings.svelte`, `src/pwa/wakeLock.ts` | Implemented | [uc-38](look/uc-38-keep-screen-awake.md) |
 | UC-39 | Switch the language | `src/ui/Settings.svelte`, `src/ui/language.ts` | Implemented | [uc-39](look/uc-39-switch-language.md) |
+| UC-40 | See an entry's relations as a graph | `src/ui/GraphScreen.svelte`, `src/domain/graph.ts` | Implemented | [uc-40](graphs/uc-40-local-graph.md) |
+| UC-41 | See a character's family tree | `src/ui/GraphScreen.svelte`, `src/domain/familyTree.ts` | Implemented | [uc-41](graphs/uc-41-family-tree.md) |

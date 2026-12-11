@@ -11,6 +11,7 @@
   import BackupReminder from './BackupReminder.svelte'
   import BulkAdd from './BulkAdd.svelte'
   import EntryCard from './EntryCard.svelte'
+  import GraphScreen from './GraphScreen.svelte'
   import Home from './Home.svelte'
   import InstallBanner from './InstallBanner.svelte'
   import Library from './Library.svelte'
@@ -90,6 +91,8 @@
         {#key route.id + (route.role ?? '')}<RelationPicker {repo} id={route.id} preset={route.role} />{/key}
       {:else if route.name === 'work'}
         {#key route.id}<WorkCard {repo} id={route.id} />{/key}
+      {:else if route.name === 'graph' || route.name === 'tree'}
+        {#key route.name + route.id}<GraphScreen {repo} id={route.id} mode={route.name} />{/key}
       {:else if route.name === 'merge'}
         {#key route.id}<MergePicker {repo} id={route.id} />{/key}
       {:else if route.name === 'trash'}
