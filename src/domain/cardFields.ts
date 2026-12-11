@@ -18,20 +18,6 @@ export const CARD_FIELDS: CardField[] = [
   'appearance',
 ]
 
-export const CARD_FIELD_LABEL: Record<CardField, string> = {
-  aliases: 'Also known as',
-  summary: 'Who is it',
-  status: 'Status',
-  gender: 'Gender',
-  race: 'Race / species',
-  age: 'Age',
-  occupation: 'Occupation',
-  location: 'Location',
-  tags: 'Tags',
-  firstSeen: 'First seen',
-  appearance: 'Appearance',
-}
-
 /** A new series, and every series made before card fields existed. */
 export const DEFAULT_CARD_FIELDS: CardField[] = ['aliases', 'summary']
 

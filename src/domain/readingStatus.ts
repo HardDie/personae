@@ -4,12 +4,6 @@ import type { Id, ReadingStatus, Work } from './types'
 /** Order of the choice on the book's screen. */
 export const READING_STATUSES: readonly ReadingStatus[] = ['reading', 'paused', 'finished', 'new']
 
-export const READING_STATUS_LABEL: Record<ReadingStatus, string> = {
-  reading: 'Reading',
-  paused: 'Paused',
-  finished: 'Finished',
-  new: 'New',
-}
 
 export function isReadingStatus(value: unknown): value is ReadingStatus {
   return READING_STATUSES.includes(value as ReadingStatus)

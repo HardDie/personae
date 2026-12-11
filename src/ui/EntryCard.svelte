@@ -1,13 +1,14 @@
 <script lang="ts">
   import { flushSync, onDestroy, onMount } from 'svelte'
   import { aliases, mainName, makeFirstSeen, parseAliases, withNames } from '../domain/entry'
-  import { fieldsForKind, KIND_PLURAL, KIND_WORD, KINDS, SUMMARY_HINT } from '../domain/kinds'
+  import { fieldsForKind, KINDS } from '../domain/kinds'
   import { scopedName, setScopedName } from '../domain/names'
   import { addNote, editNote, newestFirst } from '../domain/notes'
   import { raceSuggestions, tagSuggestions } from '../domain/suggest'
   import { addTag, removeTag } from '../domain/tags'
   import type { CardField, Entry, EntryKind, Gender, Id, LifeStatus, NoteItem, Work } from '../domain/types'
   import { activeEdition } from '../domain/work'
+  import { t } from '../i18n'
   import { entryHref, mergeHref, relateHref, workHref } from '../router'
   import type { Repo } from '../storage/repo'
   import BottomBar from './BottomBar.svelte'
@@ -221,8 +222,8 @@
     await repo.deleteEntry(removedId)
     location.hash = '#/'
     showToast({
-      message: `“${removedName}” deleted`,
-      actionLabel: 'Undo',
+      message: $t('card.deleted', { name: removedName }),
+      actionLabel: $t('common.undo'),
       action: async () => {
         await repo.restoreEntry(removedId)
         location.hash = entryHref(removedId)
@@ -231,27 +232,27 @@
   }
 </script>
 
-<nav><a href="#/" class="back">‹ All {KIND_PLURAL[kind]}</a></nav>
+<nav><a href="#/" class="back">‹ {$t(`list.all.${kind}`)}</a></nav>
 
 {#if missing}
-  <p class="missing">This entry does not exist.</p>
+  <p class="missing">{$t('card.missing')}</p>
 {:else if entry}
   <article>
     <div class="title-row">
-      <input class="title small-caps" bind:value={name} oninput={changed} aria-label="Name" />
+      <input class="title small-caps" bind:value={name} oninput={changed} aria-label={$t('card.name')} />
       <button
         type="button"
         class="kind small-caps"
-        aria-label="Kind: {KIND_WORD[kind]}"
+        aria-label={$t('card.kindIs', { kind: $t(`kind.word.${kind}`) })}
         aria-expanded={kindOpen}
-        onclick={() => (kindOpen = !kindOpen)}>{KIND_WORD[kind]}</button
+        onclick={() => (kindOpen = !kindOpen)}>{$t(`kind.word.${kind}`)}</button
       >
     </div>
     {#if kindOpen}
-      <div class="kinds" role="radiogroup" aria-label="Kind">
+      <div class="kinds" role="radiogroup" aria-label={$t('card.kind')}>
         {#each KINDS as k (k)}
           <button type="button" role="radio" aria-checked={k === kind} class:on={k === kind} onclick={() => chooseKind(k)}>
-            {KIND_WORD[k]}
+            {$t(`kind.word.${k}`)}
           </button>
         {/each}
       </div>
@@ -259,22 +260,22 @@
 
     {#if shows('aliases')}
       <label>
-        <span class="small-caps">Also known as</span>
-        <input bind:value={aliasText} oninput={changed} placeholder="Nicknames, titles; use commas" />
+        <span class="small-caps">{$t('field.aliases')}</span>
+        <input bind:value={aliasText} oninput={changed} placeholder={$t('card.aliasesHint')} />
       </label>
     {/if}
 
     {#each editionSlots as slot (slot.key)}
       <label>
-        <span class="small-caps">Name in {slot.work.title} · {slot.edition.label}</span>
+        <span class="small-caps">{$t('card.nameIn', { work: slot.work.title, edition: slot.edition.label })}</span>
         <input bind:value={editionNames[slot.key]} oninput={changed} placeholder={name} />
       </label>
     {/each}
 
     {#if shows('summary')}
       <label>
-        <span class="small-caps">Who is it</span>
-        <input bind:value={summary} oninput={changed} placeholder={SUMMARY_HINT[kind]} />
+        <span class="small-caps">{$t('field.summary')}</span>
+        <input bind:value={summary} oninput={changed} placeholder={$t(`card.summaryHint.${kind}`)} />
       </label>
     {/if}
 
@@ -286,7 +287,7 @@
             {#if where}<span class="where small-caps">{where}</span>{/if}
             <textarea
               class="note"
-              aria-label="Note"
+              aria-label={$t('card.note')}
               rows="2"
               value={note.text}
               onchange={(e) => changeNote(note.id, e.currentTarget.value)}
@@ -302,34 +303,34 @@
       <div class="grid">
         {#if shows('status')}
           <label>
-            <span class="small-caps">Status</span>
+            <span class="small-caps">{$t('field.status')}</span>
             <select bind:value={status} onchange={changed}>
-              <option value="unknown">Unknown</option>
-              <option value="alive">Alive</option>
-              <option value="dead">Dead</option>
+              <option value="unknown">{$t('lifeStatus.unknown')}</option>
+              <option value="alive">{$t('lifeStatus.alive')}</option>
+              <option value="dead">{$t('lifeStatus.dead')}</option>
             </select>
           </label>
         {/if}
         {#if shows('gender')}
           <label>
-            <span class="small-caps">Gender</span>
+            <span class="small-caps">{$t('field.gender')}</span>
             <select bind:value={gender} onchange={changed}>
-              <option value="unknown">Unknown</option>
-              <option value="female">Female</option>
-              <option value="male">Male</option>
+              <option value="unknown">{$t('gender.unknown')}</option>
+              <option value="female">{$t('gender.female')}</option>
+              <option value="male">{$t('gender.male')}</option>
             </select>
           </label>
         {/if}
         {#if shows('race')}
           <label>
-            <span class="small-caps">Race / species</span>
-            <input bind:value={race} oninput={changed} list="race-options" placeholder="human, elf…" />
+            <span class="small-caps">{$t('field.race')}</span>
+            <input bind:value={race} oninput={changed} list="race-options" placeholder={$t('card.raceHint')} />
           </label>
         {/if}
         {#if shows('age')}
           <label>
-            <span class="small-caps">Age</span>
-            <input bind:value={age} oninput={changed} placeholder="about 40" />
+            <span class="small-caps">{$t('field.age')}</span>
+            <input bind:value={age} oninput={changed} placeholder={$t('card.ageHint')} />
           </label>
         {/if}
       </div>
@@ -340,26 +341,26 @@
 
     {#if shows('occupation')}
       <label>
-        <span class="small-caps">Occupation</span>
-        <input bind:value={occupation} oninput={changed} placeholder="Title, job, role" />
+        <span class="small-caps">{$t('field.occupation')}</span>
+        <input bind:value={occupation} oninput={changed} placeholder={$t('card.occupationHint')} />
       </label>
     {/if}
 
     {#if shows('location')}
       <label>
-        <span class="small-caps">Location</span>
-        <input bind:value={whereabouts} oninput={changed} placeholder="Where they live or are now" />
+        <span class="small-caps">{$t('field.location')}</span>
+        <input bind:value={whereabouts} oninput={changed} placeholder={$t('card.locationHint')} />
       </label>
     {/if}
 
     {#if shows('tags')}
       <div class="field">
-        <label for="tag-input" class="small-caps">Tags</label>
+        <label for="tag-input" class="small-caps">{$t('field.tags')}</label>
         {#if tags.length}
           <ul class="tags">
             {#each tags as tag (tag)}
               <li>
-                {tag}<button type="button" aria-label="Remove tag {tag}" onclick={() => dropTag(tag)}>×</button>
+                {tag}<button type="button" aria-label={$t('card.removeTag', { tag })} onclick={() => dropTag(tag)}>×</button>
               </li>
             {/each}
           </ul>
@@ -371,44 +372,44 @@
           onblur={() => tagInput.trim() && commitTag()}
           list="tag-options"
           enterkeyhint="done"
-          placeholder="Add a tag: main, villain"
+          placeholder={$t('card.tagHint')}
         />
         <datalist id="tag-options">
-          {#each tagOptions.filter((t) => !tags.includes(t)) as option (option)}<option value={option}></option>{/each}
+          {#each tagOptions.filter((o) => !tags.includes(o)) as option (option)}<option value={option}></option>{/each}
         </datalist>
       </div>
     {/if}
 
     {#if shows('firstSeen')}
       <div class="field">
-        <span class="small-caps caption">First seen</span>
+        <span class="small-caps caption">{$t('field.firstSeen')}</span>
         <div class="quick-row">
           {#if isSeries}
-            <select bind:value={firstSeenWorkId} onchange={changed} aria-label="First seen in">
+            <select bind:value={firstSeenWorkId} onchange={changed} aria-label={$t('card.firstSeenIn')}>
               <option value="">—</option>
               {#each works as work (work.id)}<option value={work.id}>{work.title}</option>{/each}
             </select>
           {/if}
-          <input bind:value={firstSeenPlace} oninput={firstSeenPlaceInput} aria-label="First seen at" placeholder="p. 12, ch. 1" />
+          <input bind:value={firstSeenPlace} oninput={firstSeenPlaceInput} aria-label={$t('card.firstSeenAt')} placeholder={$t('card.firstSeenHint')} />
         </div>
       </div>
     {/if}
 
     {#if shows('appearance')}
       <label>
-        <span class="small-caps">Appearance</span>
-        <textarea bind:value={appearance} oninput={changed} placeholder="Tall, red hair, scar over the left eye…"></textarea>
+        <span class="small-caps">{$t('field.appearance')}</span>
+        <textarea bind:value={appearance} oninput={changed} placeholder={$t('card.appearanceHint')}></textarea>
       </label>
     {/if}
 
     <label>
-      <span class="small-caps">Notes</span>
-      <textarea bind:value={notes} oninput={changed} rows="6" placeholder="Longer notes: background, theories"></textarea>
+      <span class="small-caps">{$t('card.notes')}</span>
+      <textarea bind:value={notes} oninput={changed} rows="6" placeholder={$t('card.notesHint')}></textarea>
     </label>
 
     {#if isSeries}
       <fieldset>
-        <legend class="small-caps">Appears in</legend>
+        <legend class="small-caps">{$t('card.appearsIn')}</legend>
         {#each works as work (work.id)}
           <label class="check">
             <input type="checkbox" checked={workIds.includes(work.id)} onchange={(e) => toggleWork(work.id, e.currentTarget.checked)} />
@@ -419,29 +420,29 @@
     {/if}
 
     {#if settingsWork}
-      <a class="more" href={workHref(settingsWork.id)}>More fields…</a>
+      <a class="more" href={workHref(settingsWork.id)}>{$t('card.moreFields')}</a>
     {/if}
 
     <div class="ornament">❦</div>
 
-    <a class="button merge" href={mergeHref(entry.id)}>Merge into…</a>
-    <button class="delete" onclick={remove}>Delete {KIND_WORD[kind]}</button>
+    <a class="button merge" href={mergeHref(entry.id)}>{$t('card.mergeInto')}</a>
+    <button class="delete" onclick={remove}>{$t(`card.delete.${kind}`)}</button>
   </article>
 
   <BottomBar>
     {#if composing}
       <form class="quick" onsubmit={addQuickNote}>
-        <textarea bind:this={noteBox} bind:value={noteText} rows="2" aria-label="Quick note" placeholder="What you just learned…"></textarea>
+        <textarea bind:this={noteBox} bind:value={noteText} rows="2" aria-label={$t('card.quickNote')} placeholder={$t('card.quickNoteHint')}></textarea>
         <div class="quick-row">
-          <input bind:value={notePlace} aria-label="Page or chapter" placeholder="p. 212, ch. 5" />
-          <button type="button" aria-label="Close" onclick={() => (composing = false)}>×</button>
-          <button class="primary" type="submit" disabled={!noteText.trim()}>Save note</button>
+          <input bind:value={notePlace} aria-label={$t('card.pageOrChapter')} placeholder={$t('card.pageHint')} />
+          <button type="button" aria-label={$t('common.close')} onclick={() => (composing = false)}>×</button>
+          <button class="primary" type="submit" disabled={!noteText.trim()}>{$t('card.saveNote')}</button>
         </div>
       </form>
     {:else}
       <div class="actions">
-        <a class="button" href={relateHref(entry.id)}>Relate</a>
-        <button class="primary" onclick={openComposer}>Add note</button>
+        <a class="button" href={relateHref(entry.id)}>{$t('card.relate')}</a>
+        <button class="primary" onclick={openComposer}>{$t('card.addNote')}</button>
       </div>
     {/if}
   </BottomBar>

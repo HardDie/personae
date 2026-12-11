@@ -1,7 +1,8 @@
 <script lang="ts">
   import { liveQuery } from 'dexie'
   import { createMany, planBulkAdd } from '../domain/bulk'
-  import { activeKind, KIND_PLURAL, KIND_WORD } from '../domain/kinds'
+  import { activeKind } from '../domain/kinds'
+  import { t } from '../i18n'
   import type { Repo } from '../storage/repo'
   import BottomBar from './BottomBar.svelte'
   import { listKind } from './listFilter'
@@ -20,7 +21,6 @@
   let count = $derived(plan.toAdd.length)
   /** New entries get the kind of the list tab this screen was opened from. */
   let kind = $derived(activeKind($listKind, entries))
-  const noun = (n: number) => (n === 1 ? KIND_WORD[kind] : KIND_PLURAL[kind])
 
   async function add() {
     if (!$context || count === 0 || busy) return
@@ -31,35 +31,35 @@
     const place = await repo.getLastPlace(work.id)
     await repo.addEntries(createMany(names, universe.id, work.id, place, Date.now(), kind))
     location.hash = '#/'
-    showToast({ message: `Added ${names.length} ${noun(names.length)}` })
+    showToast({ message: $t(`bulk.added.${kind}`, { n: names.length }) })
   }
 </script>
 
-<nav><a href="#/" class="back">‹ All {KIND_PLURAL[kind]}</a></nav>
+<nav><a href="#/" class="back">‹ {$t(`list.all.${kind}`)}</a></nav>
 
-<h1 class="small-caps">Add many {KIND_PLURAL[kind]}</h1>
+<h1 class="small-caps">{$t(`bulk.title.${kind}`)}</h1>
 {#if $context}
-  <p class="hint">One name per line, e.g. a cast list. They are added to “{$context.work.title}”.</p>
+  <p class="hint">{$t('bulk.hint', { title: $context.work.title })}</p>
 {/if}
 
-<textarea bind:value={text} rows="8" aria-label="Names, one per line" placeholder={'Arya Stark\nBran Stark\nSansa Stark'}></textarea>
+<textarea bind:value={text} rows="8" aria-label={$t('bulk.names')} placeholder={$t('bulk.namesHint')}></textarea>
 
 {#if count}
   <section>
-    <h2 class="small-caps">New ({count})</h2>
+    <h2 class="small-caps">{$t('bulk.new', { n: count })}</h2>
     <ul class="new">{#each plan.toAdd as name (name)}<li>{name}</li>{/each}</ul>
   </section>
 {/if}
 {#if plan.existing.length}
   <section>
-    <h2 class="small-caps">Already there, skipped ({plan.existing.length})</h2>
+    <h2 class="small-caps">{$t('bulk.skipped', { n: plan.existing.length })}</h2>
     <ul class="existing">{#each plan.existing as name (name)}<li>{name}</li>{/each}</ul>
   </section>
 {/if}
 
 <BottomBar>
   <button class="primary add" disabled={count === 0 || busy} onclick={add}>
-    {count ? `Add ${count} ${noun(count)}` : `Add ${KIND_PLURAL[kind]}`}
+    {count ? $t(`bulk.addCount.${kind}`, { n: count }) : $t(`bulk.add.${kind}`)}
   </button>
 </BottomBar>
 

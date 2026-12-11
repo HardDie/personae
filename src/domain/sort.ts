@@ -5,12 +5,6 @@ export type SortKey = 'name' | 'added' | 'viewed' | 'firstSeen'
 
 export const SORT_KEYS: SortKey[] = ['name', 'added', 'viewed', 'firstSeen']
 
-export const SORT_LABEL: Record<SortKey, string> = {
-  name: 'Name',
-  added: 'Recently added',
-  viewed: 'Recently viewed',
-  firstSeen: 'First seen',
-}
 
 export function isSortKey(value: unknown): value is SortKey {
   return SORT_KEYS.includes(value as SortKey)

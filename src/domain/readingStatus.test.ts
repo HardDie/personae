@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isReadingStatus, launchChoices, READING_STATUS_LABEL, READING_STATUSES, readingAfterUpgrade, shouldAskOnLaunch, statusOnAdd } from './readingStatus'
+import { isReadingStatus, launchChoices, READING_STATUSES, readingAfterUpgrade, shouldAskOnLaunch, statusOnAdd } from './readingStatus'
 import type { ReadingStatus, Work } from './types'
 
 const w = (id: string, status: ReadingStatus, createdAt: number, deletedAt?: number): Work => ({
@@ -7,9 +7,8 @@ const w = (id: string, status: ReadingStatus, createdAt: number, deletedAt?: num
 })
 
 describe('statuses', () => {
-  it('lists four statuses with labels, Reading first', () => {
+  it('lists four statuses, Reading first', () => {
     expect(READING_STATUSES).toEqual(['reading', 'paused', 'finished', 'new'])
-    expect(READING_STATUSES.map((s) => READING_STATUS_LABEL[s])).toEqual(['Reading', 'Paused', 'Finished', 'New'])
   })
 
   it('recognises known statuses only', () => {

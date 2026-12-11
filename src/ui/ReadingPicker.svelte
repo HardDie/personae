@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import type { Id, Work } from '../domain/types'
-  import { activeEdition, WORK_TYPE_LABEL } from '../domain/work'
+  import { activeEdition } from '../domain/work'
+  import { t } from '../i18n'
   import type { Repo } from '../storage/repo'
 
   /** Asked on launch when several works are Reading; `onPicked` shows Home. */
@@ -28,22 +29,22 @@
 </script>
 
 <section class="picker">
-  <h1 class="small-caps">What are you reading now?</h1>
+  <h1 class="small-caps">{$t('launch.title')}</h1>
   <ul>
     {#each choices as work (work.id)}
       {@const edition = activeEdition(work)}
       <li>
         <button type="button" onclick={() => pick(work.id)}>
           <span class="title">{work.title}</span>
-          {#if work.id === currentId}<span class="last small-caps">last read</span>{/if}
+          {#if work.id === currentId}<span class="last small-caps">{$t('launch.lastRead')}</span>{/if}
           <span class="meta">
-            {WORK_TYPE_LABEL[work.type]}{#if edition}{' · '}{edition.label}{/if}{#if seriesOf[work.universeId]}{' · '}{seriesOf[work.universeId]}{/if}
+            {$t(`workType.${work.type}`)}{#if edition}{' · '}{edition.label}{/if}{#if seriesOf[work.universeId]}{' · '}{seriesOf[work.universeId]}{/if}
           </span>
         </button>
       </li>
     {/each}
   </ul>
-  <p class="other">Something else? <a href="#/library">Open the library</a></p>
+  <p class="other">{$t('launch.other')} <a href="#/library">{$t('launch.openLibrary')}</a></p>
 </section>
 
 <style>

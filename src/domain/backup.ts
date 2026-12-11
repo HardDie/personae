@@ -29,7 +29,18 @@ export interface BackupFile extends BackupData {
   exportedAt: number
 }
 
-export class BackupError extends Error {}
+/** Why a file is not a usable backup; the UI words it. */
+export type BackupProblem = 'not-json' | 'not-backup' | 'newer' | 'damaged'
+
+export class BackupError extends Error {
+  /** `field`: the damaged list, for `damaged`. */
+  constructor(
+    readonly problem: BackupProblem,
+    readonly field = '',
+  ) {
+    super(field ? `${problem}: ${field}` : problem)
+  }
+}
 
 export function createBackup(data: BackupData, now = Date.now()): BackupFile {
   return { app: BACKUP_APP, schemaVersion: BACKUP_SCHEMA_VERSION, exportedAt: now, ...data }
@@ -57,24 +68,24 @@ function isMeta(value: unknown): value is Meta {
 
 function records<T extends Meta>(value: unknown, field: string): T[] {
   if (!Array.isArray(value) || !value.every(isMeta)) {
-    throw new BackupError(`The file is damaged: "${field}" is not a list of records.`)
+    throw new BackupError('damaged', field)
   }
   return value as T[]
 }
 
-/** Parses and checks a backup file's text. Throws BackupError with a readable message. */
+/** Parses and checks a backup file's text. Throws BackupError with the problem. */
 export function parseBackup(text: string): BackupFile {
   let raw: Partial<BackupFile>
   try {
     raw = JSON.parse(text)
   } catch {
-    throw new BackupError('This is not a Personae backup: the file is not JSON.')
+    throw new BackupError('not-json')
   }
   if (!raw || raw.app !== BACKUP_APP) {
-    throw new BackupError('This is not a Personae backup.')
+    throw new BackupError('not-backup')
   }
   if (typeof raw.schemaVersion !== 'number' || raw.schemaVersion > BACKUP_SCHEMA_VERSION) {
-    throw new BackupError('This backup was made by a newer version of Personae. Update the app first.')
+    throw new BackupError('newer')
   }
   const works = records<Work>(raw.works, 'works').map(upgradeWork)
   return {

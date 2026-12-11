@@ -1,73 +1,45 @@
-import type { EntryKind, Gender, RelationGroup } from './types'
+import type { EntryKind, RelationGroup } from './types'
 
-/** Words for one side of a relation: neutral, plus gendered forms for kinship. */
-export interface Words {
-  neutral: string
-  female?: string
-  male?: string
-}
-
-/** A built-in relation type. `inverse` is its own id for symmetric types. */
+/** A built-in relation type. `inverse` is its own id for symmetric types. Words live in `src/i18n`. */
 export interface RelationType {
   id: string
   inverse: string
   group: RelationGroup
-  words: Words
 }
 
-const w = (neutral: string, female?: string, male?: string): Words => ({ neutral, female, male })
-
-/** Pairs [id, words, inverse id, inverse words]; a single side means symmetric. */
-type Spec = [string, Words] | [string, Words, string, Words]
+/** [id, inverse id]; a single id means symmetric. */
+type Spec = [string] | [string, string]
 
 const SPECS: Record<RelationGroup, Spec[]> = {
   family: [
-    ['parent', w('parent', 'mother', 'father'), 'child', w('child', 'daughter', 'son')],
-    ['sibling', w('sibling', 'sister', 'brother')],
-    ['spouse', w('spouse', 'wife', 'husband')],
-    ['grandparent', w('grandparent', 'grandmother', 'grandfather'), 'grandchild', w('grandchild', 'granddaughter', 'grandson')],
-    ['parent-sibling', w('aunt/uncle', 'aunt', 'uncle'), 'sibling-child', w('niece/nephew', 'niece', 'nephew')],
-    ['cousin', w('cousin')],
-    ['step-parent', w('step-parent', 'stepmother', 'stepfather'), 'step-child', w('step-child', 'stepdaughter', 'stepson')],
-    ['parent-in-law', w('parent-in-law', 'mother-in-law', 'father-in-law'), 'child-in-law', w('child-in-law', 'daughter-in-law', 'son-in-law')],
-    ['sibling-in-law', w('sibling-in-law', 'sister-in-law', 'brother-in-law')],
+    ['parent', 'child'],
+    ['sibling'],
+    ['spouse'],
+    ['grandparent', 'grandchild'],
+    ['parent-sibling', 'sibling-child'],
+    ['cousin'],
+    ['step-parent', 'step-child'],
+    ['parent-in-law', 'child-in-law'],
+    ['sibling-in-law'],
   ],
-  friendly: [
-    ['friend', w('friend')],
-    ['ally', w('ally')],
-    ['lover', w('lover')],
-    ['betrothed', w('betrothed')],
-    ['mentor', w('mentor'), 'student', w('student')],
-    ['guardian', w('guardian'), 'ward', w('ward')],
-  ],
-  hostile: [
-    ['enemy', w('enemy')],
-    ['rival', w('rival')],
-    ['killer', w('killer'), 'victim', w('victim')],
-  ],
-  other: [
-    ['colleague', w('colleague')],
-    ['master', w('master'), 'servant', w('servant')],
-    ['lord', w('lord', 'lady', 'lord'), 'vassal', w('vassal')],
-  ],
+  friendly: [['friend'], ['ally'], ['lover'], ['betrothed'], ['mentor', 'student'], ['guardian', 'ward']],
+  hostile: [['enemy'], ['rival'], ['killer', 'victim']],
+  other: [['colleague'], ['master', 'servant'], ['lord', 'vassal']],
   // "from is <word> to": Arya is member of House Stark. Chips show the card's own side.
   link: [
-    ['member-of', w('member of'), 'has-member', w('has member')],
-    ['lives-in', w('lives in'), 'home-of', w('home of')],
-    ['owns', w('owns'), 'owned-by', w('owned by')],
-    ['located-in', w('located in'), 'contains', w('contains')],
+    ['member-of', 'has-member'],
+    ['lives-in', 'home-of'],
+    ['owns', 'owned-by'],
+    ['located-in', 'contains'],
   ],
 }
 
 function build(): RelationType[] {
   const out: RelationType[] = []
   for (const [group, specs] of Object.entries(SPECS) as [RelationGroup, Spec[]][]) {
-    for (const [id, words, inverseId, inverseWords] of specs) {
-      if (inverseId && inverseWords) {
-        out.push({ id, inverse: inverseId, group, words }, { id: inverseId, inverse: id, group, words: inverseWords })
-      } else {
-        out.push({ id, inverse: id, group, words })
-      }
+    for (const [id, inverseId] of specs) {
+      if (inverseId) out.push({ id, inverse: inverseId, group }, { id: inverseId, inverse: id, group })
+      else out.push({ id, inverse: id, group })
     }
   }
   return out
@@ -80,14 +52,6 @@ const BY_ID = new Map(RELATION_TYPES.map((t) => [t.id, t]))
 
 export const GROUP_ORDER: readonly RelationGroup[] = ['family', 'friendly', 'hostile', 'other', 'link']
 
-export const GROUP_LABEL: Record<RelationGroup, string> = {
-  family: 'Family',
-  friendly: 'Friends',
-  hostile: 'Foes',
-  other: 'Other',
-  link: 'Links',
-}
-
 /** Picker and chip order for a card: links first on places, groups, items and terms. */
 export function groupOrderFor(kind: EntryKind): RelationGroup[] {
   return kind === 'character' ? [...GROUP_ORDER] : ['link', ...GROUP_ORDER.filter((g) => g !== 'link')]
@@ -98,39 +62,28 @@ export function relationType(id: string): RelationType | undefined {
   return BY_ID.get(id)
 }
 
-/** The word for one side, by the gender of the entry it describes. */
-export function wordFor(words: Words, gender: Gender): string {
-  return (gender === 'female' ? words.female : gender === 'male' ? words.male : undefined) ?? words.neutral
-}
-
-/** Picker hint: the gendered forms, e.g. "mother / father"; empty when the neutral word says it. */
-export function genderedHint(words: Words): string {
-  if (!words.female || !words.male || words.neutral.includes('/')) return ''
-  return `${words.female} / ${words.male}`
-}
-
 /**
- * The words shown for a role (what the other end is to the card).
+ * The type whose words are shown for a role (what the other end is to the card).
  * Kinship and the like describe the other end: "Mother · Catelyn".
  * Links describe the card's own side: "Member of · House Stark".
  */
-export function roleWords(roleType: string): Words | undefined {
+export function wordsTypeOf(roleType: string): string | undefined {
   const type = relationType(roleType)
   if (!type) return undefined
-  return type.group === 'link' ? relationType(type.inverse)?.words : type.words
+  return type.group === 'link' ? type.inverse : type.id
 }
 
-/** One picker button or editor option: the role to store and the words to show. */
+/** One picker button or editor option: the role to store and the type whose words show. */
 export interface TypeChoice {
   role: string
-  words: Words
+  wordsType: string
 }
 
 /** Choices of one group, in catalog order. A link button stores the reverse role. */
 export function typeChoices(group: RelationGroup): TypeChoice[] {
   return RELATION_TYPES.filter((t) => t.group === group).map((t) => ({
     role: group === 'link' ? t.inverse : t.id,
-    words: t.words,
+    wordsType: t.id,
   }))
 }
 

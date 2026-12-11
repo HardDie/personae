@@ -22,10 +22,7 @@ export function needsBackupReminder({ now, lastBackupAt, lastChangeAt, firstCrea
   return now - since >= days * DAY
 }
 
-/** "today", "yesterday", "5 days ago". */
-export function daysAgo(then: number, now: number): string {
-  const days = Math.floor((now - then) / DAY)
-  if (days <= 0) return 'today'
-  if (days === 1) return 'yesterday'
-  return `${days} days ago`
+/** Whole days from `then` to `now`; 0 for today, never negative. The UI says "today", "yesterday", "5 days ago". */
+export function daysSince(then: number, now: number): number {
+  return Math.max(0, Math.floor((now - then) / DAY))
 }

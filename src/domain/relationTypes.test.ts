@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { genderedHint, groupOrderFor, kindForNewEntry, RELATION_TYPES, relationType, roleWords, typeChoices, wordFor } from './relationTypes'
+import { groupOrderFor, kindForNewEntry, RELATION_TYPES, relationType, typeChoices, wordsTypeOf } from './relationTypes'
 
 describe('RELATION_TYPES', () => {
   it('has unique ids and consistent inverses in the same group', () => {
@@ -23,24 +23,6 @@ describe('RELATION_TYPES', () => {
   })
 })
 
-describe('wordFor', () => {
-  it('genders kinship words, falls back to neutral', () => {
-    const parent = relationType('parent')!.words
-    expect(wordFor(parent, 'female')).toBe('mother')
-    expect(wordFor(parent, 'male')).toBe('father')
-    expect(wordFor(parent, 'unknown')).toBe('parent')
-    expect(wordFor(relationType('friend')!.words, 'female')).toBe('friend')
-  })
-})
-
-describe('genderedHint', () => {
-  it('lists gendered forms unless the neutral word already does', () => {
-    expect(genderedHint(relationType('child')!.words)).toBe('daughter / son')
-    expect(genderedHint(relationType('parent-sibling')!.words)).toBe('')
-    expect(genderedHint(relationType('enemy')!.words)).toBe('')
-  })
-})
-
 describe('links', () => {
   it('are a fifth group of directed pairs', () => {
     expect(relationType('member-of')).toMatchObject({ group: 'link', inverse: 'has-member' })
@@ -50,16 +32,16 @@ describe('links', () => {
   })
 
   it('show the card side: the role "has member" reads "member of"', () => {
-    expect(roleWords('has-member')?.neutral).toBe('member of')
-    expect(roleWords('member-of')?.neutral).toBe('has member')
-    expect(roleWords('parent')?.neutral).toBe('parent')
-    expect(roleWords('nope')).toBeUndefined()
+    expect(wordsTypeOf('has-member')).toBe('member-of')
+    expect(wordsTypeOf('member-of')).toBe('has-member')
+    expect(wordsTypeOf('parent')).toBe('parent')
+    expect(wordsTypeOf('nope')).toBeUndefined()
   })
 
   it('picker choices store the reverse role for links only', () => {
-    expect(typeChoices('link')[0]).toEqual({ role: 'has-member', words: relationType('member-of')!.words })
+    expect(typeChoices('link')[0]).toEqual({ role: 'has-member', wordsType: 'member-of' })
     expect(typeChoices('family')[0].role).toBe('parent')
-    expect(typeChoices('link').map((c) => roleWords(c.role)?.neutral)).toEqual(typeChoices('link').map((c) => c.words.neutral))
+    expect(typeChoices('link').map((c) => wordsTypeOf(c.role))).toEqual(typeChoices('link').map((c) => c.wordsType))
   })
 
   it('come first on cards that are not characters', () => {

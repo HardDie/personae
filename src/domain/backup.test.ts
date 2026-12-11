@@ -19,17 +19,17 @@ describe('createBackup / parseBackup', () => {
 
   it('rejects non-JSON, foreign JSON and newer schema versions', () => {
     expect(() => parseBackup('not json')).toThrow(BackupError)
-    expect(() => parseBackup('{"hello":1}')).toThrow('not a Personae backup')
-    expect(() => parseBackup(JSON.stringify({ ...createBackup(data()), schemaVersion: 99 }))).toThrow('newer version')
+    expect(() => parseBackup('{"hello":1}')).toThrow('not-backup')
+    expect(() => parseBackup(JSON.stringify({ ...createBackup(data()), schemaVersion: 99 }))).toThrow('newer')
   })
 
   it('rejects damaged record lists', () => {
     const bad = { ...createBackup(data()), entries: [{ name: 'no id' }] }
-    expect(() => parseBackup(JSON.stringify(bad))).toThrow('"entries"')
+    expect(() => parseBackup(JSON.stringify(bad))).toThrow('damaged: entries')
     const missing = { ...createBackup(data()), works: undefined }
-    expect(() => parseBackup(JSON.stringify(missing))).toThrow('"works"')
+    expect(() => parseBackup(JSON.stringify(missing))).toThrow('damaged: works')
     const noRelations = { ...createBackup(data()), relations: undefined }
-    expect(() => parseBackup(JSON.stringify(noRelations))).toThrow('"relations"')
+    expect(() => parseBackup(JSON.stringify(noRelations))).toThrow('damaged: relations')
   })
 })
 

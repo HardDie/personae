@@ -39,4 +39,3 @@ export function activeEdition(work: Work): Edition | undefined {
   return work.editions.find((e) => e.id === work.activeEditionId)
 }
 
-export const WORK_TYPE_LABEL: Record<WorkType, string> = { book: 'Book', show: 'TV show' }

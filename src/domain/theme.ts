@@ -6,7 +6,6 @@ export type Theme = 'light' | 'night'
 
 export const THEME_CHOICES: readonly ThemeChoice[] = ['system', 'light', 'night']
 
-export const THEME_LABEL: Record<ThemeChoice, string> = { system: 'System', light: 'Light', night: 'Night' }
 
 /**
  * Per-device key in localStorage. The inline script in `index.html` reads it

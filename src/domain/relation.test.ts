@@ -10,14 +10,19 @@ import {
   otherEnd,
   relationsOf,
   roleOf,
-  roleWord,
-  scopeLabel,
+  relationScope,
+  type Role,
   splitMembers,
   withRole,
 } from './relation'
 import { groupOrderFor } from './relationTypes'
 import { mainName } from './entry'
 import type { Entry, Work } from './types'
+import { en } from '../i18n/en'
+import { roleWord } from '../i18n/words'
+
+/** Chip words in English, as the UI passes them. */
+const wordOf = (role: Role, other: Pick<Entry, 'gender'>) => roleWord(en.relationWords, role, other.gender, 'related')
 
 const person = (name: string, gender: Entry['gender'] = 'unknown'): Entry => ({ ...createCharacter('u', name), gender })
 const catelyn = person('Catelyn', 'female')
@@ -57,7 +62,7 @@ describe('createRelation / roleOf', () => {
     const r = { ...createRelation('u', arya.id, ned.id, { type: 'friend' }), type: 'pen-pal' }
     expect(roleOf(r, arya.id).type).toBe('pen-pal')
     expect(roleOf(r, ned.id).type).toBe('pen-pal')
-    expect(roleWord({ type: 'pen-pal' }, ned)).toBe('related')
+    expect(wordOf({ type: 'pen-pal' }, ned)).toBe('related')
   })
 })
 
@@ -81,10 +86,10 @@ describe('cleanRole / isCompleteRole', () => {
 
 describe('roleWord', () => {
   it('genders by the other end', () => {
-    expect(roleWord({ type: 'parent' }, catelyn)).toBe('mother')
-    expect(roleWord({ type: 'child' }, ned)).toBe('son')
-    expect(roleWord({ type: 'sibling' }, person('X'))).toBe('sibling')
-    expect(roleWord({ type: 'custom', label: 'liege' }, ned)).toBe('liege')
+    expect(wordOf({ type: 'parent' }, catelyn)).toBe('mother')
+    expect(wordOf({ type: 'child' }, ned)).toBe('son')
+    expect(wordOf({ type: 'sibling' }, person('X'))).toBe('sibling')
+    expect(wordOf({ type: 'custom', label: 'liege' }, ned)).toBe('liege')
   })
 })
 
@@ -118,10 +123,10 @@ describe('relationsOf', () => {
       { ...createRelation('u', arya.id, ned.id, { type: 'rival' }), deletedAt: 2 },
       createRelation('u', ned.id, catelyn.id, { type: 'spouse' }),
     ]
-    const views = relationsOf(arya.id, rels, [arya, ned, catelyn, gone], mainName)
+    const views = relationsOf(arya.id, rels, [arya, ned, catelyn, gone], mainName, wordOf)
     expect(views.map((v) => `${v.word} ${mainName(v.other)}`)).toEqual(['mother Catelyn', 'father Ned', 'friend Ned'])
     expect(views[0].group).toBe('family')
-    expect(relationsOf(catelyn.id, rels, [arya, ned, catelyn], mainName).map((v) => v.word)).toEqual(['daughter', 'husband'])
+    expect(relationsOf(catelyn.id, rels, [arya, ned, catelyn], mainName, wordOf).map((v) => v.word)).toEqual(['daughter', 'husband'])
   })
 })
 
@@ -138,8 +143,8 @@ describe('links', () => {
   const parent = createRelation('u', arya.id, ned.id, { type: 'parent' })
   const all = [arya, ned, stark, winterfell, north, ice]
   const rels = [member, home, owns, inside, parent]
-  const words = (id: string, order?: Parameters<typeof relationsOf>[4]) =>
-    relationsOf(id, rels, all, mainName, order).map((v) => `${v.word} ${mainName(v.other)}`)
+  const words = (id: string, order?: Parameters<typeof relationsOf>[5]) =>
+    relationsOf(id, rels, all, mainName, wordOf, order).map((v) => `${v.word} ${mainName(v.other)}`)
 
   it('read "from is <type> of to" like every relation', () => {
     expect(member).toMatchObject({ fromId: stark.id, toId: arya.id, type: 'has-member' })
@@ -158,29 +163,29 @@ describe('links', () => {
 
   it('come first with the place order', () => {
     const more = [...rels, createRelation('u', winterfell.id, ned.id, { type: 'friend' })]
-    expect(relationsOf(winterfell.id, more, all, mainName, groupOrderFor('place')).map((v) => v.group)).toEqual(['link', 'link', 'friendly'])
+    expect(relationsOf(winterfell.id, more, all, mainName, wordOf, groupOrderFor('place')).map((v) => v.group)).toEqual(['link', 'link', 'friendly'])
   })
 
   it('split a group card into members and the rest', () => {
     const enemy = createRelation('u', stark.id, ned.id, { type: 'enemy' })
-    const { members, rest } = splitMembers(relationsOf(stark.id, [...rels, enemy], all, mainName))
+    const { members, rest } = splitMembers(relationsOf(stark.id, [...rels, enemy], all, mainName, wordOf))
     expect(members.map((v) => mainName(v.other))).toEqual(['Arya'])
     expect(rest.map((v) => v.word)).toEqual(['enemy'])
   })
 })
 
-describe('scopeLabel', () => {
+describe('relationScope', () => {
   const work = (id: string, title: string, deletedAt?: number): Work =>
     ({ id, universeId: 'u', type: 'book', title, editions: [], status: 'new', createdAt: 0, updatedAt: 0, deletedAt })
   const works = [work('a', 'Book 1'), work('b', 'Book 3'), work('x', 'Gone', 1)]
 
   it('describes the work range', () => {
-    expect(scopeLabel({}, works)).toBe('')
-    expect(scopeLabel({ fromWorkId: 'a', untilWorkId: 'b' }, works)).toBe('Book 1 → Book 3')
-    expect(scopeLabel({ fromWorkId: 'a', untilWorkId: 'a' }, works)).toBe('Book 1')
-    expect(scopeLabel({ fromWorkId: 'b' }, works)).toBe('from Book 3')
-    expect(scopeLabel({ untilWorkId: 'a' }, works)).toBe('until Book 1')
-    expect(scopeLabel({ fromWorkId: 'x', untilWorkId: 'a' }, works)).toBe('until Book 1')
+    expect(relationScope({}, works)).toEqual({ kind: 'none' })
+    expect(relationScope({ fromWorkId: 'a', untilWorkId: 'b' }, works)).toEqual({ kind: 'range', from: 'Book 1', until: 'Book 3' })
+    expect(relationScope({ fromWorkId: 'a', untilWorkId: 'a' }, works)).toEqual({ kind: 'one', title: 'Book 1' })
+    expect(relationScope({ fromWorkId: 'b' }, works)).toEqual({ kind: 'from', title: 'Book 3' })
+    expect(relationScope({ untilWorkId: 'a' }, works)).toEqual({ kind: 'until', title: 'Book 1' })
+    expect(relationScope({ fromWorkId: 'x', untilWorkId: 'a' }, works)).toEqual({ kind: 'until', title: 'Book 1' })
   })
 })
 

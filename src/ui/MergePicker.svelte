@@ -2,18 +2,16 @@
   import { onMount } from 'svelte'
   import {
     JOINABLE_FIELDS,
-    MERGE_FIELD_LABEL,
     mergeConflicts,
     type MergeChoice,
     type MergeChoices,
     type MergeField,
   } from '../domain/combine'
-  import { KIND_WORD } from '../domain/kinds'
   import { displayName, type NameScope } from '../domain/names'
-  import { capitalize } from '../domain/relation'
   import { search } from '../domain/search'
-  import type { Entry, Id, Work } from '../domain/types'
+  import type { Entry, Gender, Id, LifeStatus, Work } from '../domain/types'
   import { activeEdition } from '../domain/work'
+  import { t } from '../i18n'
   import { entryHref } from '../router'
   import type { Repo } from '../storage/repo'
   import BottomBar from './BottomBar.svelte'
@@ -80,8 +78,8 @@
     const undo = await repo.mergeEntries(target.id, dropId, chosen)
     location.replace(entryHref(target.id))
     showToast({
-      message: `Merged into “${displayName(target, scope)}”`,
-      actionLabel: 'Undo',
+      message: $t('merge.done', { name: displayName(target, scope) }),
+      actionLabel: $t('common.undo'),
       action: async () => {
         await repo.undoMerge(undo)
         location.hash = entryHref(dropId)
@@ -96,8 +94,9 @@
 
   /** A value as the card shows it. */
   function shown(entry: Entry, field: MergeField): string {
-    const value = String(entry[field] ?? '').trim()
-    return field === 'gender' || field === 'status' ? capitalize(value) : value
+    if (field === 'gender') return $t(`gender.${entry.gender as Gender}`)
+    if (field === 'status') return $t(`lifeStatus.${entry.status as LifeStatus}`)
+    return String(entry[field] ?? '').trim()
   }
 
   function options(field: MergeField): { value: MergeChoice; text: string; who: string }[] {
@@ -106,32 +105,32 @@
       { value: 'keep', text: shown(keep, field), who: keepName },
       { value: 'drop', text: shown(me, field), who: myName },
     ]
-    if (JOINABLE_FIELDS.includes(field)) list.push({ value: 'both', text: '', who: 'Both, joined' })
+    if (JOINABLE_FIELDS.includes(field)) list.push({ value: 'both', text: '', who: $t('merge.both') })
     return list
   }
 </script>
 
 <nav>
-  <a href={entryHref(id)} class="back" onclick={(e) => { e.preventDefault(); back() }}>‹ {keep ? 'Pick another' : myName || 'Back'}</a>
+  <a href={entryHref(id)} class="back" onclick={(e) => { e.preventDefault(); back() }}>‹ {keep ? $t('merge.pickAnother') : myName || $t('common.back')}</a>
 </nav>
 
 {#if missing}
-  <p class="missing">This entry does not exist.</p>
+  <p class="missing">{$t('card.missing')}</p>
 {:else if me && !keep}
-  <h1 class="small-caps">Merge “{myName}” into…</h1>
-  <p class="hint">Pick the entry it really is. “{myName}” becomes one of its other names; notes and relations move over.</p>
+  <h1 class="small-caps">{$t('merge.title', { name: myName })}</h1>
+  <p class="hint">{$t('merge.hint', { name: myName })}</p>
 
   {#if others.length === 0}
-    <p class="empty">No other entries in this series.</p>
+    <p class="empty">{$t('merge.noOthers')}</p>
   {:else if results.length === 0}
-    <p class="empty">Nothing by that name.</p>
+    <p class="empty">{$t('home.nothingByName')}</p>
   {/if}
 
   <ul class="list">
     {#each results as other (other.id)}
       <li>
         <button type="button" onclick={() => pick(other)}>
-          {displayName(other, scope)}{#if other.kind !== 'character'}<span class="kind small-caps">{' '}{KIND_WORD[other.kind]}</span>{/if}
+          {displayName(other, scope)}{#if other.kind !== 'character'}<span class="kind small-caps">{' '}{$t(`kind.word.${other.kind}`)}</span>{/if}
         </button>
       </li>
     {/each}
@@ -139,16 +138,16 @@
 
   <BottomBar>
     <form onsubmit={submitSearch}>
-      <input type="search" placeholder="Find the entry to keep…" aria-label="Find the entry to keep" autocomplete="off" enterkeyhint="go" bind:value={query} />
+      <input type="search" placeholder="{$t('merge.find')}…" aria-label={$t('merge.find')} autocomplete="off" enterkeyhint="go" bind:value={query} />
     </form>
   </BottomBar>
 {:else if me && keep}
-  <h1 class="small-caps">Merge into “{keepName}”</h1>
-  <p class="hint">Both have a different value here. Pick what to keep; everything else is combined.</p>
+  <h1 class="small-caps">{$t('merge.into', { name: keepName })}</h1>
+  <p class="hint">{$t('merge.conflictHint')}</p>
 
   {#each conflicts as field (field)}
     <fieldset>
-      <legend class="small-caps">{MERGE_FIELD_LABEL[field]}</legend>
+      <legend class="small-caps">{$t(`mergeField.${field}`)}</legend>
       {#each options(field) as option (option.value)}
         <label class="choice" class:on={choices[field] === option.value}>
           <input type="radio" name={field} value={option.value} bind:group={choices[field]} />
@@ -162,8 +161,8 @@
   {/each}
 
   <div class="buttons">
-    <button class="primary" onclick={() => keep && merge(keep, $state.snapshot(choices))}>Merge</button>
-    <button onclick={back}>Back</button>
+    <button class="primary" onclick={() => keep && merge(keep, $state.snapshot(choices))}>{$t('merge.merge')}</button>
+    <button onclick={back}>{$t('common.back')}</button>
   </div>
 {/if}
 

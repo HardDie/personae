@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../i18n'
   import { detectPlatform, isStandalone, type InstallPromptEvent } from '../pwa/install'
 
   const platform = detectPlatform(navigator.userAgent, navigator.maxTouchPoints)
@@ -26,17 +27,16 @@
 {#if visible}
   <aside class="banner" role="note">
     <p>
-      <strong>Install Personae</strong> so your notes are safe — browsers may erase data of sites that
-      are not installed.
+      <strong>{$t('install.title')}</strong> {$t('install.why')}
       {#if platform === 'ios'}
-        Tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.
+        {$t('install.iosTap')} <strong>{$t('install.iosShare')}</strong> → <strong>{$t('install.iosAdd')}</strong>.
       {:else if !prompt}
-        Use the browser menu → <strong>Install app</strong> / <strong>Add to Home screen</strong>.
+        {$t('install.menu')} → <strong>{$t('install.menuInstall')}</strong> / <strong>{$t('install.menuAdd')}</strong>.
       {/if}
     </p>
     <div class="actions">
-      {#if prompt}<button class="primary" onclick={install}>Install</button>{/if}
-      <button onclick={hide}>Later</button>
+      {#if prompt}<button class="primary" onclick={install}>{$t('install.install')}</button>{/if}
+      <button onclick={hide}>{$t('install.later')}</button>
     </div>
   </aside>
 {/if}

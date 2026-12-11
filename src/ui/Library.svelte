@@ -3,7 +3,8 @@
   import { groupLibrary } from '../domain/library'
   import { statusOnAdd } from '../domain/readingStatus'
   import type { Id, WorkType } from '../domain/types'
-  import { activeEdition, createUniverse, createWork, WORK_TYPE_LABEL } from '../domain/work'
+  import { activeEdition, createUniverse, createWork } from '../domain/work'
+  import { t } from '../i18n'
   import { workHref } from '../router'
   import type { Repo } from '../storage/repo'
 
@@ -84,12 +85,12 @@
   }
 </script>
 
-<nav><a href="#/" class="back">‹ Characters</a></nav>
+<nav><a href="#/" class="back">‹ {$t('library.back')}</a></nav>
 
-<h1 class="small-caps">Library</h1>
+<h1 class="small-caps">{$t('library.title')}</h1>
 
 {#if $data && groups.length === 0}
-  <p class="intro">Add the book or TV show you are reading.</p>
+  <p class="intro">{$t('library.intro')}</p>
 {/if}
 
 {#each groups as group (group.universe.id)}
@@ -101,12 +102,12 @@
         <li>
           <button type="button" class="line" onclick={() => readNow(work.id)}>
             <span class="title">{work.title}</span>
-            {#if work.id === currentId}<span class="now small-caps">reading now</span>{/if}
+            {#if work.id === currentId}<span class="now small-caps">{$t('library.readingNow')}</span>{/if}
             <span class="meta">
-              {WORK_TYPE_LABEL[work.type]}{#if edition}{' · '}{edition.label}{/if}
+              {$t(`workType.${work.type}`)}{#if edition}{' · '}{edition.label}{/if}
             </span>
           </button>
-          <a class="edit" href={workHref(work.id)} aria-label="Edit {work.title}">✎</a>
+          <a class="edit" href={workHref(work.id)} aria-label={$t('library.edit', { title: work.title })}>✎</a>
         </li>
       {/each}
     </ul>
@@ -116,21 +117,21 @@
 {#if adding}
   <form class="add-form" onsubmit={add}>
     <label>
-      <span class="small-caps">Title</span>
-      <input bind:value={title} placeholder="e.g. A Clash of Kings" required />
+      <span class="small-caps">{$t('library.titleField')}</span>
+      <input bind:value={title} placeholder={$t('library.titleHint')} required />
     </label>
 
     <fieldset>
-      <legend class="small-caps">Type</legend>
-      <label class="inline"><input type="radio" bind:group={type} value="book" /> Book</label>
-      <label class="inline"><input type="radio" bind:group={type} value="show" /> TV show</label>
+      <legend class="small-caps">{$t('library.type')}</legend>
+      <label class="inline"><input type="radio" bind:group={type} value="book" /> {$t('workType.book')}</label>
+      <label class="inline"><input type="radio" bind:group={type} value="show" /> {$t('workType.show')}</label>
     </fieldset>
 
     {#if groups.length > 0}
     <label>
-      <span class="small-caps">Shares characters with</span>
+      <span class="small-caps">{$t('library.shares')}</span>
       <select bind:value={target}>
-        <option value={SEPARATE}>Nothing — new set of characters</option>
+        <option value={SEPARATE}>{$t('library.sharesNothing')}</option>
         {#each groups as group (group.universe.id)}
           <option value={group.universe.id}>{group.title}</option>
         {/each}
@@ -140,20 +141,20 @@
 
     {#if needsSeriesName}
       <label>
-        <span class="small-caps">Series name</span>
-        <input bind:value={seriesName} oninput={() => (seriesEdited = true)} placeholder="e.g. A Song of Ice and Fire" />
+        <span class="small-caps">{$t('library.seriesName')}</span>
+        <input bind:value={seriesName} oninput={() => (seriesEdited = true)} placeholder={$t('library.seriesHint')} />
       </label>
     {/if}
 
-    <label class="inline"><input type="checkbox" bind:checked={readingNow} /> I am reading it now</label>
+    <label class="inline"><input type="checkbox" bind:checked={readingNow} /> {$t('library.readingItNow')}</label>
 
     <div class="buttons">
-      <button class="primary" type="submit">Add</button>
-      <button type="button" onclick={() => (adding = false)}>Cancel</button>
+      <button class="primary" type="submit">{$t('common.add')}</button>
+      <button type="button" onclick={() => (adding = false)}>{$t('common.cancel')}</button>
     </div>
   </form>
 {:else}
-  <button class="primary add" onclick={openForm}>Add book or TV show</button>
+  <button class="primary add" onclick={openForm}>{$t('home.welcome.add')}</button>
 {/if}
 
 <style>

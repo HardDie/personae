@@ -14,6 +14,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}/personae/`,
     channel: 'chrome',
+    // The UI follows the browser language once Russian lands; tests read English.
+    locale: 'en-US',
     viewport: { width: 390, height: 800 },
     serviceWorkers: 'block',
     trace: 'retain-on-failure',

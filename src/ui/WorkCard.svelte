@@ -1,10 +1,11 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte'
-  import { CARD_FIELD_LABEL, CARD_FIELDS, toggleCardField } from '../domain/cardFields'
-  import { READING_STATUS_LABEL, READING_STATUSES } from '../domain/readingStatus'
+  import { CARD_FIELDS, toggleCardField } from '../domain/cardFields'
+  import { READING_STATUSES } from '../domain/readingStatus'
   import type { CardField, Id, Universe, Work } from '../domain/types'
   import { addEdition, removeEdition, renameEdition, setActiveEdition } from '../domain/work'
   import { workHref } from '../router'
+  import { t } from '../i18n'
   import type { Repo } from '../storage/repo'
   import { showToast } from './toast'
 
@@ -103,16 +104,14 @@
 
   async function remove() {
     if (!work) return
-    const warning = siblings
-      ? `Delete “${work.title}”? Characters stay in the series.`
-      : `Delete “${work.title}” and ALL its characters?`
+    const warning = $t(siblings ? 'work.confirmDeleteInSeries' : 'work.confirmDelete', { title: work.title })
     if (!confirm(warning)) return
     const removedId = work.id
     const removed = await repo.deleteWork(removedId)
     location.hash = '#/library'
     showToast({
-      message: removed ? `Deleted with ${removed} characters` : 'Deleted',
-      actionLabel: 'Undo',
+      message: removed ? $t('work.deletedWith', { n: removed }) : $t('work.deleted'),
+      actionLabel: $t('common.undo'),
       action: async () => {
         await repo.restoreWork(removedId)
         location.hash = workHref(removedId)
@@ -121,24 +120,24 @@
   }
 </script>
 
-<nav><a href="#/library" class="back">‹ Library</a></nav>
+<nav><a href="#/library" class="back">‹ {$t('library.title')}</a></nav>
 
 {#if missing}
-  <p class="missing">This book or show does not exist.</p>
+  <p class="missing">{$t('work.missing')}</p>
 {:else if work}
-  <input class="title" bind:value={title} oninput={changed} aria-label="Title" />
+  <input class="title" bind:value={title} oninput={changed} aria-label={$t('library.titleField')} />
 
   <div class="type">
     <label class="inline">
-      <input type="radio" name="type" checked={work.type === 'book'} onchange={() => update((w) => ({ ...w, type: 'book' }))} /> Book
+      <input type="radio" name="type" checked={work.type === 'book'} onchange={() => update((w) => ({ ...w, type: 'book' }))} /> {$t('workType.book')}
     </label>
     <label class="inline">
-      <input type="radio" name="type" checked={work.type === 'show'} onchange={() => update((w) => ({ ...w, type: 'show' }))} /> TV show
+      <input type="radio" name="type" checked={work.type === 'show'} onchange={() => update((w) => ({ ...w, type: 'show' }))} /> {$t('workType.show')}
     </label>
   </div>
 
-  <span class="field-label small-caps" aria-hidden="true">Status</span>
-  <div class="status" role="radiogroup" aria-label="Status">
+  <span class="field-label small-caps" aria-hidden="true">{$t('work.status')}</span>
+  <div class="status" role="radiogroup" aria-label={$t('work.status')}>
     {#each READING_STATUSES as status (status)}
       <label class:on={work.status === status}>
         <input
@@ -148,66 +147,60 @@
           checked={work.status === status}
           onchange={() => update((w) => ({ ...w, status }))}
         />
-        {READING_STATUS_LABEL[status]}
+        {$t(`readingStatus.${status}`)}
       </label>
     {/each}
   </div>
 
   {#if isCurrent}
-    <p class="now small-caps">Reading now</p>
+    <p class="now small-caps">{$t('home.readingNow')}</p>
   {:else}
-    <button class="primary wide" onclick={readNow}>I am reading this now</button>
+    <button class="primary wide" onclick={readNow}>{$t('work.readNow')}</button>
   {/if}
 
   {#if siblings > 0}
     <label class="field">
-      <span class="small-caps">Series</span>
-      <input bind:value={seriesName} oninput={changed} aria-label="Series name" />
+      <span class="small-caps">{$t('work.series')}</span>
+      <input bind:value={seriesName} oninput={changed} aria-label={$t('library.seriesName')} />
     </label>
   {/if}
 
   <section>
-    <h2 class="small-caps">Editions</h2>
-    <p class="hint">
-      Translations or dubs. A character can have its own name in each; names of the chosen edition are shown first.
-    </p>
+    <h2 class="small-caps">{$t('work.editions')}</h2>
+    <p class="hint">{$t('work.editionsHint')}</p>
     <ul>
       {#each work.editions as edition (edition.id)}
         <li>
           <input
             type="radio"
             name="active"
-            aria-label="Use {edition.label}"
+            aria-label={$t('work.useEdition', { label: edition.label })}
             checked={edition.id === work.activeEditionId}
             onchange={() => update((w) => setActiveEdition(w, edition.id))}
           />
           <input
             class="label"
             value={edition.label}
-            aria-label="Edition name"
+            aria-label={$t('work.editionName')}
             onchange={(e) => {
               const label = e.currentTarget.value.trim()
               if (label) update((w) => renameEdition(w, edition.id, label))
             }}
           />
-          <button aria-label="Remove {edition.label}" onclick={() => update((w) => removeEdition(w, edition.id))}>✕</button>
+          <button aria-label={$t('work.removeEdition', { label: edition.label })} onclick={() => update((w) => removeEdition(w, edition.id))}>✕</button>
         </li>
       {/each}
     </ul>
     <form class="new-edition" onsubmit={add}>
-      <input bind:value={newEdition} placeholder="e.g. Russian, transl. Soshkin" aria-label="New edition" />
-      <button type="submit">Add</button>
+      <input bind:value={newEdition} placeholder={$t('work.newEditionHint')} aria-label={$t('work.newEdition')} />
+      <button type="submit">{$t('common.add')}</button>
     </form>
   </section>
 
   {#if universe}
     <section>
-      <h2 class="small-caps">Card fields</h2>
-      <p class="hint">
-        Name, notes, quick notes and relations are always on the card. Turn on the rest as needed{siblings > 0
-          ? '; this applies to every book and show in the series'
-          : ''}. Hidden fields keep what was typed.
-      </p>
+      <h2 class="small-caps">{$t('work.cardFields')}</h2>
+      <p class="hint">{$t(siblings > 0 ? 'work.cardFieldsHintSeries' : 'work.cardFieldsHint')}</p>
       <div class="fields">
         {#each CARD_FIELDS as field (field)}
           <label class="check">
@@ -216,18 +209,18 @@
               checked={universe.cardFields.includes(field)}
               onchange={(e) => toggleField(field, e.currentTarget.checked)}
             />
-            {CARD_FIELD_LABEL[field]}
+            {$t(`field.${field}`)}
           </label>
         {/each}
       </div>
       <button class="all" onclick={enableAllFields} disabled={universe.cardFields.length === CARD_FIELDS.length}>
-        Enable all
+        {$t('work.enableAll')}
       </button>
     </section>
   {/if}
 
   <div class="ornament">❦</div>
-  <button class="delete wide" onclick={remove}>Delete {work.type === 'book' ? 'book' : 'TV show'}</button>
+  <button class="delete wide" onclick={remove}>{$t(`work.delete.${work.type}`)}</button>
 {/if}
 
 <style>

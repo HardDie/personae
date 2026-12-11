@@ -10,15 +10,16 @@
     relationsOf,
     roleOf,
     sameRole,
-    scopeLabel,
+    relationScope,
     splitMembers,
     MEMBER_ROLE,
     withRole,
     type RelationView,
     type Role,
   } from '../domain/relation'
-  import { GROUP_LABEL, groupOrderFor, relationType, typeChoices } from '../domain/relationTypes'
+  import { groupOrderFor, relationType, typeChoices } from '../domain/relationTypes'
   import { CUSTOM_TYPE, type EntryKind, type Id, type Relation, type Work } from '../domain/types'
+  import { t } from '../i18n'
   import { entryHref, relateHref } from '../router'
   import type { Repo } from '../storage/repo'
   import { showToast } from './toast'
@@ -37,7 +38,7 @@
 
   const nameOf = (e: Parameters<typeof displayName>[0]) => displayName(e, scope)
   let order = $derived(groupOrderFor(kind))
-  let views = $derived(relationsOf(entryId, $relations ?? [], $entries ?? [], nameOf, order))
+  let views = $derived(relationsOf(entryId, $relations ?? [], $entries ?? [], nameOf, $t.role, order))
   /** A group card lists its members apart from other relations. */
   let isGroup = $derived(kind === 'group')
   let parts = $derived(isGroup ? splitMembers(views) : { members: [], rest: views })
@@ -125,14 +126,14 @@
     await queue
     await repo.deleteRelation(removedId)
     showToast({
-      message: `“${label}” removed`,
-      actionLabel: 'Undo',
+      message: $t('relation.removed', { label }),
+      actionLabel: $t('common.undo'),
       action: () => repo.restoreRelation(removedId),
     })
   }
 
   function roleWordOf(r: Relation): string {
-    return views.find((v) => v.relation.id === r.id)?.word ?? 'relation'
+    return views.find((v) => v.relation.id === r.id)?.word ?? $t('relation.fallback')
   }
 
   onDestroy(flush)
@@ -142,7 +143,7 @@
   <ul class="chips">
     {#each list as view (view.relation.id)}
       {@const name = nameOf(view.other)}
-      {@const scopeText = isSeries ? scopeLabel(view.relation, works) : ''}
+      {@const scopeText = isSeries ? $t.scope(relationScope(view.relation, works)) : ''}
       {@const extra = [view.relation.note, scopeText].filter(Boolean).join(' · ')}
       <li class:open={editing?.id === view.relation.id}>
         <a href={entryHref(view.other.id)}>
@@ -152,7 +153,7 @@
         </a>
         <button
           type="button"
-          aria-label={members ? `Edit member ${name}` : `Edit relation ${capitalize(view.word)} ${name}`}
+          aria-label={members ? $t('relation.editMember', { name }) : $t('relation.edit', { word: capitalize(view.word), name })}
           aria-expanded={editing?.id === view.relation.id}
           onclick={() => (editing?.id === view.relation.id ? close() : open(view))}>✎</button
         >
@@ -165,28 +166,28 @@
 {#snippet editor()}
   <div class="editor">
     <label>
-      <span class="small-caps">{otherName} is…</span>
-      <select bind:value={roleType} onchange={save} aria-label="Relation type">
+      <span class="small-caps">{$t('relation.otherIs', { name: otherName })}</span>
+      <select bind:value={roleType} onchange={save} aria-label={$t('relation.type')}>
         {#each typeGroups as { group, choices } (group)}
-          <optgroup label={GROUP_LABEL[group]}>
-            {#each choices as choice (choice.role)}<option value={choice.role}>{capitalize(choice.words.neutral)}</option>{/each}
+          <optgroup label={$t(`relationGroup.${group}`)}>
+            {#each choices as choice (choice.role)}<option value={choice.role}>{capitalize($t.words(choice.wordsType).neutral)}</option>{/each}
           </optgroup>
         {/each}
-        <option value={CUSTOM_TYPE}>Custom…</option>
+        <option value={CUSTOM_TYPE}>{$t('relation.custom')}</option>
         {#if roleType !== CUSTOM_TYPE && !relationType(roleType)}
-          <option value={roleType}>Related (newer app)</option>
+          <option value={roleType}>{$t('relation.newerApp')}</option>
         {/if}
       </select>
     </label>
     {#if roleType === CUSTOM_TYPE}
       <div class="pair">
         <label>
-          <span class="small-caps">Word</span>
-          <input bind:value={word} oninput={typed} list="relation-words" aria-label="Their role" placeholder="sworn sword" />
+          <span class="small-caps">{$t('relation.word')}</span>
+          <input bind:value={word} oninput={typed} list="relation-words" aria-label={$t('relation.theirRole')} placeholder={$t('relation.wordHint')} />
         </label>
         <label>
-          <span class="small-caps">Reverse</span>
-          <input bind:value={inverseWord} oninput={typed} list="relation-words" aria-label="This character's role" placeholder="optional" />
+          <span class="small-caps">{$t('relation.reverse')}</span>
+          <input bind:value={inverseWord} oninput={typed} list="relation-words" aria-label={$t('relation.myRole')} placeholder={$t('relation.optional')} />
         </label>
       </div>
       <datalist id="relation-words">
@@ -194,21 +195,21 @@
       </datalist>
     {/if}
     <label>
-      <span class="small-caps">Note</span>
-      <input bind:value={note} oninput={typed} aria-label="Relation note" placeholder="secretly, former, claims to be" />
+      <span class="small-caps">{$t('relation.note')}</span>
+      <input bind:value={note} oninput={typed} aria-label={$t('relation.noteLabel')} placeholder={$t('relation.noteHint')} />
     </label>
     {#if isSeries}
       <div class="pair">
         <label>
-          <span class="small-caps">From</span>
-          <select bind:value={fromWorkId} onchange={save} aria-label="From work">
+          <span class="small-caps">{$t('relation.from')}</span>
+          <select bind:value={fromWorkId} onchange={save} aria-label={$t('relation.fromWork')}>
             <option value="">—</option>
             {#each works as work (work.id)}<option value={work.id}>{work.title}</option>{/each}
           </select>
         </label>
         <label>
-          <span class="small-caps">Until</span>
-          <select bind:value={untilWorkId} onchange={save} aria-label="Until work">
+          <span class="small-caps">{$t('relation.until')}</span>
+          <select bind:value={untilWorkId} onchange={save} aria-label={$t('relation.untilWork')}>
             <option value="">—</option>
             {#each works as work (work.id)}<option value={work.id}>{work.title}</option>{/each}
           </select>
@@ -216,23 +217,23 @@
       </div>
     {/if}
     <div class="actions">
-      <button type="button" class="delete" onclick={remove}>Remove relation</button>
-      <button type="button" class="primary" onclick={close}>Done</button>
+      <button type="button" class="delete" onclick={remove}>{$t('relation.remove')}</button>
+      <button type="button" class="primary" onclick={close}>{$t('common.done')}</button>
     </div>
   </div>
 {/snippet}
 
 {#if isGroup}
-  <section class="members" aria-label="Members">
-    <h2 class="small-caps">Members{parts.members.length ? ` (${parts.members.length})` : ''}</h2>
+  <section class="members" aria-label={$t('relation.members')}>
+    <h2 class="small-caps">{$t('relation.members')}{parts.members.length ? ` (${$t.number(parts.members.length)})` : ''}</h2>
     {#if parts.members.length}{@render chipList(parts.members, true)}{/if}
-    <a class="add-member" href={relateHref(entryId, MEMBER_ROLE)}>Add member</a>
+    <a class="add-member" href={relateHref(entryId, MEMBER_ROLE)}>{$t('relation.addMember')}</a>
   </section>
 {/if}
 
 {#if parts.rest.length}
-  <section class="relations" aria-label="Relations">
-    <h2 class="small-caps">Relations</h2>
+  <section class="relations" aria-label={$t('relation.relations')}>
+    <h2 class="small-caps">{$t('relation.relations')}</h2>
     {@render chipList(parts.rest, false)}
   </section>
 {/if}

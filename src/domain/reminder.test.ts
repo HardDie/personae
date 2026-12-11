@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DAY, daysAgo, needsBackupReminder } from './reminder'
+import { DAY, daysSince, needsBackupReminder } from './reminder'
 
 const now = 100 * DAY
 
@@ -27,10 +27,11 @@ describe('needsBackupReminder', () => {
   })
 })
 
-describe('daysAgo', () => {
-  it('formats whole days', () => {
-    expect(daysAgo(now - 1000, now)).toBe('today')
-    expect(daysAgo(now - DAY, now)).toBe('yesterday')
-    expect(daysAgo(now - 5 * DAY - 10, now)).toBe('5 days ago')
+describe('daysSince', () => {
+  it('counts whole days, never below zero', () => {
+    expect(daysSince(now - 1000, now)).toBe(0)
+    expect(daysSince(now - DAY, now)).toBe(1)
+    expect(daysSince(now - 5 * DAY - 10, now)).toBe(5)
+    expect(daysSince(now + DAY, now)).toBe(0)
   })
 })

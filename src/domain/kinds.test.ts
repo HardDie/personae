@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeKind, fieldsForKind, isKind, KINDS, kindTabs, normalizeKind, ofKind, SUMMARY_HINT } from './kinds'
+import { activeKind, fieldsForKind, isKind, kindTabs, normalizeKind, ofKind } from './kinds'
 import type { EntryKind } from './types'
 
 const of = (...kinds: EntryKind[]) => kinds.map((kind) => ({ kind }))
@@ -44,13 +44,5 @@ describe('fieldsForKind', () => {
     expect(fieldsForKind(all, 'character')).toEqual(all)
     expect(fieldsForKind(all, 'place')).toEqual(['aliases', 'summary', 'tags', 'firstSeen', 'appearance'])
     expect(fieldsForKind([], 'group')).toEqual([])
-  })
-})
-
-describe('SUMMARY_HINT', () => {
-  it('has its own example per kind', () => {
-    const hints = KINDS.map((k) => SUMMARY_HINT[k])
-    expect(new Set(hints).size).toBe(KINDS.length)
-    expect(SUMMARY_HINT.character).toBe("One line: the innkeeper's daughter")
   })
 })

@@ -3,33 +3,6 @@ import type { CardField, Entry, EntryKind } from './types'
 /** Every kind, in tab order. Characters come first and are the default. */
 export const KINDS: readonly EntryKind[] = ['character', 'place', 'group', 'item', 'term']
 
-/** Tab labels on the list. */
-export const KIND_TAB: Record<EntryKind, string> = {
-  character: 'People',
-  place: 'Places',
-  group: 'Groups',
-  item: 'Items',
-  term: 'Terms',
-}
-
-/** The small marker word in lists and on the card. */
-export const KIND_WORD: Record<EntryKind, string> = {
-  character: 'character',
-  place: 'place',
-  group: 'group',
-  item: 'item',
-  term: 'term',
-}
-
-/** Plural words for counts and buttons: "Add 3 places". */
-export const KIND_PLURAL: Record<EntryKind, string> = {
-  character: 'characters',
-  place: 'places',
-  group: 'groups',
-  item: 'items',
-  term: 'terms',
-}
-
 export function isKind(value: unknown): value is EntryKind {
   return KINDS.includes(value as EntryKind)
 }
@@ -61,13 +34,4 @@ export const CHARACTER_ONLY_FIELDS: readonly CardField[] = ['status', 'gender', 
 /** The series' card fields for one kind: other kinds drop the character-only ones. */
 export function fieldsForKind(fields: readonly CardField[], kind: EntryKind): CardField[] {
   return kind === 'character' ? [...fields] : fields.filter((f) => !CHARACTER_ONLY_FIELDS.includes(f))
-}
-
-/** Example in the card's "Who is it" field, one per kind. */
-export const SUMMARY_HINT: Record<EntryKind, string> = {
-  character: "One line: the innkeeper's daughter",
-  place: 'One line: the old mill by the river',
-  group: 'One line: a guild of thieves',
-  item: "One line: the hero's sword",
-  term: 'One line: a wandering knight',
 }

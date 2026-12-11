@@ -227,7 +227,11 @@ Split in two steps: 7a the look, 7b focus and polish.
 
 ## Phase 10 — Russian UI
 
-1. i18n layer for all strings (9.5.1). Start early: strings move to it gradually.
+1. ✅ i18n layer for all strings (9.5.1); phase 10a, see [ADR 016](architecture/016-ui-language-i18n.md).
+   1. Hand-rolled `t()` in `src/i18n/`; English in `en.ts`, keys typed.
+   2. Plurals by `Intl.PluralRules`; numbers and dates by the UI language.
+   3. Domain keeps ids and codes; words moved to the dictionary.
+   4. No visible change; e2e pin `locale: 'en-US'`.
 2. Russian translation; language switch in Settings (9.5.2).
 
 ## Parked

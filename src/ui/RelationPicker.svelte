@@ -1,13 +1,14 @@
 <script lang="ts">
   import { flushSync, onMount } from 'svelte'
   import { createEntry, makeFirstSeen } from '../domain/entry'
-  import { KIND_WORD } from '../domain/kinds'
   import { displayName, type NameScope } from '../domain/names'
-  import { capitalize, createRelation, customWordSuggestions, findDuplicate, isCompleteRole, roleWord, type Role } from '../domain/relation'
-  import { genderedHint, GROUP_LABEL, groupOrderFor, kindForNewEntry, relationType, typeChoices } from '../domain/relationTypes'
+  import { capitalize, createRelation, customWordSuggestions, findDuplicate, isCompleteRole, type Role } from '../domain/relation'
+  import { groupOrderFor, kindForNewEntry, relationType, typeChoices } from '../domain/relationTypes'
   import { hasExactMatch, search } from '../domain/search'
   import { CUSTOM_TYPE, type Entry, type Id, type Relation, type Work } from '../domain/types'
   import { activeEdition } from '../domain/work'
+  import { t } from '../i18n'
+  import { genderedHint } from '../i18n/words'
   import { entryHref } from '../router'
   import type { Repo } from '../storage/repo'
   import BottomBar from './BottomBar.svelte'
@@ -45,12 +46,11 @@
   )
   let canAdd = $derived(query.trim() !== '' && !hasExactMatch(others, query))
   /** "Mother / father" style title of the chosen role. */
-  let roleTitle = $derived(role ? capitalize(roleWord(role, { gender: 'unknown' })) : '')
+  let roleTitle = $derived(role ? capitalize($t.role(role, { gender: 'unknown' })) : '')
   /** Link words describe this entry: "Arya member of…". */
   let isLink = $derived(!!role && relationType(role.type)?.group === 'link')
   /** What a new entry from this picker will be: a place for "lives in", and so on. */
   let newKind = $derived(role ? kindForNewEntry(role.type) : 'character')
-  let newWord = $derived(KIND_WORD[newKind])
 
   onMount(async () => {
     const e = await repo.getEntry(id)
@@ -97,7 +97,7 @@
     const chosen = role
     const duplicate = findDuplicate(relations, me.id, other.id, chosen)
     if (duplicate) {
-      showToast({ message: `Already linked: ${roleWord(chosen, other)} · ${displayName(other, scope)}` })
+      showToast({ message: $t('picker.alreadyLinked', { word: $t.role(chosen, other), name: displayName(other, scope) }) })
     } else {
       await repo.saveRelation(createRelation(me.universeId, me.id, other.id, chosen))
     }
@@ -129,21 +129,22 @@
   }
 </script>
 
-<nav><a href={entryHref(id)} class="back" onclick={(e) => { e.preventDefault(); done() }}>‹ {myName || 'Back'}</a></nav>
+<nav><a href={entryHref(id)} class="back" onclick={(e) => { e.preventDefault(); done() }}>‹ {myName || $t('common.back')}</a></nav>
 
 {#if missing}
-  <p class="missing">This entry does not exist.</p>
+  <p class="missing">{$t('card.missing')}</p>
 {:else if me && !role}
-  <h1 class="small-caps">{me.kind === 'character' ? `Who is this to ${myName}?` : `How is ${myName} linked?`}</h1>
+  <h1 class="small-caps">{$t(me.kind === 'character' ? 'picker.whoIs' : 'picker.howLinked', { name: myName })}</h1>
   {#each groups as { group, choices } (group)}
     <section>
-      <h2 class="small-caps">{group === 'link' ? `${GROUP_LABEL[group]} · ${myName}…` : GROUP_LABEL[group]}</h2>
+      <h2 class="small-caps">{group === 'link' ? `${$t(`relationGroup.${group}`)} · ${myName}…` : $t(`relationGroup.${group}`)}</h2>
       <ul class="types">
         {#each choices as choice (choice.role)}
-          {@const hint = genderedHint(choice.words)}
+          {@const words = $t.words(choice.wordsType)}
+          {@const hint = genderedHint(words)}
           <li>
             <button type="button" onclick={() => choose({ type: choice.role })}>
-              {capitalize(choice.words.neutral)}{#if hint}<span class="hint">{hint}</span>{/if}
+              {capitalize(words.neutral)}{#if hint}<span class="hint">{hint}</span>{/if}
             </button>
           </li>
         {/each}
@@ -152,24 +153,24 @@
   {/each}
 
   <section>
-    <h2 class="small-caps">Your own</h2>
+    <h2 class="small-caps">{$t('picker.yourOwn')}</h2>
     {#if customOpen}
       <form class="custom" onsubmit={submitCustom}>
         <label>
-          <span class="small-caps">They are {myName}'s…</span>
-          <input bind:this={customBox} bind:value={customWord} list="custom-words" placeholder="sworn sword, squire, double" aria-label="Their role" />
+          <span class="small-caps">{$t('picker.theyAre', { name: myName })}</span>
+          <input bind:this={customBox} bind:value={customWord} list="custom-words" placeholder={$t('picker.theyAreHint')} aria-label={$t('relation.theirRole')} />
         </label>
         <label>
-          <span class="small-caps">And {myName} is their… (if different)</span>
-          <input bind:value={customInverse} list="custom-words" placeholder="liege, knight" aria-label="{myName}'s role" />
+          <span class="small-caps">{$t('picker.andIs', { name: myName })}</span>
+          <input bind:value={customInverse} list="custom-words" placeholder={$t('picker.andIsHint')} aria-label={$t('picker.nameRole', { name: myName })} />
         </label>
-        <button class="primary" type="submit" disabled={!customWord.trim()}>Next</button>
+        <button class="primary" type="submit" disabled={!customWord.trim()}>{$t('common.next')}</button>
       </form>
       <datalist id="custom-words">
         {#each suggestions as option (option)}<option value={option}></option>{/each}
       </datalist>
     {:else}
-      <button type="button" class="wide" onclick={openCustom}>Custom type…</button>
+      <button type="button" class="wide" onclick={openCustom}>{$t('picker.customType')}</button>
     {/if}
   </section>
 {:else if me && role}
@@ -177,22 +178,22 @@
     {#if isLink}
       <span>{myName} <span class="small-caps">{roleTitle.toLowerCase()}</span>…</span>
     {:else}
-      <span><span class="small-caps">{roleTitle}</span> of {myName}</span>
+      <span><span class="small-caps">{roleTitle}</span> {$t('picker.of', { name: myName })}</span>
     {/if}
-    <button type="button" onclick={() => (role = null)}>Change</button>
+    <button type="button" onclick={() => (role = null)}>{$t('picker.change')}</button>
   </div>
 
   {#if others.length === 0 && !query}
-    <p class="empty">No other entries yet. Type a name below to add one.</p>
+    <p class="empty">{$t('picker.noOthers')}</p>
   {:else if results.length === 0 && query.trim()}
-    <p class="empty">No one by that name.</p>
+    <p class="empty">{$t('home.noOneByName')}</p>
   {/if}
 
   <ul class="list">
     {#each results as other (other.id)}
       <li>
         <button type="button" onclick={() => link(other)}>
-          {displayName(other, scope)}{#if other.kind !== 'character'}<span class="kind small-caps">{' '}{KIND_WORD[other.kind]}</span>{/if}
+          {displayName(other, scope)}{#if other.kind !== 'character'}<span class="kind small-caps">{' '}{$t(`kind.word.${other.kind}`)}</span>{/if}
         </button>
       </li>
     {/each}
@@ -200,14 +201,14 @@
 
   <BottomBar>
     {#if canAdd}
-      <button class="primary add" onclick={addAndLink}>{newKind === 'character' ? 'Add' : `Add ${newWord}`} “{query.trim()}”</button>
+      <button class="primary add" onclick={addAndLink}>{$t(`add.named.${newKind}`, { name: query.trim() })}</button>
     {/if}
     <form onsubmit={submitSearch}>
       <input
         bind:this={searchBox}
         type="search"
-        placeholder="Find or add a {newWord}…"
-        aria-label="Find or add the other {newWord}"
+        placeholder="{$t(`find.${newKind}`)}…"
+        aria-label={$t(`picker.findOther.${newKind}`)}
         autocomplete="off"
         enterkeyhint="go"
         bind:value={query}

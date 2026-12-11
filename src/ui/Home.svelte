@@ -4,14 +4,15 @@
   import { listOtherNames, visibleFilter, visibleSort, visibleSortKeys } from '../domain/cardFields'
   import { createEntry, makeFirstSeen } from '../domain/entry'
   import { activeFilterCount, applyFilter } from '../domain/filter'
-  import { activeKind, KIND_PLURAL, KIND_TAB, KIND_WORD, kindTabs, ofKind } from '../domain/kinds'
+  import { activeKind, kindTabs, ofKind } from '../domain/kinds'
   import { displayName } from '../domain/names'
   import { recentIds } from '../domain/recent'
   import { hasExactMatch, search } from '../domain/search'
-  import { SORT_KEYS, SORT_LABEL, sortEntries, type SortKey } from '../domain/sort'
+  import { SORT_KEYS, sortEntries, type SortKey } from '../domain/sort'
   import { tagSuggestions } from '../domain/suggest'
   import type { CardField, Entry, EntryKind, LifeStatus } from '../domain/types'
   import { activeEdition } from '../domain/work'
+  import { t } from '../i18n'
   import { entryHref } from '../router'
   import { READING_MODE, type Repo } from '../storage/repo'
   import BottomBar from './BottomBar.svelte'
@@ -115,25 +116,25 @@
     listKind.set(next)
   }
 
-  let word = $derived(KIND_WORD[kind])
-  let addLabel = $derived(kind === 'character' ? `Add “${query.trim()}”` : `Add ${word} “${query.trim()}”`)
+  let addLabel = $derived($t(`add.named.${kind}`, { name: query.trim() }))
+  let findLabel = $derived($t(`find.${kind}`))
 
-  const STATUS_LABEL: Record<LifeStatus, string> = { alive: 'Alive', dead: 'Dead', unknown: 'Unknown' }
+  const LIFE_STATUSES: LifeStatus[] = ['alive', 'dead', 'unknown']
 </script>
 
 {#if $works && $works.length === 0}
   <section class="welcome">
-    <h1 class="small-caps">Welcome</h1>
-    <p>Personae keeps track of the characters in what you read and watch.</p>
-    <p>Start with the book or TV show you are reading now.</p>
-    <a class="start" href="#/library">Add book or TV show</a>
-    <p class="restore">Moving from another device? <a href="#/settings">Restore a backup</a>.</p>
+    <h1 class="small-caps">{$t('home.welcome.title')}</h1>
+    <p>{$t('home.welcome.about')}</p>
+    <p>{$t('home.welcome.start')}</p>
+    <a class="start" href="#/library">{$t('home.welcome.add')}</a>
+    <p class="restore">{$t('home.welcome.moving')} <a href="#/settings">{$t('home.welcome.restore')}</a>.</p>
   </section>
 {:else}
 {#if work}
   <div class="reading-row">
     <a class="reading" href="#/library">
-      <span class="label small-caps">Reading now</span>
+      <span class="label small-caps">{$t('home.readingNow')}</span>
       <span class="work">
         <strong>{work.title}</strong>{#if edition}<span class="edition">{' · '}{edition.label}</span>{/if}
         {#if isSeries}<span class="series">{' · '}{$context?.universe.name}</span>{/if}
@@ -141,7 +142,7 @@
       <span class="chevron">›</span>
     </a>
     {#if readingMode !== null}
-      <button type="button" class="mode" aria-pressed={readingMode} aria-label="Reading mode" title="Reading mode" onclick={toggleReadingMode}>
+      <button type="button" class="mode" aria-pressed={readingMode} aria-label={$t('home.readingMode')} title={$t('home.readingMode')} onclick={toggleReadingMode}>
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
           <path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5v13" />
         </svg>
@@ -151,10 +152,10 @@
 {/if}
 
 {#if full && readingMode !== null && tabs.length > 1}
-  <div class="tabs" role="tablist" aria-label="Kinds">
+  <div class="tabs" role="tablist" aria-label={$t('home.kinds')}>
     {#each tabs as tab (tab)}
       <button type="button" role="tab" aria-selected={tab === kind} class:on={tab === kind} onclick={() => chooseTab(tab)}>
-        {KIND_TAB[tab]}
+        {$t(`kind.tab.${tab}`)}
       </button>
     {/each}
   </div>
@@ -162,43 +163,43 @@
 
 {#if full && readingMode !== null && entries.length > 0}
   <div class="controls">
-    <select aria-label="Sort" value={sortKey} onchange={setSort}>
-      {#each sortKeys as key (key)}<option value={key}>{SORT_LABEL[key]}</option>{/each}
+    <select aria-label={$t('home.sort')} value={sortKey} onchange={setSort}>
+      {#each sortKeys as key (key)}<option value={key}>{$t(`sort.${key}`)}</option>{/each}
     </select>
     <button type="button" class:on={filterCount > 0} aria-expanded={filterOpen} onclick={() => (filterOpen = !filterOpen)}>
-      Filter{filterCount ? ` · ${filterCount}` : ''}
+      {$t('home.filter')}{filterCount ? ` · ${$t.number(filterCount)}` : ''}
     </button>
-    <a class="many" href="#/bulk">Add many</a>
+    <a class="many" href="#/bulk">{$t('home.addMany')}</a>
   </div>
 
   {#if filterOpen}
     <div class="filters">
       {#if shows('tags')}
-        <select aria-label="Tag" value={filter.tag ?? ''} onchange={(e) => setFilter('tag', e.currentTarget.value)}>
-          <option value="">Any tag</option>
+        <select aria-label={$t('filter.tag')} value={filter.tag ?? ''} onchange={(e) => setFilter('tag', e.currentTarget.value)}>
+          <option value="">{$t('filter.anyTag')}</option>
           {#each tags as tag (tag)}<option value={tag}>{tag}</option>{/each}
         </select>
       {/if}
       {#if isSeries}
-        <select aria-label="Work" value={filter.workId ?? ''} onchange={(e) => setFilter('workId', e.currentTarget.value)}>
-          <option value="">Any work</option>
+        <select aria-label={$t('filter.work')} value={filter.workId ?? ''} onchange={(e) => setFilter('workId', e.currentTarget.value)}>
+          <option value="">{$t('filter.anyWork')}</option>
           {#each seriesWorks as w (w.id)}<option value={w.id}>{w.title}</option>{/each}
         </select>
       {/if}
       {#if shows('status') && kind === 'character'}
-        <select aria-label="Status" value={filter.status ?? ''} onchange={(e) => setFilter('status', e.currentTarget.value)}>
-          <option value="">Any status</option>
-          {#each Object.entries(STATUS_LABEL) as [value, label] (value)}<option {value}>{label}</option>{/each}
+        <select aria-label={$t('filter.status')} value={filter.status ?? ''} onchange={(e) => setFilter('status', e.currentTarget.value)}>
+          <option value="">{$t('filter.anyStatus')}</option>
+          {#each LIFE_STATUSES as value (value)}<option {value}>{$t(`lifeStatus.${value}`)}</option>{/each}
         </select>
       {/if}
-      {#if filterCount}<button type="button" class="clear" onclick={clearFilter}>Clear filter</button>{/if}
+      {#if filterCount}<button type="button" class="clear" onclick={clearFilter}>{$t('filter.clear')}</button>{/if}
     </div>
   {/if}
 {/if}
 
 {#if recent.length}
-  <section class="recent" aria-label="Recently viewed">
-    <h2 class="small-caps">Recent</h2>
+  <section class="recent" aria-label={$t('home.recentlyViewed')}>
+    <h2 class="small-caps">{$t('home.recent')}</h2>
     <ul>
       {#each recent as entry (entry.id)}
         <li><a href={entryHref(entry.id)}>{displayName(entry, scope)}</a></li>
@@ -209,18 +210,18 @@
 
 {#if $allEntries && entries.length === 0 && !query && focus}
   <p class="empty">
-    Dramatis personae is empty.<br />
-    Type the first name you meet in the book below.
+    {$t('home.empty.title')}<br />
+    {$t('home.empty.typeFirst')}
   </p>
 {:else if $allEntries && entries.length === 0 && !query}
   <p class="empty">
-    Dramatis personae is empty.<br />
-    Type the first name you meet in the book below,<br />
-    or <a href="#/bulk">paste a list of names</a>.
+    {$t('home.empty.title')}<br />
+    {$t('home.empty.typeFirstOr')}<br />
+    {$t('home.empty.or')} <a href="#/bulk">{$t('home.empty.paste')}</a>.
   </p>
 {:else if entries.length > 0 && results.length === 0 && (searching || !focus)}
   <p class="empty">
-    {searching ? (tabs.length > 1 ? 'Nothing by that name.' : 'No one by that name.') : filterCount ? `No ${KIND_PLURAL[kind]} match the filter.` : `No ${KIND_PLURAL[kind]} yet.`}
+    {searching ? $t(tabs.length > 1 ? 'home.nothingByName' : 'home.noOneByName') : filterCount ? $t(`home.noMatch.${kind}`) : $t(`home.none.${kind}`)}
   </p>
 {/if}
 
@@ -230,7 +231,7 @@
     {@const others = listOtherNames(entry, name, fields)}
     <li>
       <a href={entryHref(entry.id)}>
-        <span class="name small-caps">{name}</span>{#if searching && entry.kind !== 'character'}<span class="kind small-caps">{' '}{KIND_WORD[entry.kind]}</span>{/if}{#if shows('status') && entry.kind === 'character' && entry.status === 'dead'}<span class="dead" title="Dead">{' †'}</span>{/if}
+        <span class="name small-caps">{name}</span>{#if searching && entry.kind !== 'character'}<span class="kind small-caps">{' '}{$t(`kind.word.${entry.kind}`)}</span>{/if}{#if shows('status') && entry.kind === 'character' && entry.status === 'dead'}<span class="dead" title={$t('lifeStatus.dead')}>{' †'}</span>{/if}
         {#if others.length}<span class="aka">({others.join(', ')})</span>{/if}
         {#if shows('summary') && entry.summary}<span class="summary">— {entry.summary}</span>{/if}
       </a>
@@ -245,8 +246,8 @@
   <form class="finder" onsubmit={submit}>
     <input
       type="search"
-      placeholder="Find or add a {word}…"
-      aria-label="Find or add a {word}"
+      placeholder="{findLabel}…"
+      aria-label={findLabel}
       autocomplete="off"
       enterkeyhint="go"
       bind:value={query}

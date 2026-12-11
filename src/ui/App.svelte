@@ -3,6 +3,7 @@
   import type { Work } from '../domain/types'
   import { updateReady, reloadToUpdate } from '../pwa/update'
   import { parseHash } from '../router'
+  import { t } from '../i18n'
   import { db } from '../storage/db'
   import { requestPersistence } from '../storage/persist'
   import { createRepo, KEEP_AWAKE } from '../storage/repo'
@@ -55,7 +56,7 @@
       }
       ready = true
     } catch (e) {
-      error = `Cannot open storage: ${(e as Error)?.message ?? e}. Private browsing may block it.`
+      error = $t('app.storageError', { error: String((e as Error)?.message ?? e) })
     }
   }
 
@@ -66,13 +67,13 @@
 <div class="page">
   <header>
     <a href="#/" class="brand"><img src="favicon.svg" alt="" width="28" height="28" /> <span class="small-caps">Personae</span></a>
-    <a href="#/settings" class="settings-link" aria-label="Settings">⚙</a>
+    <a href="#/settings" class="settings-link" aria-label={$t('settings.title')}>⚙</a>
   </header>
 
   {#if $updateReady}
     <aside class="update">
-      <span>A new version is ready.</span>
-      <button class="primary" onclick={reloadToUpdate}>Reload</button>
+      <span>{$t('app.updateReady')}</span>
+      <button class="primary" onclick={reloadToUpdate}>{$t('app.reload')}</button>
     </aside>
   {/if}
 

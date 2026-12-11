@@ -38,6 +38,7 @@ Use option 1; custom words live on the relation.
    1. Each has an inverse; symmetric types are their own inverse.
    2. Groups: family, friendly, hostile, other, link; graphs colour by them.
    3. Kinship is neutral in data; the word follows the gender.
+   4. The words live in the UI dictionaries, `src/i18n/`; see [016](016-ui-language-i18n.md).
 3. The word on a chip describes the other entry.
    1. It is gendered by that entry's `gender`; unknown gives the neutral word.
    2. Arya's card: "Mother · Catelyn"; Catelyn's card: "Daughter · Arya".

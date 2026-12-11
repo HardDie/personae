@@ -1,5 +1,5 @@
 import { newId } from './ids'
-import { GROUP_ORDER, relationType, roleWords, wordFor } from './relationTypes'
+import { GROUP_ORDER, relationType } from './relationTypes'
 import { uniqueValues } from './suggest'
 import { CUSTOM_TYPE, type Entry, type Id, type Relation, type RelationGroup, type Work } from './types'
 
@@ -83,13 +83,6 @@ export function findDuplicate(relations: Relation[], meId: Id, otherId: Id, role
   )
 }
 
-/** The word shown on a chip, gendered by the other end's gender. Links are never gendered. */
-export function roleWord(role: Role, other: Pick<Entry, 'gender'>): string {
-  if (role.type === CUSTOM_TYPE) return role.label || 'related'
-  const words = roleWords(role.type)
-  return words ? wordFor(words, other.gender) : 'related'
-}
-
 export function roleGroup(role: Role): RelationGroup {
   return relationType(role.type)?.group ?? 'other'
 }
@@ -106,12 +99,14 @@ export interface RelationView {
 /**
  * Live relations of `meId` whose other end is a live entry, as chips:
  * by group (`order`: family, friends, foes, other, links); then by the other's name.
+ * `wordOf` gives the chip word in the UI language.
  */
 export function relationsOf(
   meId: Id,
   relations: Relation[],
   entries: Entry[],
   nameOf: (e: Entry) => string,
+  wordOf: (role: Role, other: Entry) => string,
   order: readonly RelationGroup[] = GROUP_ORDER,
 ): RelationView[] {
   const live = new Map(entries.filter((e) => !e.deletedAt).map((e) => [e.id, e]))
@@ -121,7 +116,7 @@ export function relationsOf(
     const other = live.get(otherEnd(relation, meId))
     if (!other || other.id === meId) continue
     const role = roleOf(relation, meId)
-    views.push({ relation, other, role, word: roleWord(role, other), group: roleGroup(role) })
+    views.push({ relation, other, role, word: wordOf(role, other), group: roleGroup(role) })
   }
   return views.sort(
     (a, b) =>
@@ -142,15 +137,25 @@ export function splitMembers(views: RelationView[]): { members: RelationView[]; 
   }
 }
 
-/** "Book 1 → Book 3", "from Book 2", "until Book 1"; empty when unscoped. Deleted works are ignored. */
-export function scopeLabel(relation: Pick<Relation, 'fromWorkId' | 'untilWorkId'>, works: Work[]): string {
+/** A relation's scope in a series; the UI turns it into "Book 1 → Book 3", "from Book 2", "until Book 1". */
+export type Scope =
+  | { kind: 'none' }
+  | { kind: 'one'; title: string }
+  | { kind: 'range'; from: string; until: string }
+  | { kind: 'from'; title: string }
+  | { kind: 'until'; title: string }
+
+/** The scope by work titles; `none` when unscoped. Deleted works are ignored. */
+export function relationScope(relation: Pick<Relation, 'fromWorkId' | 'untilWorkId'>, works: Work[]): Scope {
   const title = (id?: Id) => (id ? works.find((w) => w.id === id && !w.deletedAt)?.title : undefined)
   const from = title(relation.fromWorkId)
   const until = title(relation.untilWorkId)
-  if (from && until) return from === until && relation.fromWorkId === relation.untilWorkId ? from : `${from} → ${until}`
-  if (from) return `from ${from}`
-  if (until) return `until ${until}`
-  return ''
+  if (from && until) {
+    return from === until && relation.fromWorkId === relation.untilWorkId ? { kind: 'one', title: from } : { kind: 'range', from, until }
+  }
+  if (from) return { kind: 'from', title: from }
+  if (until) return { kind: 'until', title: until }
+  return { kind: 'none' }
 }
 
 /** Custom words already used in the series, for autocomplete. */

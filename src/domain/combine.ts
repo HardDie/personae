@@ -29,17 +29,6 @@ export const MERGE_FIELDS: readonly MergeField[] = [
 /** Long text fields can also keep both values, joined. */
 export const JOINABLE_FIELDS: readonly MergeField[] = ['appearance', 'notes']
 
-export const MERGE_FIELD_LABEL: Record<MergeField, string> = {
-  summary: 'Who is it',
-  appearance: 'Appearance',
-  notes: 'Notes',
-  gender: 'Gender',
-  status: 'Status',
-  race: 'Race',
-  age: 'Age',
-  occupation: 'Occupation',
-  location: 'Location',
-}
 
 /** Which value a conflicting field keeps. */
 export type MergeChoice = 'keep' | 'drop' | 'both'

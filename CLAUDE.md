@@ -26,6 +26,7 @@
    5. `src/router.ts`: hash routes.
    6. `assets/icon.svg`: icon source.
    7. `src/fonts/`: Literata `woff2` files and their OFL license.
+   8. `src/i18n/`: UI text; `en.ts` dictionary and `t()`.
 
 5. Commands
    1. `npm run dev`, `npm test`, `npm run check`, `npm run build`.
@@ -52,6 +53,10 @@
    5. Schema change: new Dexie version + upgrade + test.
    6. Commit messages carry no AI attribution lines.
    7. Pass `$state.raw` or `$state.snapshot` data to IndexedDB; proxies cannot be stored.
+   8. UI text goes through `$t('key')`; never a literal in a component.
+      1. New keys go to `src/i18n/en.ts` first.
+      2. Counts use a plural message with `n`, not `n === 1`.
+      3. Domain returns ids, codes and numbers, never sentences.
 
 7. Workflow for a roadmap phase
    1. Read `docs/roadmap.md`, `docs/ideas.md`, ADRs and use cases first.

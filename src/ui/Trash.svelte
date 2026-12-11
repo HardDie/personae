@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { mainName } from '../domain/entry'
-  import { KIND_WORD } from '../domain/kinds'
   import { daysLeft, seriesCount, seriesName, TRASH_DAYS, type TrashItem } from '../domain/trash'
   import type { Universe } from '../domain/types'
+  import { t } from '../i18n'
   import type { Repo } from '../storage/repo'
   import { showToast } from './toast'
 
@@ -23,8 +23,7 @@
 
   onMount(load)
 
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-  const left = (item: TrashItem) => `${plural(daysLeft(item.deletedAt, now), 'day', 'days')} left`
+  const left = (item: TrashItem) => $t('trash.daysLeft', { n: daysLeft(item.deletedAt, now) })
 
   function nameOf(item: TrashItem): string {
     return item.type === 'work' ? item.work.title : mainName(item.entry)
@@ -33,10 +32,10 @@
   function details(item: TrashItem): string {
     const parts: string[] = []
     if (item.type === 'work') {
-      parts.push(item.work.type === 'book' ? 'Book' : 'TV show')
-      if (item.entryCount) parts.push(`with ${plural(item.entryCount, 'entry', 'entries')}`)
+      parts.push($t(`workType.${item.work.type}`))
+      if (item.entryCount) parts.push($t('trash.withEntries', { n: item.entryCount }))
     } else if (item.entry.kind !== 'character') {
-      parts.push(KIND_WORD[item.entry.kind])
+      parts.push($t(`kind.word.${item.entry.kind}`))
     }
     const series = named ? seriesName(item) : undefined
     if (series) parts.push(series)
@@ -48,22 +47,22 @@
     const name = nameOf(item)
     if (item.type === 'work') {
       const count = await repo.restoreWork(item.work.id)
-      showToast({ message: count ? `“${name}” restored with ${plural(count, 'entry', 'entries')}` : `“${name}” restored` })
+      showToast({ message: count ? $t('trash.restoredWith', { name, n: count }) : $t('trash.restored', { name }) })
     } else {
       await repo.restoreEntry(item.entry.id)
-      showToast({ message: `“${name}” restored` })
+      showToast({ message: $t('trash.restored', { name }) })
     }
     await load()
   }
 </script>
 
-<nav><a href="#/settings" class="back">‹ Settings</a></nav>
+<nav><a href="#/settings" class="back">‹ {$t('settings.title')}</a></nav>
 
-<h1 class="small-caps">Trash</h1>
-<p class="hint">Deleted books and entries stay here for {TRASH_DAYS} days.</p>
+<h1 class="small-caps">{$t('trash.title')}</h1>
+<p class="hint">{$t('trash.hint', { n: TRASH_DAYS })}</p>
 
 {#if items && items.length === 0}
-  <p class="empty">Trash is empty.</p>
+  <p class="empty">{$t('trash.empty')}</p>
 {/if}
 
 <ul>
@@ -73,7 +72,7 @@
         <span class="name">{nameOf(item)}</span>
         <span class="meta">{details(item)}</span>
       </div>
-      <button type="button" aria-label="Restore {nameOf(item)}" onclick={() => restore(item)}>Restore</button>
+      <button type="button" aria-label={$t('trash.restoreName', { name: nameOf(item) })} onclick={() => restore(item)}>{$t('trash.restore')}</button>
     </li>
   {/each}
 </ul>

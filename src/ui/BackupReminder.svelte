@@ -1,6 +1,7 @@
 <script lang="ts">
   import { liveQuery } from 'dexie'
-  import { daysAgo, needsBackupReminder } from '../domain/reminder'
+  import { daysSince, needsBackupReminder } from '../domain/reminder'
+  import { t } from '../i18n'
   import { LAST_BACKUP_AT, type Repo } from '../storage/repo'
 
   let { repo }: { repo: Repo } = $props()
@@ -16,11 +17,11 @@
 {#if show && $info}
   <a class="reminder" href="#/settings">
     {#if $info.lastBackupAt}
-      Last backup was {daysAgo($info.lastBackupAt, Date.now())}.
+      {$t('reminder.last', { when: $t.daysAgo(daysSince($info.lastBackupAt, Date.now())) })}
     {:else}
-      You have no backup yet.
+      {$t('reminder.none')}
     {/if}
-    <strong>Back up now ›</strong>
+    <strong>{$t('reminder.backUp')} ›</strong>
   </a>
 {/if}
 

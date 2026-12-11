@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import indexHtml from '../../index.html?raw'
-import { parseThemeChoice, resolveTheme, THEME_CHOICES, THEME_COLOR, THEME_KEY, THEME_LABEL } from './theme'
+import { parseThemeChoice, resolveTheme, THEME_CHOICES, THEME_COLOR, THEME_KEY } from './theme'
 
 describe('theme', () => {
   it('offers System, Light, Night', () => {
-    expect(THEME_CHOICES.map((c) => THEME_LABEL[c])).toEqual(['System', 'Light', 'Night'])
+    expect(THEME_CHOICES).toEqual(['system', 'light', 'night'])
   })
 
   it('reads unknown or missing values as system', () => {
