@@ -193,13 +193,23 @@ Split in two steps: 7a the look, 7b focus and polish.
    2. The browser bar colour follows the theme.
 4. ✅ Trash: a book row no longer repeats its series name.
 
-### Phase 7b — Focus and polish ⏳
+### Phase 7b — Focus and polish ✅
 
-1. ⏳ iOS splash screens (18.2.2).
-2. ⏳ Reading mode: current book, search/add, recent only (17.2.5).
-3. ⏳ "Keep screen awake" toggle (17.4).
-4. ⏳ Accessibility pass + audit in CI (18.8, 18.10).
-5. ⏳ Long "Who is it" hints clip at 390 px in Literata.
+1. ✅ iOS splash screens (18.2.2).
+   1. Paper with the cameo; 11 portrait iPhone sizes.
+   2. Not precached; iOS reads them on install.
+2. ✅ Reading mode: current book, search/add, recent only (17.2.5).
+   1. A book button on the "Reading now" row; per device.
+3. ✅ "Keep screen awake" toggle (17.4).
+   1. In Settings; hidden where the browser lacks Wake Lock.
+4. ✅ Accessibility pass + audit in CI (18.8, 18.10).
+   1. axe runs in e2e on every main screen, light and night.
+   2. No rule disabled; one contrast fix, larger small targets.
+   3. One gilt focus ring for links and buttons.
+5. ✅ Long "Who is it" hints clip at 390 px in Literata.
+   1. Three hints shortened; an e2e test measures every hint.
+6. ⏳ Deferred: landscape and iPad splash screens.
+7. ⏳ Deferred: night splash; iOS picks it by `media` only.
 
 ## Phase 8 — Photos and book lookup
 

@@ -17,6 +17,7 @@
 
 * **3a. Search typed:** The strip is hidden.
 * **3b. Deleted or from another series:** Not shown.
+* **3c. Reading mode:** The strip stays; the full list is hidden (UC-37).
 
 ## Postconditions
 

@@ -5,7 +5,8 @@
   import { parseHash } from '../router'
   import { db } from '../storage/db'
   import { requestPersistence } from '../storage/persist'
-  import { createRepo } from '../storage/repo'
+  import { createRepo, KEEP_AWAKE } from '../storage/repo'
+  import { keepAwake, wakeLockSupported } from '../pwa/wakeLock'
   import BackupReminder from './BackupReminder.svelte'
   import BulkAdd from './BulkAdd.svelte'
   import EntryCard from './EntryCard.svelte'
@@ -50,6 +51,7 @@
       if (!launched) {
         launched = true
         await askOnLaunch()
+        if (wakeLockSupported() && (await repo.getFlag(KEEP_AWAKE))) void keepAwake().set(true)
       }
       ready = true
     } catch (e) {

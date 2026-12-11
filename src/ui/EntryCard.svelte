@@ -260,7 +260,7 @@
     {#if shows('aliases')}
       <label>
         <span class="small-caps">Also known as</span>
-        <input bind:value={aliasText} oninput={changed} placeholder="Nicknames, titles — comma separated" />
+        <input bind:value={aliasText} oninput={changed} placeholder="Nicknames, titles; use commas" />
       </label>
     {/if}
 
@@ -371,7 +371,7 @@
           onblur={() => tagInput.trim() && commitTag()}
           list="tag-options"
           enterkeyhint="done"
-          placeholder="Add a tag: main, villain, House Stark"
+          placeholder="Add a tag: main, villain"
         />
         <datalist id="tag-options">
           {#each tagOptions.filter((t) => !tags.includes(t)) as option (option)}<option value={option}></option>{/each}
@@ -455,7 +455,7 @@
   .title-row .title { flex: 1; min-width: 0; border-bottom: none; }
   .kind {
     flex: none; min-height: var(--tap); padding: 0 0.25rem 0 0.5rem; border: none; background: transparent;
-    color: var(--ink-faded); font-size: 0.85rem; opacity: 0.75;
+    color: var(--ink-faded); font-size: 0.85rem;
   }
   .kinds { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
   .kinds button { border-radius: 999px; padding: 0.2rem 0.9rem; min-height: 2.5rem; font-variant: small-caps; }
@@ -482,7 +482,7 @@
   .grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.75rem; }
   .tags { list-style: none; margin: 0 0 0.5rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .tags li { display: flex; align-items: center; gap: 0.1rem; padding-left: 0.6rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-deep); }
-  .tags button { min-height: 2rem; padding: 0 0.6rem; border: none; background: transparent; color: var(--ink-faded); }
+  .tags button { min-height: 2.5rem; min-width: 2.5rem; padding: 0 0.6rem; border: none; background: transparent; color: var(--ink-faded); }
   fieldset { border: none; padding: 0; margin: 1.1rem 0 0; }
   legend { color: var(--ink-faded); padding: 0; margin-bottom: 0.25rem; }
   .check { display: flex; align-items: center; gap: 0.5rem; margin: 0; min-height: var(--tap); }

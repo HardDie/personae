@@ -5,7 +5,8 @@
   import { canShareFiles, downloadFile, shareFile } from '../pwa/share'
   import { checkForUpdate, reloadToUpdate, updateReady } from '../pwa/update'
   import { persistState, type PersistState } from '../storage/persist'
-  import { LAST_BACKUP_AT, type Repo } from '../storage/repo'
+  import { KEEP_AWAKE, LAST_BACKUP_AT, type Repo } from '../storage/repo'
+  import { keepAwake, wakeLockSupported } from '../pwa/wakeLock'
   import { THEME_CHOICES, THEME_LABEL, type ThemeChoice } from '../domain/theme'
   import { setThemeChoice, themeChoice } from './theme'
 
@@ -24,6 +25,15 @@
   let picker: HTMLInputElement
   let theme = $state<ThemeChoice>(themeChoice())
 
+  const canKeepAwake = wakeLockSupported()
+  let awake = $state(false)
+
+  async function setAwake(on: boolean) {
+    awake = on
+    await repo.setFlag(KEEP_AWAKE, on)
+    await keepAwake().set(on)
+  }
+
   function pickTheme(choice: ThemeChoice) {
     theme = choice
     setThemeChoice(choice)
@@ -38,6 +48,7 @@
   }
 
   onMount(async () => {
+    awake = await repo.getFlag(KEEP_AWAKE)
     await prepare()
     storage = await persistState()
   })
@@ -185,6 +196,17 @@
   <p class="hint">System follows the phone's day and night setting. Saved on this device only.</p>
 </section>
 
+{#if canKeepAwake}
+  <section>
+    <h2 class="small-caps">Screen</h2>
+    <label class="check">
+      <input type="checkbox" checked={awake} onchange={(e) => setAwake(e.currentTarget.checked)} />
+      Keep screen awake
+    </label>
+    <p class="hint">The screen stays on while the app is open. Uses more battery. Saved on this device only.</p>
+  </section>
+{/if}
+
 <section>
   <h2 class="small-caps">Storage</h2>
   <p class="hint">
@@ -234,5 +256,7 @@
   .segments label:first-child { border-left: none; }
   .segments label.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
   .segments label:has(input:focus-visible) { outline: 2px solid var(--gilt); outline-offset: -3px; }
+  .check { display: flex; align-items: center; gap: 0.5rem; min-height: var(--tap); cursor: pointer; }
+  .check input { width: 1.2rem; min-height: 1.2rem; height: 1.2rem; flex: none; }
   .segments input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; min-height: 0; margin: 0; cursor: pointer; }
 </style>

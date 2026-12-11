@@ -70,7 +70,7 @@ Use options 1 and 6.
 ### Negative and risks
 
 1. 119 KiB more in the offline cache.
-2. Literata is wider; long hints clip at 390 px.
+2. Literata is wider; hints must stay short to fit 390 px.
 3. The page needs JavaScript to pick night colours.
    1. The app needs JavaScript anyway.
 4. Blocked `localStorage` falls back to System each launch.

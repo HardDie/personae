@@ -246,6 +246,28 @@ describe('list sort', () => {
   })
 })
 
+describe('device flags', () => {
+  it('are off by default and remember the choice', async () => {
+    expect(await repo.getFlag('readingMode')).toBe(false)
+    expect(await repo.getFlag('keepAwake')).toBe(false)
+    await repo.setFlag('readingMode', true)
+    expect(await repo.getFlag('readingMode')).toBe(true)
+    expect(await repo.getFlag('keepAwake')).toBe(false)
+    await repo.setFlag('readingMode', false)
+    expect(await repo.getFlag('readingMode')).toBe(false)
+  })
+
+  it('treat anything but true as off', async () => {
+    await repo.setSetting('keepAwake', 'yes')
+    expect(await repo.getFlag('keepAwake')).toBe(false)
+  })
+
+  it('are not in the backup', async () => {
+    await repo.setFlag('readingMode', true)
+    expect(JSON.stringify(await repo.exportData())).not.toContain('readingMode')
+  })
+})
+
 describe('addEntries', () => {
   it('saves many entries at once', async () => {
     await repo.addEntries([createCharacter('u1', 'A'), createCharacter('u1', 'B')])

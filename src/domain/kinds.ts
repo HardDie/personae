@@ -69,5 +69,5 @@ export const SUMMARY_HINT: Record<EntryKind, string> = {
   place: 'One line: the old mill by the river',
   group: 'One line: a guild of thieves',
   item: "One line: the hero's sword",
-  term: 'One line: a word for a travelling knight',
+  term: 'One line: a wandering knight',
 }

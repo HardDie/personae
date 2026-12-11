@@ -13,7 +13,7 @@
   import type { CardField, Entry, EntryKind, LifeStatus } from '../domain/types'
   import { activeEdition } from '../domain/work'
   import { entryHref } from '../router'
-  import type { Repo } from '../storage/repo'
+  import { READING_MODE, type Repo } from '../storage/repo'
   import BottomBar from './BottomBar.svelte'
   import { listFilter, listKind } from './listFilter'
 
@@ -27,14 +27,25 @@
   let query = $state('')
   let sort = $state<SortKey>('name')
   let filterOpen = $state(activeFilterCount($listFilter) > 0)
+  /** Reading mode as saved on this device; null until read, so the full list never flashes. */
+  let readingMode = $state<boolean | null>(null)
 
   onMount(async () => {
+    readingMode = await repo.getFlag(READING_MODE)
     sort = await repo.getSort()
   })
+
+  function toggleReadingMode() {
+    readingMode = !readingMode
+    repo.setFlag(READING_MODE, readingMode)
+  }
 
   let work = $derived($context?.work)
   let edition = $derived(work ? activeEdition(work) : undefined)
   let scope = $derived({ workId: work?.id, editionId: edition?.id })
+  // Reading mode needs the book row: its switch lives there.
+  let focus = $derived(readingMode !== false && !!work)
+  let full = $derived(readingMode === false || !work)
   let seriesWorks = $derived($context?.universeWorks ?? [])
   let isSeries = $derived(seriesWorks.length > 1)
   // The series is the boundary: search covers every character in it.
@@ -54,9 +65,11 @@
   let filterCount = $derived(activeFilterCount(filter))
   // Tabs by kind; People always, other tabs once they have entries. Search covers every kind.
   let tabs = $derived(kindTabs(entries))
-  let kind = $derived(activeKind($listKind, entries))
+  // Reading mode hides the tabs, so new entries are characters.
+  let kind = $derived<EntryKind>(focus ? 'character' : activeKind($listKind, entries))
   let searching = $derived(query.trim() !== '')
-  let filtered = $derived(applyFilter(searching ? entries : ofKind(entries, kind), filter))
+  // A filter cannot be seen in reading mode, so it does not apply there.
+  let filtered = $derived(applyFilter(searching ? entries : ofKind(entries, kind), focus ? {} : filter))
   let nameOf = $derived((e: Entry) => displayName(e, scope))
   let results = $derived(
     searching
@@ -118,17 +131,26 @@
   </section>
 {:else}
 {#if work}
-  <a class="reading" href="#/library">
-    <span class="label small-caps">Reading now</span>
-    <span class="work">
-      <strong>{work.title}</strong>{#if edition}<span class="edition">{' · '}{edition.label}</span>{/if}
-      {#if isSeries}<span class="series">{' · '}{$context?.universe.name}</span>{/if}
-    </span>
-    <span class="chevron">›</span>
-  </a>
+  <div class="reading-row">
+    <a class="reading" href="#/library">
+      <span class="label small-caps">Reading now</span>
+      <span class="work">
+        <strong>{work.title}</strong>{#if edition}<span class="edition">{' · '}{edition.label}</span>{/if}
+        {#if isSeries}<span class="series">{' · '}{$context?.universe.name}</span>{/if}
+      </span>
+      <span class="chevron">›</span>
+    </a>
+    {#if readingMode !== null}
+      <button type="button" class="mode" aria-pressed={readingMode} aria-label="Reading mode" title="Reading mode" onclick={toggleReadingMode}>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5v13" />
+        </svg>
+      </button>
+    {/if}
+  </div>
 {/if}
 
-{#if tabs.length > 1}
+{#if full && readingMode !== null && tabs.length > 1}
   <div class="tabs" role="tablist" aria-label="Kinds">
     {#each tabs as tab (tab)}
       <button type="button" role="tab" aria-selected={tab === kind} class:on={tab === kind} onclick={() => chooseTab(tab)}>
@@ -138,7 +160,7 @@
   </div>
 {/if}
 
-{#if entries.length > 0}
+{#if full && readingMode !== null && entries.length > 0}
   <div class="controls">
     <select aria-label="Sort" value={sortKey} onchange={setSort}>
       {#each sortKeys as key (key)}<option value={key}>{SORT_LABEL[key]}</option>{/each}
@@ -185,20 +207,25 @@
   </section>
 {/if}
 
-{#if $allEntries && entries.length === 0 && !query}
+{#if $allEntries && entries.length === 0 && !query && focus}
+  <p class="empty">
+    Dramatis personae is empty.<br />
+    Type the first name you meet in the book below.
+  </p>
+{:else if $allEntries && entries.length === 0 && !query}
   <p class="empty">
     Dramatis personae is empty.<br />
     Type the first name you meet in the book below,<br />
     or <a href="#/bulk">paste a list of names</a>.
   </p>
-{:else if entries.length > 0 && results.length === 0}
+{:else if entries.length > 0 && results.length === 0 && (searching || !focus)}
   <p class="empty">
     {searching ? (tabs.length > 1 ? 'Nothing by that name.' : 'No one by that name.') : filterCount ? `No ${KIND_PLURAL[kind]} match the filter.` : `No ${KIND_PLURAL[kind]} yet.`}
   </p>
 {/if}
 
 <ul class="list">
-  {#each results as entry (entry.id)}
+  {#each searching || full ? results : [] as entry (entry.id)}
     {@const name = displayName(entry, scope)}
     {@const others = listOtherNames(entry, name, fields)}
     <li>
@@ -237,7 +264,14 @@
     border-radius: var(--radius); background: var(--accent); color: var(--accent-ink);
   }
   .welcome .restore a { color: var(--accent); }
-  .reading { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; padding: 0.4rem 0; text-decoration: none; min-height: var(--tap); }
+  .reading-row { display: flex; align-items: center; gap: 0.25rem; margin-top: 0.75rem; }
+  .reading { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; text-decoration: none; min-height: var(--tap); }
+  .mode {
+    flex: none; display: grid; place-items: center; width: var(--tap); padding: 0;
+    border-color: transparent; background: transparent; color: var(--ink-faded);
+  }
+  .mode svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+  .mode[aria-pressed='true'] { color: var(--accent); border-color: var(--gilt); background: var(--paper-deep); }
   .reading .label { color: var(--ink-faded); font-size: 0.85rem; white-space: nowrap; }
   .reading .work { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .reading .edition, .reading .series { color: var(--ink-faded); }
@@ -260,7 +294,7 @@
   .recent h2 { font-size: 0.85rem; font-weight: normal; color: var(--ink-faded); margin: 0 0 0.25rem; }
   .recent ul { list-style: none; margin: 0; padding: 0 0 0.25rem; display: flex; gap: 0.4rem; overflow-x: auto; }
   .recent a {
-    display: block; white-space: nowrap; text-decoration: none; padding: 0.35rem 0.75rem; min-height: 2.25rem;
+    display: block; white-space: nowrap; text-decoration: none; padding: 0.35rem 0.75rem; min-height: 2.5rem;
     border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-deep);
   }
   .add { width: 100%; margin-bottom: 0.5rem; }

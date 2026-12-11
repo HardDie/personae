@@ -38,3 +38,5 @@
 | UC-34 | Set the reading status of a book | `src/ui/WorkCard.svelte`, `src/domain/readingStatus.ts` | Implemented | [uc-34](library/uc-34-set-reading-status.md) |
 | UC-35 | Choose the book on launch | `src/ui/App.svelte`, `src/ui/ReadingPicker.svelte` | Implemented | [uc-35](library/uc-35-pick-on-launch.md) |
 | UC-36 | Switch between light and night | `src/ui/Settings.svelte`, `src/domain/theme.ts` | Implemented | [uc-36](look/uc-36-switch-theme.md) |
+| UC-37 | Reading mode | `src/ui/Home.svelte`, `src/storage/repo.ts` | Implemented | [uc-37](look/uc-37-reading-mode.md) |
+| UC-38 | Keep the screen awake | `src/ui/Settings.svelte`, `src/pwa/wakeLock.ts` | Implemented | [uc-38](look/uc-38-keep-screen-awake.md) |

@@ -42,6 +42,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // iOS reads splash screens when the app is added to the home screen, not offline.
+        globIgnores: ['**/splash/**'],
       },
     }),
   ],

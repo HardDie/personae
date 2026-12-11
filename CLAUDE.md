@@ -37,6 +37,9 @@
       4. Own port 4174 and a fresh build every run; never reuse a running server.
       5. 4 workers locally, 2 in CI with 1 retry: real Chrome can hang on launch.
       6. Check new tests with `npx playwright test --repeat-each 5`.
+      7. `e2e/a11y.spec.ts` runs axe on each main screen.
+         1. A new screen gets an `audit()` call there.
+         2. A disabled rule needs a reason in ADR 015.
    4. mise (`mise.toml`) pins Node and wraps the npm scripts as tasks.
       1. `mise run ci` runs check, unit and e2e tests; CI uses it.
       2. Add a new command as an npm script plus a mise task.

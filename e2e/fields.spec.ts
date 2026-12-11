@@ -108,3 +108,36 @@ test('"Enable all" turns every card field on', async ({ page }) => {
   await expect(page.getByRole('combobox', { name: 'Status' })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Appearance' })).toBeVisible()
 })
+
+test('every hint on the card fits a 390 px phone, for every kind', async ({ page }) => {
+  await open(page)
+  await addCharacter(page, 'Arya')
+  await page.getByRole('link', { name: 'More fields…' }).click()
+  await page.getByRole('button', { name: 'Enable all' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Tags' })).toBeChecked()
+  await page.goBack()
+  await expect(page.getByLabel('Tags')).toBeVisible()
+
+  // e2e code is type-checked without the DOM library.
+  type Field = { placeholder: string; clientWidth: number }
+  type Win = {
+    getComputedStyle(el: Field): { font: string; paddingLeft: string; paddingRight: string }
+    document: { createElement(tag: 'canvas'): { getContext(t: '2d'): { font: string; measureText(s: string): { width: number } } } }
+  }
+  const clipped = (input: Field) => {
+    const w = globalThis as unknown as Win
+    const style = w.getComputedStyle(input)
+    const ctx = w.document.createElement('canvas').getContext('2d')
+    ctx.font = style.font
+    const room = input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    return ctx.measureText(input.placeholder).width > room ? input.placeholder : ''
+  }
+  for (const kind of ['place', 'group', 'item', 'term', 'character']) {
+    await page.getByRole('button', { name: /^Kind: / }).click()
+    await page.getByRole('radio', { name: kind }).click()
+    await expect(page.getByRole('button', { name: `Kind: ${kind}` })).toBeVisible()
+    const inputs = page.locator('input[placeholder]')
+    expect((await inputs.evaluateAll((all) => all.map((i) => (i as unknown as Field).placeholder))).length).toBeGreaterThan(2)
+    for (const input of await inputs.all()) expect(await input.evaluate(clipped), kind).toBe('')
+  }
+})

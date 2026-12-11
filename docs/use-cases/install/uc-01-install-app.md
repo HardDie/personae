@@ -19,6 +19,8 @@
 * **1b. Browser without install prompt:** The banner points to the browser menu.
 * **3a. Reader taps Later:** The banner hides until the next session.
 * **3b. Reader never installs:** The app still works; only the warning stays.
+* **4a. iPhone launch:** A paper splash with the cameo shows while it loads.
+  * Portrait only; landscape and iPad show a plain screen.
 
 ## Postconditions
 

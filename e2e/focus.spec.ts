@@ -1,0 +1,110 @@
+import type { Page } from '@playwright/test'
+import { addCharacter, backToList, expect, open, test } from './helpers.ts'
+
+const modeButton = (page: Page) => page.getByRole('button', { name: 'Reading mode' })
+const find = (page: Page) => page.getByRole('searchbox', { name: 'Find or add a character' })
+
+test('reading mode: only the book, the find field and Recent; kept after a reload', async ({ page }) => {
+  await open(page, 'Dune')
+  await addCharacter(page, 'Paul')
+  await backToList(page)
+  await addCharacter(page, 'Jessica')
+  await backToList(page)
+  await expect(page.locator('.list .name')).toHaveText(['Jessica', 'Paul'])
+  await expect(modeButton(page)).toHaveAttribute('aria-pressed', 'false')
+
+  await modeButton(page).click()
+  await expect(modeButton(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.reading')).toContainText('Dune')
+  await expect(page.getByRole('combobox', { name: 'Sort' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Filter/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Add many' })).toHaveCount(0)
+  await expect(page.locator('.list li')).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Recently viewed' }).getByRole('link')).toHaveText(['Jessica', 'Paul'])
+
+  // Find still finds, and adds.
+  await find(page).fill('pau')
+  await expect(page.locator('.list .name')).toHaveText(['Paul'])
+  await find(page).fill('Stilgar')
+  await page.getByRole('button', { name: 'Add “Stilgar”' }).click()
+  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Stilgar')
+  await backToList(page)
+  await expect(page.locator('.list li')).toHaveCount(0)
+
+  await page.reload()
+  await expect(modeButton(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: /^Filter/ })).toHaveCount(0)
+
+  await modeButton(page).click()
+  await expect(page.locator('.list .name')).toHaveText(['Jessica', 'Paul', 'Stilgar'])
+  await expect(page.getByRole('link', { name: 'Add many' })).toBeVisible()
+})
+
+test('reading mode: tabs hide and new entries are characters', async ({ page }) => {
+  await open(page, 'Dune')
+  await page.getByRole('searchbox', { name: 'Find or add a character' }).fill('Arrakis')
+  await page.getByRole('button', { name: 'Add “Arrakis”' }).click()
+  await page.getByRole('button', { name: 'Kind: character' }).click()
+  await page.getByRole('radio', { name: 'place' }).click()
+  await page.getByRole('link', { name: '‹ All places' }).click()
+  await page.getByRole('tab', { name: 'Places' }).click()
+  await expect(page.getByRole('searchbox', { name: 'Find or add a place' })).toBeVisible()
+
+  await modeButton(page).click()
+  await expect(page.getByRole('tablist')).toHaveCount(0)
+  await expect(find(page)).toBeVisible()
+  await find(page).fill('arrak')
+  await expect(page.locator('.list li')).toHaveText([/Arrakis\s*place/])
+})
+
+/** Replaces the browser's wake lock with one that counts what happens. */
+async function fakeWakeLock(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = globalThis as unknown as { wakeLog: string[]; navigator: object }
+    w.wakeLog = []
+    Object.defineProperty(w.navigator, 'wakeLock', {
+      value: {
+        request: async (type: string) => {
+          w.wakeLog.push(`request ${type}`)
+          return {
+            release: async () => void w.wakeLog.push('release'),
+            addEventListener: () => {},
+          }
+        },
+      },
+    })
+  })
+}
+
+const wakeLog = (page: Page) => page.evaluate(() => (globalThis as unknown as { wakeLog: string[] }).wakeLog)
+
+test('keep screen awake: off by default; on holds a lock, also after a reload', async ({ page }) => {
+  await fakeWakeLock(page)
+  await open(page)
+  await page.getByRole('link', { name: 'Settings' }).click()
+  const box = page.getByRole('checkbox', { name: 'Keep screen awake' })
+  await expect(box).not.toBeChecked()
+  expect(await wakeLog(page)).toEqual([])
+
+  await box.check()
+  await expect.poll(() => wakeLog(page)).toEqual(['request screen'])
+  await page.reload()
+  await expect(page.getByRole('checkbox', { name: 'Keep screen awake' })).toBeChecked()
+  await expect.poll(() => wakeLog(page)).toEqual(['request screen'])
+
+  await page.getByRole('checkbox', { name: 'Keep screen awake' }).uncheck()
+  await expect.poll(() => wakeLog(page)).toEqual(['request screen', 'release'])
+  await page.reload()
+  await expect(page.getByRole('checkbox', { name: 'Keep screen awake' })).not.toBeChecked()
+  expect(await wakeLog(page)).toEqual([])
+})
+
+test('keep screen awake: hidden where the browser lacks it', async ({ page }) => {
+  await page.addInitScript(() => {
+    delete (globalThis as unknown as { Navigator: { prototype: { wakeLock?: unknown } } }).Navigator.prototype.wakeLock
+  })
+  await open(page)
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByRole('heading', { name: 'Theme' })).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: 'Keep screen awake' })).toHaveCount(0)
+})

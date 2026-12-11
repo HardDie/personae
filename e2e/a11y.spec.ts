@@ -1,0 +1,83 @@
+import AxeBuilder from '@axe-core/playwright'
+import type { Page } from '@playwright/test'
+import { addCharacter, backToList, expect, open, test } from './helpers.ts'
+
+/** Runs axe on the page as it is; fails with a short list of what broke. */
+async function audit(page: Page, screen: string): Promise<void> {
+  // Let fonts and transitions settle: axe reads computed colours.
+  await page.evaluate(() => (globalThis as unknown as { document: { fonts: { ready: Promise<unknown> } } }).document.fonts.ready)
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze()
+  const found = violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)
+  expect(found, `axe on ${screen}`).toEqual([])
+}
+
+/** From Home: adds a second book that is read too, so the launch picker shows. */
+async function addReadingBook(page: Page, title: string): Promise<void> {
+  await page.getByRole('link', { name: /Reading now/ }).click()
+  await page.getByRole('button', { name: 'Add book or TV show' }).click()
+  await page.getByPlaceholder('e.g. A Clash of Kings').fill(title)
+  await page.getByRole('combobox', { name: 'Shares characters with' }).selectOption({ label: 'Nothing — new set of characters' })
+  await page.getByRole('checkbox', { name: 'I am reading it now' }).setChecked(true)
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.getByRole('button', { name: new RegExp(title) })).toBeVisible()
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`${scheme === 'dark' ? 'night' : 'light'} theme`, () => {
+    test.use({ colorScheme: scheme })
+
+    test('a11y: welcome, home, card, relate, add many', async ({ page }) => {
+      await open(page, null)
+      await audit(page, 'welcome')
+
+      await page.getByRole('link', { name: 'Add book or TV show' }).click()
+      await page.getByPlaceholder('e.g. A Clash of Kings').fill('Dune')
+      await page.getByRole('button', { name: 'Add', exact: true }).click()
+      await expect(page.locator('.reading')).toContainText('Dune')
+      await audit(page, 'empty home')
+
+      await addCharacter(page, 'Paul')
+      await audit(page, 'card')
+      await page.getByRole('link', { name: 'Relate' }).click()
+      await audit(page, 'relate picker')
+      await page.goto('./#/')
+      await addCharacter(page, 'Jessica')
+      await backToList(page)
+      await page.getByRole('button', { name: /^Filter/ }).click()
+      await audit(page, 'home with list')
+
+      await page.getByRole('button', { name: 'Reading mode' }).click()
+      await audit(page, 'home in reading mode')
+      await page.getByRole('button', { name: 'Reading mode' }).click()
+
+      await page.getByRole('link', { name: 'Add many' }).click()
+      await audit(page, 'add many')
+    })
+
+    test('a11y: library, book, settings, trash, launch picker', async ({ page }) => {
+      await open(page, 'Dune')
+      await addCharacter(page, 'Paul')
+      await page.getByRole('button', { name: 'Delete character' }).click()
+      await addReadingBook(page, 'Emma')
+      await audit(page, 'library')
+
+      await page.getByRole('link', { name: 'Edit Dune' }).click()
+      await audit(page, 'book')
+
+      await page.goto('./#/settings')
+      await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+      await audit(page, 'settings')
+
+      await page.getByRole('link', { name: /Open Trash/ }).click()
+      await expect(page.getByRole('heading', { name: 'Trash' })).toBeVisible()
+      await audit(page, 'trash')
+
+      await page.goto('./#/')
+      await page.reload()
+      await expect(page.getByText('What are you reading now?')).toBeVisible()
+      await audit(page, 'launch picker')
+    })
+  })
+}
