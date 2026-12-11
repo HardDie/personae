@@ -13,7 +13,7 @@
   import type { CardField, Entry, EntryKind, LifeStatus } from '../domain/types'
   import { activeEdition } from '../domain/work'
   import { t } from '../i18n'
-  import { entryHref } from '../router'
+  import { entryHref, universeGraphHref } from '../router'
   import { READING_MODE, type Repo } from '../storage/repo'
   import BottomBar from './BottomBar.svelte'
   import { listFilter, listKind } from './listFilter'
@@ -53,6 +53,12 @@
   let entries = $derived(($allEntries ?? []).filter((e) => e.universeId === $context?.universe.id))
   let byId = $derived(new Map(entries.map((e) => [e.id, e])))
   let tags = $derived(tagSuggestions(entries))
+  const relations = liveQuery(async () => {
+    const universeId = (await repo.readingContext())?.universe.id
+    return universeId ? repo.listRelations(universeId) : []
+  })
+  // The series graph is offered once two live entries are related.
+  let related = $derived(($relations ?? []).some((r) => r.fromId !== r.toId && byId.has(r.fromId) && byId.has(r.toId)))
   // Hidden card fields do not show, filter or sort.
   let fields = $derived($context?.universe.cardFields ?? [])
   let shows = $derived((field: CardField) => fields.includes(field))
@@ -170,6 +176,7 @@
       {$t('home.filter')}{filterCount ? ` · ${$t.number(filterCount)}` : ''}
     </button>
     <a class="many" href="#/bulk">{$t('home.addMany')}</a>
+    {#if related && $context}<a class="many" href={universeGraphHref($context.universe.id)}>{$t('series.graph.link')}</a>{/if}
   </div>
 
   {#if filterOpen}
@@ -284,11 +291,12 @@
   }
   .tabs button.on { color: var(--ink); border-bottom-color: var(--gilt); font-weight: 600; }
   .kind { color: var(--ink-faded); font-size: 0.85rem; margin-left: 0.15rem; }
-  .controls { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
-  .controls select { flex: 1; min-width: 0; }
-  .controls button { flex: none; }
+  .controls { display: flex; align-items: center; gap: 0.2rem; margin: 0.5rem 0; }
+  /* Four controls share 390 px; Russian words are long, so the padding is tight. */
+  .controls select { flex: 1; min-width: 0; padding: 0 0.2rem 0 0.4rem; }
+  .controls button { flex: none; padding: 0 0.5rem; }
   .controls button.on { border-color: var(--accent); color: var(--accent); }
-  .many { flex: none; color: var(--accent); min-height: var(--tap); line-height: var(--tap); padding: 0 0.25rem; }
+  .many { flex: none; color: var(--accent); min-height: var(--tap); line-height: var(--tap); padding: 0 0.1rem; }
   .filters { display: grid; gap: 0.5rem; margin-bottom: 0.75rem; }
   .clear { color: var(--accent); background: transparent; }
   .recent { margin: 0.75rem 0; }

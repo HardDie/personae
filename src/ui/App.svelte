@@ -16,6 +16,7 @@
   import InstallBanner from './InstallBanner.svelte'
   import Library from './Library.svelte'
   import RelationPicker from './RelationPicker.svelte'
+  import SeriesGraph from './SeriesGraph.svelte'
   import Settings from './Settings.svelte'
   import MergePicker from './MergePicker.svelte'
   import ReadingPicker from './ReadingPicker.svelte'
@@ -93,6 +94,9 @@
         {#key route.id}<WorkCard {repo} id={route.id} />{/key}
       {:else if route.name === 'graph' || route.name === 'tree'}
         {#key route.name + route.id}<GraphScreen {repo} id={route.id} mode={route.name} />{/key}
+      {:else if route.name === 'universe'}
+        <!-- Full screen is a step in history, not a new screen: the graph stays drawn. -->
+        {#key route.id}<SeriesGraph {repo} id={route.id} full={route.full} />{/key}
       {:else if route.name === 'merge'}
         {#key route.id}<MergePicker {repo} id={route.id} />{/key}
       {:else if route.name === 'trash'}

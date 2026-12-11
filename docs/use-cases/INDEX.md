@@ -43,3 +43,6 @@
 | UC-39 | Switch the language | `src/ui/Settings.svelte`, `src/ui/language.ts` | Implemented | [uc-39](look/uc-39-switch-language.md) |
 | UC-40 | See an entry's relations as a graph | `src/ui/GraphScreen.svelte`, `src/domain/graph.ts` | Implemented | [uc-40](graphs/uc-40-local-graph.md) |
 | UC-41 | See a character's family tree | `src/ui/GraphScreen.svelte`, `src/domain/familyTree.ts` | Implemented | [uc-41](graphs/uc-41-family-tree.md) |
+| UC-42 | See the whole series as a graph | `src/ui/SeriesGraph.svelte`, `src/domain/universeGraph.ts` | Implemented | [uc-42](graphs/uc-42-series-graph.md) |
+| UC-43 | Filter the series graph | `src/ui/SeriesGraph.svelte`, `src/domain/universeGraph.ts` | Implemented | [uc-43](graphs/uc-43-filter-series-graph.md) |
+| UC-44 | Series graph in full screen | `src/ui/SeriesGraph.svelte` | Implemented | [uc-44](graphs/uc-44-series-graph-full-screen.md) |

@@ -231,8 +231,17 @@ Split in two steps: 7a the look, 7b focus and polish.
 2. ✅ Family tree (12.2.2); phase 9a.
    1. Characters only; two generations up and two down.
    2. Offered only when the character has family.
-3. ⏳ Deferred: full universe graph with zoom, pan, filters (12.2.3); phase 9b.
+3. ✅ Full series graph with zoom, pan, filters (12.2.3); phase 9b, see [ADR 018](architecture/018-series-graph.md).
+   1. "Graph" link in Home's list controls; own screen.
+   2. Switch: the book read now, or the whole series.
+   3. Every entry shows, with or without relations.
+   4. Filter chips: line groups and kinds; kept until relaunch.
+   5. A tap lights up a node and its ties; a bar opens its card or graph.
+   6. Built-in `cose` layout; no saved positions; 200 entries in about 0.4 s.
+   7. Fit button and a CSS full screen; Back leaves it.
 4. ⏳ Deferred: a text alternative for screen readers; the author chose none.
+5. ⏳ Deferred: `fcose` layout; only if `cose` looks bad on real data.
+6. ⏳ Deferred: a filter by book beyond the read-now switch.
 
 ## Phase 10 — Russian UI
 

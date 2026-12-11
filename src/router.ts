@@ -10,6 +10,7 @@ export type Route =
   | { name: 'merge'; id: string }
   | { name: 'graph'; id: string }
   | { name: 'tree'; id: string }
+  | { name: 'universe'; id: string; full: boolean }
 
 /** Parses a location hash like "#/entry/abc" into a route. */
 export function parseHash(hash: string): Route {
@@ -18,6 +19,8 @@ export function parseHash(hash: string): Route {
   if (parts[0] === 'library') return { name: 'library' }
   if (parts[0] === 'bulk') return { name: 'bulk' }
   if (parts[0] === 'trash') return { name: 'trash' }
+  if (parts[0] === 'universe' && parts[1] && parts[2] === 'graph')
+    return { name: 'universe', id: decodeURIComponent(parts[1]), full: parts[3] === 'full' }
   if (parts[0] === 'entry' && parts[1] && parts[2] === 'merge') return { name: 'merge', id: decodeURIComponent(parts[1]) }
   if (parts[0] === 'entry' && parts[1] && parts[2] === 'graph') return { name: 'graph', id: decodeURIComponent(parts[1]) }
   if (parts[0] === 'entry' && parts[1] && parts[2] === 'tree') return { name: 'tree', id: decodeURIComponent(parts[1]) }
@@ -56,4 +59,9 @@ export function graphHref(id: string): string {
 /** The family tree of a character. */
 export function treeHref(id: string): string {
   return `${entryHref(id)}/tree`
+}
+
+/** The graph of a whole series; `full` hides everything but the graph. */
+export function universeGraphHref(id: string, full = false): string {
+  return `#/universe/${encodeURIComponent(id)}/graph${full ? '/full' : ''}`
 }

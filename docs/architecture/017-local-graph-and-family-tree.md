@@ -114,4 +114,4 @@ Use options 1 and 5, one step deep.
 ### Neutral
 
 1. No Dexie version and no backup change.
-2. Phase 9b, the full universe graph, is deferred.
+2. Phase 9b, the full series graph: [018](018-series-graph.md).

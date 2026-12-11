@@ -84,5 +84,17 @@ export function graphStyle(): StylesheetJson {
     { selector: 'edge.sibling', style: { 'curve-style': 'straight', 'line-style': 'dashed', 'line-color': cssVar('--rel-family') } },
     { selector: 'edge.other', style: { 'curve-style': 'bezier', 'line-style': 'dotted', 'line-color': faded } },
     { selector: 'node:active, node:selected', style: { 'overlay-opacity': 0, 'border-color': gilt } },
+    // Series graph: more lines, a larger dot and name; small names hide when zoomed out. ADR 018.
+    {
+      selector: 'node.u',
+      // Cytoscape compares device pixels: names under about 6 CSS px are not drawn.
+      style: { width: 'data(size)', height: 'data(size)', 'font-size': 'data(font)', 'min-zoomed-font-size': 6 * devicePixelRatio },
+    },
+    { selector: 'edge.u', style: { width: 1.5, opacity: 0.7 } },
+    { selector: 'node.picked', style: { 'border-color': accent, 'border-width': 3, 'font-weight': 'bold', 'z-index': 10 } },
+    { selector: 'edge.u[label != ""]', style: { width: 2.5, opacity: 1, 'z-index': 9 } },
+    // A picked node and its neighbours keep their names at any zoom.
+    { selector: 'node.picked, node.near', style: { 'min-zoomed-font-size': 0 } },
+    { selector: '.faded', style: { opacity: 0.15 } },
   ]
 }

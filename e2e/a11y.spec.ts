@@ -93,6 +93,25 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('link', { name: 'Family tree' }).click()
       await expect(page.locator('.canvas canvas').first()).toBeVisible()
       await audit(page, 'family tree')
+
+      await page.goto('./#/')
+      await page.getByRole('link', { name: 'Graph', exact: true }).click()
+      await expect(page.locator('.canvas canvas').first()).toBeVisible()
+      await page.getByRole('button', { name: 'Filter' }).click()
+      await page.getByRole('button', { name: 'Family' }).click()
+      await audit(page, 'series graph with filter')
+      await page.getByRole('button', { name: 'Clear filter' }).click()
+      const canvas = page.locator('.canvas')
+      await expect.poll(() => canvas.evaluate((el) => (el as unknown as { _cyreg?: { cy?: { nodes: () => unknown[] } } })._cyreg?.cy?.nodes().length)).toBe(2)
+      const at = await canvas.evaluate((el) => {
+        const cy = (el as unknown as { _cyreg: { cy: { nodes: () => { data: (k: string) => string; renderedPosition: () => { x: number; y: number } }[] } } })._cyreg.cy
+        return cy.nodes().find((n) => n.data('label') === 'Paul')!.renderedPosition()
+      })
+      await canvas.click({ position: at })
+      await expect(page.locator('.picked')).toBeVisible()
+      await page.getByRole('button', { name: 'Full screen' }).click()
+      await expect(page.getByRole('button', { name: 'Exit full screen' })).toBeVisible()
+      await audit(page, 'series graph in full screen')
     })
 
     test('a11y: settings and a card in Russian', async ({ page }) => {
