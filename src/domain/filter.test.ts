@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createCharacter } from './entry'
+import { createCharacter, createEntry } from './entry'
 import { activeFilterCount, applyFilter } from './filter'
 
 const ned = { ...createCharacter('u', 'Ned', 1, ['w1']), tags: ['Stark', 'main'], status: 'dead' as const }
@@ -21,6 +21,15 @@ describe('applyFilter', () => {
   it('combines parts', () => {
     expect(applyFilter(all, { tag: 'stark', workId: 'w2' })).toEqual([arya])
     expect(applyFilter(all, { tag: 'stark', status: 'dead', workId: 'w2' })).toEqual([])
+  })
+})
+
+describe('applyFilter and kinds', () => {
+  it('a status filter keeps other kinds; tag and work still apply', () => {
+    const winterfell = { ...createEntry('place', 'u', 'Winterfell', 1, ['w1']), tags: ['stark'] }
+    expect(applyFilter([ned, winterfell], { status: 'dead' })).toEqual([ned, winterfell])
+    expect(applyFilter([ned, winterfell], { workId: 'w2' })).toEqual([])
+    expect(applyFilter([tyrion, winterfell], { tag: 'stark' })).toEqual([winterfell])
   })
 })
 

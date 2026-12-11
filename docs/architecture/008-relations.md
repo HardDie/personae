@@ -36,11 +36,12 @@ Use option 1; custom words live on the relation.
    3. Symmetric types are stored once; direction does not matter.
 2. Built-in types are code, not data: `src/domain/relationTypes.ts`.
    1. Each has an inverse; symmetric types are their own inverse.
-   2. Groups: family, friendly, hostile, other; graphs colour by them.
+   2. Groups: family, friendly, hostile, other, link; graphs colour by them.
    3. Kinship is neutral in data; the word follows the gender.
 3. The word on a chip describes the other entry.
    1. It is gendered by that entry's `gender`; unknown gives the neutral word.
    2. Arya's card: "Mother · Catelyn"; Catelyn's card: "Daughter · Arya".
+   3. Links describe the card's own entry; see [011](011-entry-kinds-and-links.md).
 4. Custom types: `type: 'custom'`, `label`, optional `inverseLabel`.
    1. `label` is what `from` is to `to`; empty inverse means the same word.
    2. Words used in the series are suggested.

@@ -1,4 +1,5 @@
 import type { BackupData } from '../domain/backup'
+import { normalizeKind } from '../domain/kinds'
 import { resolveCurrentWork } from '../domain/library'
 import { mergeRecords } from '../domain/merge'
 import { markViewed, type Viewed } from '../domain/recent'
@@ -25,6 +26,12 @@ export interface DataStats {
   firstCreatedAt?: number
 }
 
+/** An entry as the UI sees it: a kind from a newer app reads as `term`. */
+function known(entry: Entry): Entry {
+  const kind = normalizeKind(entry.kind)
+  return kind === entry.kind ? entry : { ...entry, kind }
+}
+
 /** The only module that reads and writes the database. UI goes through it. */
 export function createRepo(db: PersonaeDb) {
   const tables = [db.universes, db.works, db.entries, db.relations] as const
@@ -32,12 +39,12 @@ export function createRepo(db: PersonaeDb) {
   return {
     async listEntries(universeId: Id): Promise<Entry[]> {
       const all = await db.entries.where('universeId').equals(universeId).toArray()
-      return all.filter((e) => !e.deletedAt)
+      return all.filter((e) => !e.deletedAt).map(known)
     },
 
     /** All live entries of all universes. */
     async listLiveEntries(): Promise<Entry[]> {
-      return (await db.entries.toArray()).filter((e) => !e.deletedAt)
+      return (await db.entries.toArray()).filter((e) => !e.deletedAt).map(known)
     },
 
     async listUniverses(): Promise<Universe[]> {
@@ -101,7 +108,8 @@ export function createRepo(db: PersonaeDb) {
     },
 
     async getEntry(id: Id): Promise<Entry | undefined> {
-      return db.entries.get(id)
+      const entry = await db.entries.get(id)
+      return entry && known(entry)
     },
 
     async saveEntry(entry: Entry, now = Date.now()): Promise<Entry> {

@@ -7,7 +7,7 @@ test('series, reading now, editions and appearances', async ({ page }) => {
 
   // Rename the default book and add editions.
   await page.getByRole('link', { name: /Reading now/ }).click()
-  await page.getByRole('link', { name: /My book/ }).click()
+  await page.getByRole('link', { name: 'Edit My book' }).click()
   await page.getByRole('textbox', { name: 'Title' }).fill('A Game of Thrones')
   for (const label of ['English', 'Russian']) {
     await page.getByRole('textbox', { name: 'New edition' }).fill(label)
@@ -45,7 +45,7 @@ test('series, reading now, editions and appearances', async ({ page }) => {
 
   // Back to book 1: Russian edition name is shown.
   await page.getByRole('link', { name: /Reading now/ }).click()
-  await page.getByRole('link', { name: /A Game of Thrones/ }).click()
+  await page.getByRole('link', { name: 'Edit A Game of Thrones' }).click()
   await page.getByRole('button', { name: 'I am reading this now' }).click()
   await expect(page.locator('.list .name')).toHaveText(['Эддард Старк'])
   await expect(page.locator('.list .aka')).toHaveText(['(Eddard Stark)'])
@@ -71,11 +71,39 @@ test('first launch asks for a book; deleting the last one asks again', async ({ 
 
   // Delete the only book: the library is empty and asks for a new one.
   await page.getByRole('link', { name: /Reading now/ }).click()
-  await page.getByRole('link', { name: /Dune/ }).click()
+  await page.getByRole('link', { name: 'Edit Dune' }).click()
   await page.getByRole('button', { name: 'Delete book' }).click()
   await expect(page.getByText('Add the book or TV show you are reading.')).toBeVisible()
   await expect(page.getByPlaceholder('e.g. A Clash of Kings')).toBeVisible()
-  await expect(page.getByRole('link', { name: /My book/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Dune/ })).toHaveCount(0)
   await page.getByRole('link', { name: '‹ Characters' }).click()
   await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible()
+})
+
+test('tapping a book in the library reads it now; the pencil edits it', async ({ page }) => {
+  await open(page, 'Book 1')
+  await addCharacter(page, 'Arya')
+  await backToList(page)
+  await page.getByRole('link', { name: /Reading now/ }).click()
+  await page.getByRole('button', { name: 'Add book or TV show' }).click()
+  await page.getByPlaceholder('e.g. A Clash of Kings').fill('Other story')
+  await page.getByRole('combobox', { name: 'Shares characters with' }).selectOption({ label: 'Nothing — new set of characters' })
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+
+  // The line goes to the list of that book.
+  await page.getByRole('button', { name: /Book 1/ }).click()
+  await expect(page.locator('.reading')).toContainText('Book 1')
+  await expect(page.locator('.list .name')).toHaveText(['Arya'])
+
+  await page.getByRole('link', { name: /Reading now/ }).click()
+  await page.getByRole('button', { name: /Other story/ }).click()
+  await expect(page.locator('.reading')).toContainText('Other story')
+  await expect(page.locator('.list li')).toHaveCount(0)
+
+  // The pencil opens the book's screen and changes nothing.
+  await page.getByRole('link', { name: /Reading now/ }).click()
+  await page.getByRole('link', { name: 'Edit Book 1' }).click()
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Book 1')
+  await page.getByRole('link', { name: '‹ Library' }).click()
+  await expect(page.getByRole('button', { name: /Other story/ })).toContainText('reading now')
 })

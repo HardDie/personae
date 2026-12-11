@@ -48,6 +48,14 @@ describe('entries', () => {
     expect((await repo.listEntries('u1')).map((x) => x.id)).toEqual([e.id])
   })
 
+  it('reads an unknown kind (newer app) as term', async () => {
+    const e = { ...createCharacter('u1', 'Iron Throne'), kind: 'vehicle' as never }
+    await repo.saveEntry(e)
+    expect((await repo.getEntry(e.id))?.kind).toBe('term')
+    expect((await repo.listEntries('u1'))[0].kind).toBe('term')
+    expect((await repo.listLiveEntries())[0].kind).toBe('term')
+  })
+
   it('soft-deletes and restores', async () => {
     const e = await repo.saveEntry(createCharacter('u1', 'Arya'))
     await repo.deleteEntry(e.id, 7)

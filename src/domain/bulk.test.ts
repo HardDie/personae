@@ -26,5 +26,11 @@ describe('createMany', () => {
     expect([mainName(a), mainName(b)]).toEqual(['Arya', 'Bran'])
     expect(a).toMatchObject({ universeId: 'u', workIds: ['w'], firstSeen: { workId: 'w', place: 'p. 3' }, createdAt: 7 })
     expect(a.id).not.toBe(b.id)
+    expect(a.kind).toBe('character')
+  })
+
+  it('creates entries of the given kind', () => {
+    const [a] = createMany(['Winterfell'], 'u', 'w', '', 7, 'place')
+    expect(a.kind).toBe('place')
   })
 })

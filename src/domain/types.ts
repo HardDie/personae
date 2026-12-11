@@ -103,8 +103,8 @@ export interface Entry extends Meta {
   firstSeen?: FirstSeen
 }
 
-/** Relation groups; the graph views (Phase 9) colour edges by them. */
-export type RelationGroup = 'family' | 'friendly' | 'hostile' | 'other'
+/** Relation groups; the graph views (Phase 9) colour edges by them. `link` ties people to places, groups, items. */
+export type RelationGroup = 'family' | 'friendly' | 'hostile' | 'other' | 'link'
 
 /** Type id of a user-defined relation; its words live on the record. */
 export const CUSTOM_TYPE = 'custom'

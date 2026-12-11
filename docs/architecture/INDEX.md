@@ -12,3 +12,4 @@
 | [008](008-relations.md) | Relations | Accepted |
 | [009](009-card-fields-per-series.md) | Card fields per series | Accepted |
 | [010](010-no-default-book.md) | No default book | Accepted |
+| [011](011-entry-kinds-and-links.md) | Entry kinds and links | Accepted |

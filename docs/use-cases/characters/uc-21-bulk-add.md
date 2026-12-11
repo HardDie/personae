@@ -21,6 +21,7 @@
   * Markers: "- ", "* ", "• ", "1. ", "2) ".
 * **3a. Name exists (name or alias, any case):** Skipped.
 * **4a. Nothing new:** The button is disabled.
+* **1b. Another tab open:** The screen adds places, groups and so on; see UC-28.
 
 ## Postconditions
 

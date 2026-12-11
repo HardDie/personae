@@ -55,6 +55,9 @@ Use options 1 and in-memory filtering.
    2. A filter part on a hidden field is dropped.
    3. No "First seen" sort without First seen; the list sorts by name.
    4. The stored sort is kept; it applies again when the field returns.
+10. Kind tabs: see [011](011-entry-kinds-and-links.md).
+    1. Filters and sort apply inside the open tab.
+    2. A typed search ignores the tab.
 
 ## Consequences
 

@@ -1,4 +1,5 @@
 import { DEFAULT_CARD_FIELDS, normalizeCardFields } from './cardFields'
+import { normalizeKind } from './kinds'
 import type { Entry, Universe, Work } from './types'
 
 /** Data written before Phase 2 lacks editions and appearances. */
@@ -24,12 +25,14 @@ export function upgradeWork(work: OldWork): Work {
 /**
  * Fills fields that older data lacks. `updatedAt` is kept.
  * An entry without appearances appears in every live work of its universe (there was only one).
+ * An unknown kind (newer app) becomes `term`.
  */
 export function upgradeEntry(entry: OldEntry, works: OldWork[]): Entry {
   const workIds =
     entry.workIds ?? works.filter((w) => w.universeId === entry.universeId && !w.deletedAt).map((w) => w.id)
   return {
     ...entry,
+    kind: normalizeKind(entry.kind),
     workIds,
     gender: entry.gender ?? 'unknown',
     race: entry.race ?? '',

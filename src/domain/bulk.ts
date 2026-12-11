@@ -1,7 +1,7 @@
-import { createCharacter, makeFirstSeen } from './entry'
+import { createEntry, makeFirstSeen } from './entry'
 import { normalize } from './normalize'
 import { hasExactMatch } from './search'
-import type { Entry, Id } from './types'
+import type { Entry, EntryKind, Id } from './types'
 
 export interface BulkPlan {
   /** Names to create, in pasted order. */
@@ -28,7 +28,14 @@ export function planBulkAdd(text: string, entries: Entry[]): BulkPlan {
   return plan
 }
 
-/** New characters for the work being read, first seen at `place`, like a single add. */
-export function createMany(names: string[], universeId: Id, workId: Id, place = '', now = Date.now()): Entry[] {
-  return names.map((name) => createCharacter(universeId, name, now, [workId], makeFirstSeen(workId, place)))
+/** New entries for the work being read, first seen at `place`, like a single add. */
+export function createMany(
+  names: string[],
+  universeId: Id,
+  workId: Id,
+  place = '',
+  now = Date.now(),
+  kind: EntryKind = 'character',
+): Entry[] {
+  return names.map((name) => createEntry(kind, universeId, name, now, [workId], makeFirstSeen(workId, place)))
 }

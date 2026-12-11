@@ -1,9 +1,10 @@
 <script lang="ts">
   import { flushSync, onMount } from 'svelte'
-  import { createCharacter, makeFirstSeen } from '../domain/entry'
+  import { createEntry, makeFirstSeen } from '../domain/entry'
+  import { KIND_WORD } from '../domain/kinds'
   import { displayName, type NameScope } from '../domain/names'
   import { capitalize, createRelation, customWordSuggestions, findDuplicate, isCompleteRole, roleWord, type Role } from '../domain/relation'
-  import { genderedHint, GROUP_LABEL, GROUP_ORDER, RELATION_TYPES } from '../domain/relationTypes'
+  import { genderedHint, GROUP_LABEL, groupOrderFor, kindForNewEntry, relationType, typeChoices } from '../domain/relationTypes'
   import { hasExactMatch, search } from '../domain/search'
   import { CUSTOM_TYPE, type Entry, type Id, type Relation, type Work } from '../domain/types'
   import { activeEdition } from '../domain/work'
@@ -12,7 +13,8 @@
   import BottomBar from './BottomBar.svelte'
   import { showToast } from './toast'
 
-  let { repo, id }: { repo: Repo; id: Id } = $props()
+  /** `preset`: a role chosen in advance, e.g. "member-of" from a group's "Add member". */
+  let { repo, id, preset }: { repo: Repo; id: Id; preset?: string } = $props()
 
   let me = $state.raw<Entry | null>(null)
   let missing = $state(false)
@@ -31,7 +33,7 @@
   let searchBox = $state<HTMLInputElement>()
   let customBox = $state<HTMLInputElement>()
 
-  const groups = GROUP_ORDER.map((group) => ({ group, types: RELATION_TYPES.filter((t) => t.group === group) }))
+  let groups = $derived(me ? groupOrderFor(me.kind).map((group) => ({ group, choices: typeChoices(group) })) : [])
 
   let scope = $derived<NameScope>(
     readingWork ? { workId: readingWork.id, editionId: activeEdition(readingWork)?.id } : {},
@@ -44,6 +46,11 @@
   let canAdd = $derived(query.trim() !== '' && !hasExactMatch(others, query))
   /** "Mother / father" style title of the chosen role. */
   let roleTitle = $derived(role ? capitalize(roleWord(role, { gender: 'unknown' })) : '')
+  /** Link words describe this entry: "Arya member of…". */
+  let isLink = $derived(!!role && relationType(role.type)?.group === 'link')
+  /** What a new entry from this picker will be: a place for "lives in", and so on. */
+  let newKind = $derived(role ? kindForNewEntry(role.type) : 'character')
+  let newWord = $derived(KIND_WORD[newKind])
 
   onMount(async () => {
     const e = await repo.getEntry(id)
@@ -56,6 +63,7 @@
     relations = await repo.listRelations(e.universeId)
     const reading = (await repo.readingContext())?.work
     readingWork = reading?.universeId === e.universeId ? reading : undefined
+    if (preset && relationType(preset)) choose({ type: preset })
   })
 
   /** Picks the role; the search field opens and focuses in the same tap (iOS keyboard). */
@@ -110,7 +118,7 @@
     // Like Home: the work being read and its last place; else the works of this character.
     const workIds = readingWork ? [readingWork.id] : [...me.workIds]
     const firstSeen = readingWork ? makeFirstSeen(readingWork.id, await repo.getLastPlace(readingWork.id)) : undefined
-    const entry = await repo.saveEntry(createCharacter(me.universeId, name, Date.now(), workIds, firstSeen))
+    const entry = await repo.saveEntry(createEntry(newKind, me.universeId, name, Date.now(), workIds, firstSeen))
     await save(entry)
   }
 
@@ -124,18 +132,18 @@
 <nav><a href={entryHref(id)} class="back" onclick={(e) => { e.preventDefault(); done() }}>‹ {myName || 'Back'}</a></nav>
 
 {#if missing}
-  <p class="missing">This character does not exist.</p>
+  <p class="missing">This entry does not exist.</p>
 {:else if me && !role}
-  <h1 class="small-caps">Who is this to {myName}?</h1>
-  {#each groups as { group, types } (group)}
+  <h1 class="small-caps">{me.kind === 'character' ? `Who is this to ${myName}?` : `How is ${myName} linked?`}</h1>
+  {#each groups as { group, choices } (group)}
     <section>
-      <h2 class="small-caps">{GROUP_LABEL[group]}</h2>
+      <h2 class="small-caps">{group === 'link' ? `${GROUP_LABEL[group]} · ${myName}…` : GROUP_LABEL[group]}</h2>
       <ul class="types">
-        {#each types as type (type.id)}
-          {@const hint = genderedHint(type.words)}
+        {#each choices as choice (choice.role)}
+          {@const hint = genderedHint(choice.words)}
           <li>
-            <button type="button" onclick={() => choose({ type: type.id })}>
-              {capitalize(type.words.neutral)}{#if hint}<span class="hint">{hint}</span>{/if}
+            <button type="button" onclick={() => choose({ type: choice.role })}>
+              {capitalize(choice.words.neutral)}{#if hint}<span class="hint">{hint}</span>{/if}
             </button>
           </li>
         {/each}
@@ -166,32 +174,40 @@
   </section>
 {:else if me && role}
   <div class="chosen">
-    <span><span class="small-caps">{roleTitle}</span> of {myName}</span>
+    {#if isLink}
+      <span>{myName} <span class="small-caps">{roleTitle.toLowerCase()}</span>…</span>
+    {:else}
+      <span><span class="small-caps">{roleTitle}</span> of {myName}</span>
+    {/if}
     <button type="button" onclick={() => (role = null)}>Change</button>
   </div>
 
   {#if others.length === 0 && !query}
-    <p class="empty">No other characters yet. Type a name below to add one.</p>
+    <p class="empty">No other entries yet. Type a name below to add one.</p>
   {:else if results.length === 0 && query.trim()}
     <p class="empty">No one by that name.</p>
   {/if}
 
   <ul class="list">
     {#each results as other (other.id)}
-      <li><button type="button" onclick={() => link(other)}>{displayName(other, scope)}</button></li>
+      <li>
+        <button type="button" onclick={() => link(other)}>
+          {displayName(other, scope)}{#if other.kind !== 'character'}<span class="kind small-caps">{' '}{KIND_WORD[other.kind]}</span>{/if}
+        </button>
+      </li>
     {/each}
   </ul>
 
   <BottomBar>
     {#if canAdd}
-      <button class="primary add" onclick={addAndLink}>Add “{query.trim()}”</button>
+      <button class="primary add" onclick={addAndLink}>{newKind === 'character' ? 'Add' : `Add ${newWord}`} “{query.trim()}”</button>
     {/if}
     <form onsubmit={submitSearch}>
       <input
         bind:this={searchBox}
         type="search"
-        placeholder="Find or add a character…"
-        aria-label="Find or add the other character"
+        placeholder="Find or add a {newWord}…"
+        aria-label="Find or add the other {newWord}"
         autocomplete="off"
         enterkeyhint="go"
         bind:value={query}
@@ -220,4 +236,5 @@
   .list li { border-bottom: 1px solid var(--rule); }
   .list button { display: block; width: 100%; text-align: left; border: none; border-radius: 0; background: transparent; padding: 0.7rem 0.25rem; }
   .add { width: 100%; margin-bottom: 0.5rem; }
+  .kind { color: var(--ink-faded); font-size: 0.85rem; }
 </style>

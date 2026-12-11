@@ -58,7 +58,7 @@
       {#if route.name === 'entry'}
         {#key route.id}<EntryCard {repo} id={route.id} />{/key}
       {:else if route.name === 'relate'}
-        {#key route.id}<RelationPicker {repo} id={route.id} />{/key}
+        {#key route.id + (route.role ?? '')}<RelationPicker {repo} id={route.id} preset={route.role} />{/key}
       {:else if route.name === 'work'}
         {#key route.id}<WorkCard {repo} id={route.id} />{/key}
       {:else if route.name === 'bulk'}

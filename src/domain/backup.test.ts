@@ -99,3 +99,12 @@ describe('v4 backups', () => {
     expect(parseBackup(JSON.stringify(v5)).universes[0].cardFields).toEqual(['tags'])
   })
 })
+
+describe('entry kinds', () => {
+  it('import as they are; an unknown kind becomes term', () => {
+    const base = data()
+    const [a, b] = base.entries
+    const file = createBackup({ ...base, entries: [{ ...a, kind: 'place' }, { ...b, kind: 'vehicle' as never }] })
+    expect(parseBackup(JSON.stringify(file)).entries.map((e) => e.kind)).toEqual(['place', 'term'])
+  })
+})

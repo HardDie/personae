@@ -29,3 +29,7 @@
 | UC-25 | Use a custom relation type | `src/ui/RelationPicker.svelte`, `src/domain/relation.ts` | Implemented | [uc-25](relations/uc-25-custom-relation-type.md) |
 | UC-26 | Choose card fields for a series | `src/ui/WorkCard.svelte`, `src/domain/cardFields.ts` | Implemented | [uc-26](library/uc-26-card-fields.md) |
 | UC-27 | Add the first book | `src/ui/Home.svelte`, `src/ui/Library.svelte` | Implemented | [uc-27](library/uc-27-first-book.md) |
+| UC-28 | Track places, groups, items and terms | `src/ui/Home.svelte`, `src/ui/EntryCard.svelte`, `src/domain/kinds.ts` | Implemented | [uc-28](terms/uc-28-places-groups-items.md) |
+| UC-29 | Link a character to a place, group or item | `src/ui/RelationPicker.svelte`, `src/domain/relationTypes.ts` | Implemented | [uc-29](relations/uc-29-link-entries.md) |
+| UC-30 | See and add the members of a group | `src/ui/RelationChips.svelte`, `src/domain/relation.ts` | Implemented | [uc-30](relations/uc-30-group-members.md) |
+| UC-31 | Pick a book from the library | `src/ui/Library.svelte` | Implemented | [uc-31](library/uc-31-pick-book-from-library.md) |

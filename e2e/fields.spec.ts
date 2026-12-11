@@ -90,7 +90,7 @@ test('first seen sort falls back to name while its field is hidden', async ({ pa
 test('"Enable all" turns every card field on', async ({ page }) => {
   await open(page)
   await page.getByRole('link', { name: /Reading now/ }).click()
-  await page.getByRole('link', { name: /My book/ }).click()
+  await page.getByRole('link', { name: 'Edit My book' }).click()
   const all = page.getByRole('button', { name: 'Enable all' })
   await all.click()
   for (const label of ['Status', 'Tags', 'First seen', 'Appearance']) {

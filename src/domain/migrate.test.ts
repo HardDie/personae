@@ -28,6 +28,11 @@ describe('upgradeEntry', () => {
     expect(up).not.toHaveProperty('firstSeen')
   })
 
+  it('keeps known kinds; an unknown kind becomes term', () => {
+    expect(upgradeEntry({ ...entry, kind: 'place' }, []).kind).toBe('place')
+    expect(upgradeEntry({ ...entry, kind: 'vehicle' as never }, []).kind).toBe('term')
+  })
+
   it('keeps Phase 3 fields that are already set', () => {
     const set = { ...entry, workIds: [], gender: 'female' as const, status: 'dead' as const, race: 'Elf', tags: ['main'] }
     expect(upgradeEntry(set, [])).toMatchObject({ gender: 'female', status: 'dead', race: 'Elf', tags: ['main'] })

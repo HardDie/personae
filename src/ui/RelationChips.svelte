@@ -11,32 +11,39 @@
     roleOf,
     sameRole,
     scopeLabel,
+    splitMembers,
+    MEMBER_ROLE,
     withRole,
     type RelationView,
     type Role,
   } from '../domain/relation'
-  import { GROUP_LABEL, GROUP_ORDER, RELATION_TYPES } from '../domain/relationTypes'
-  import { CUSTOM_TYPE, type Id, type Relation, type Work } from '../domain/types'
-  import { entryHref } from '../router'
+  import { GROUP_LABEL, groupOrderFor, relationType, typeChoices } from '../domain/relationTypes'
+  import { CUSTOM_TYPE, type EntryKind, type Id, type Relation, type Work } from '../domain/types'
+  import { entryHref, relateHref } from '../router'
   import type { Repo } from '../storage/repo'
   import { showToast } from './toast'
 
   let {
     repo,
     entryId,
+    kind,
     universeId,
     works,
     scope,
-  }: { repo: Repo; entryId: Id; universeId: Id; works: Work[]; scope: NameScope } = $props()
+  }: { repo: Repo; entryId: Id; kind: EntryKind; universeId: Id; works: Work[]; scope: NameScope } = $props()
 
   const relations = liveQuery(() => repo.listRelations(universeId))
   const entries = liveQuery(() => repo.listEntries(universeId))
 
   const nameOf = (e: Parameters<typeof displayName>[0]) => displayName(e, scope)
-  let views = $derived(relationsOf(entryId, $relations ?? [], $entries ?? [], nameOf))
+  let order = $derived(groupOrderFor(kind))
+  let views = $derived(relationsOf(entryId, $relations ?? [], $entries ?? [], nameOf, order))
+  /** A group card lists its members apart from other relations. */
+  let isGroup = $derived(kind === 'group')
+  let parts = $derived(isGroup ? splitMembers(views) : { members: [], rest: views })
   let suggestions = $derived(customWordSuggestions($relations ?? []))
   let isSeries = $derived(works.length > 1)
-  const typeGroups = GROUP_ORDER.map((group) => ({ group, types: RELATION_TYPES.filter((t) => t.group === group) }))
+  let typeGroups = $derived(order.map((group) => ({ group, choices: typeChoices(group) })))
 
   /** The relation open in the editor, as last saved. */
   let editing = $state.raw<Relation | null>(null)
@@ -131,94 +138,108 @@
   onDestroy(flush)
 </script>
 
-{#if views.length}
-  <section class="relations" aria-label="Relations">
-    <h2 class="small-caps">Relations</h2>
-    <ul class="chips">
-      {#each views as view (view.relation.id)}
-        {@const name = nameOf(view.other)}
-        {@const scopeText = isSeries ? scopeLabel(view.relation, works) : ''}
-        {@const extra = [view.relation.note, scopeText].filter(Boolean).join(' · ')}
-        <li class:open={editing?.id === view.relation.id}>
-          <a href={entryHref(view.other.id)}>
-            <span class="word small-caps">{capitalize(view.word)}</span>
-            <span class="name">{name}</span>
-            {#if extra}<span class="extra">{extra}</span>{/if}
-          </a>
-          <button
-            type="button"
-            aria-label="Edit relation {capitalize(view.word)} {name}"
-            aria-expanded={editing?.id === view.relation.id}
-            onclick={() => (editing?.id === view.relation.id ? close() : open(view))}>✎</button
-          >
-        </li>
-      {/each}
-    </ul>
+{#snippet chipList(list: RelationView[], members: boolean)}
+  <ul class="chips">
+    {#each list as view (view.relation.id)}
+      {@const name = nameOf(view.other)}
+      {@const scopeText = isSeries ? scopeLabel(view.relation, works) : ''}
+      {@const extra = [view.relation.note, scopeText].filter(Boolean).join(' · ')}
+      <li class:open={editing?.id === view.relation.id}>
+        <a href={entryHref(view.other.id)}>
+          {#if !members}<span class="word small-caps">{capitalize(view.word)}</span>{/if}
+          <span class="name">{name}</span>
+          {#if extra}<span class="extra">{extra}</span>{/if}
+        </a>
+        <button
+          type="button"
+          aria-label={members ? `Edit member ${name}` : `Edit relation ${capitalize(view.word)} ${name}`}
+          aria-expanded={editing?.id === view.relation.id}
+          onclick={() => (editing?.id === view.relation.id ? close() : open(view))}>✎</button
+        >
+      </li>
+    {/each}
+  </ul>
+  {#if editing && list.some((v) => v.relation.id === editing?.id)}{@render editor()}{/if}
+{/snippet}
 
-    {#if editing}
-      <div class="editor">
+{#snippet editor()}
+  <div class="editor">
+    <label>
+      <span class="small-caps">{otherName} is…</span>
+      <select bind:value={roleType} onchange={save} aria-label="Relation type">
+        {#each typeGroups as { group, choices } (group)}
+          <optgroup label={GROUP_LABEL[group]}>
+            {#each choices as choice (choice.role)}<option value={choice.role}>{capitalize(choice.words.neutral)}</option>{/each}
+          </optgroup>
+        {/each}
+        <option value={CUSTOM_TYPE}>Custom…</option>
+        {#if roleType !== CUSTOM_TYPE && !relationType(roleType)}
+          <option value={roleType}>Related (newer app)</option>
+        {/if}
+      </select>
+    </label>
+    {#if roleType === CUSTOM_TYPE}
+      <div class="pair">
         <label>
-          <span class="small-caps">{otherName} is…</span>
-          <select bind:value={roleType} onchange={save} aria-label="Relation type">
-            {#each typeGroups as { group, types } (group)}
-              <optgroup label={GROUP_LABEL[group]}>
-                {#each types as type (type.id)}<option value={type.id}>{capitalize(type.words.neutral)}</option>{/each}
-              </optgroup>
-            {/each}
-            <option value={CUSTOM_TYPE}>Custom…</option>
-            {#if roleType !== CUSTOM_TYPE && !RELATION_TYPES.some((t) => t.id === roleType)}
-              <option value={roleType}>Related (newer app)</option>
-            {/if}
+          <span class="small-caps">Word</span>
+          <input bind:value={word} oninput={typed} list="relation-words" aria-label="Their role" placeholder="sworn sword" />
+        </label>
+        <label>
+          <span class="small-caps">Reverse</span>
+          <input bind:value={inverseWord} oninput={typed} list="relation-words" aria-label="This character's role" placeholder="optional" />
+        </label>
+      </div>
+      <datalist id="relation-words">
+        {#each suggestions as option (option)}<option value={option}></option>{/each}
+      </datalist>
+    {/if}
+    <label>
+      <span class="small-caps">Note</span>
+      <input bind:value={note} oninput={typed} aria-label="Relation note" placeholder="secretly, former, claims to be" />
+    </label>
+    {#if isSeries}
+      <div class="pair">
+        <label>
+          <span class="small-caps">From</span>
+          <select bind:value={fromWorkId} onchange={save} aria-label="From work">
+            <option value="">—</option>
+            {#each works as work (work.id)}<option value={work.id}>{work.title}</option>{/each}
           </select>
         </label>
-        {#if roleType === CUSTOM_TYPE}
-          <div class="pair">
-            <label>
-              <span class="small-caps">Word</span>
-              <input bind:value={word} oninput={typed} list="relation-words" aria-label="Their role" placeholder="sworn sword" />
-            </label>
-            <label>
-              <span class="small-caps">Reverse</span>
-              <input bind:value={inverseWord} oninput={typed} list="relation-words" aria-label="This character's role" placeholder="optional" />
-            </label>
-          </div>
-          <datalist id="relation-words">
-            {#each suggestions as option (option)}<option value={option}></option>{/each}
-          </datalist>
-        {/if}
         <label>
-          <span class="small-caps">Note</span>
-          <input bind:value={note} oninput={typed} aria-label="Relation note" placeholder="secretly, former, claims to be" />
+          <span class="small-caps">Until</span>
+          <select bind:value={untilWorkId} onchange={save} aria-label="Until work">
+            <option value="">—</option>
+            {#each works as work (work.id)}<option value={work.id}>{work.title}</option>{/each}
+          </select>
         </label>
-        {#if isSeries}
-          <div class="pair">
-            <label>
-              <span class="small-caps">From</span>
-              <select bind:value={fromWorkId} onchange={save} aria-label="From work">
-                <option value="">—</option>
-                {#each works as work (work.id)}<option value={work.id}>{work.title}</option>{/each}
-              </select>
-            </label>
-            <label>
-              <span class="small-caps">Until</span>
-              <select bind:value={untilWorkId} onchange={save} aria-label="Until work">
-                <option value="">—</option>
-                {#each works as work (work.id)}<option value={work.id}>{work.title}</option>{/each}
-              </select>
-            </label>
-          </div>
-        {/if}
-        <div class="actions">
-          <button type="button" class="delete" onclick={remove}>Remove relation</button>
-          <button type="button" class="primary" onclick={close}>Done</button>
-        </div>
       </div>
     {/if}
+    <div class="actions">
+      <button type="button" class="delete" onclick={remove}>Remove relation</button>
+      <button type="button" class="primary" onclick={close}>Done</button>
+    </div>
+  </div>
+{/snippet}
+
+{#if isGroup}
+  <section class="members" aria-label="Members">
+    <h2 class="small-caps">Members{parts.members.length ? ` (${parts.members.length})` : ''}</h2>
+    {#if parts.members.length}{@render chipList(parts.members, true)}{/if}
+    <a class="add-member" href={relateHref(entryId, MEMBER_ROLE)}>Add member</a>
+  </section>
+{/if}
+
+{#if parts.rest.length}
+  <section class="relations" aria-label="Relations">
+    <h2 class="small-caps">Relations</h2>
+    {@render chipList(parts.rest, false)}
   </section>
 {/if}
 
 <style>
-  .relations { margin-top: 1.1rem; }
+  .relations, .members { margin-top: 1.1rem; }
+  .add-member { display: inline-block; margin-top: 0.25rem; min-height: var(--tap); line-height: var(--tap); color: var(--accent); }
   h2 { font-size: 1rem; font-weight: normal; color: var(--ink-faded); margin: 0 0 0.35rem; }
   .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .chips li { display: flex; align-items: stretch; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-deep); max-width: 100%; }

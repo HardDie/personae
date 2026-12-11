@@ -2,19 +2,20 @@
   import { liveQuery } from 'dexie'
   import { onMount } from 'svelte'
   import { listOtherNames, visibleFilter, visibleSort, visibleSortKeys } from '../domain/cardFields'
-  import { createCharacter, makeFirstSeen } from '../domain/entry'
+  import { createEntry, makeFirstSeen } from '../domain/entry'
   import { activeFilterCount, applyFilter } from '../domain/filter'
+  import { activeKind, KIND_PLURAL, KIND_TAB, KIND_WORD, kindTabs, ofKind } from '../domain/kinds'
   import { displayName } from '../domain/names'
   import { recentIds } from '../domain/recent'
   import { hasExactMatch, search } from '../domain/search'
   import { SORT_KEYS, SORT_LABEL, sortEntries, type SortKey } from '../domain/sort'
   import { tagSuggestions } from '../domain/suggest'
-  import type { CardField, Entry, LifeStatus } from '../domain/types'
+  import type { CardField, Entry, EntryKind, LifeStatus } from '../domain/types'
   import { activeEdition } from '../domain/work'
   import { entryHref } from '../router'
   import type { Repo } from '../storage/repo'
   import BottomBar from './BottomBar.svelte'
-  import { listFilter } from './listFilter'
+  import { listFilter, listKind } from './listFilter'
 
   let { repo }: { repo: Repo } = $props()
 
@@ -51,10 +52,14 @@
     if ($context && activeFilterCount(filter) !== activeFilterCount($listFilter)) listFilter.set(filter)
   })
   let filterCount = $derived(activeFilterCount(filter))
-  let filtered = $derived(applyFilter(entries, filter))
+  // Tabs by kind; People always, other tabs once they have entries. Search covers every kind.
+  let tabs = $derived(kindTabs(entries))
+  let kind = $derived(activeKind($listKind, entries))
+  let searching = $derived(query.trim() !== '')
+  let filtered = $derived(applyFilter(searching ? entries : ofKind(entries, kind), filter))
   let nameOf = $derived((e: Entry) => displayName(e, scope))
   let results = $derived(
-    query.trim()
+    searching
       ? search(filtered, query)
       : sortEntries(filtered, sortKey, { nameOf, viewed: $viewed ?? [], workOrder: seriesWorks.map((w) => w.id) }),
   )
@@ -81,7 +86,7 @@
     const workId = $context.work.id
     // First seen: the work being read, at the last page/chapter typed in it.
     const firstSeen = makeFirstSeen(workId, await repo.getLastPlace(workId))
-    const entry = createCharacter($context.universe.id, query, Date.now(), [workId], firstSeen)
+    const entry = createEntry(kind, $context.universe.id, query, Date.now(), [workId], firstSeen)
     await repo.saveEntry(entry)
     query = ''
     location.hash = entryHref(entry.id)
@@ -92,6 +97,13 @@
     if (canAdd) add()
     else if (results[0]) location.hash = entryHref(results[0].id)
   }
+
+  function chooseTab(next: EntryKind) {
+    listKind.set(next)
+  }
+
+  let word = $derived(KIND_WORD[kind])
+  let addLabel = $derived(kind === 'character' ? `Add “${query.trim()}”` : `Add ${word} “${query.trim()}”`)
 
   const STATUS_LABEL: Record<LifeStatus, string> = { alive: 'Alive', dead: 'Dead', unknown: 'Unknown' }
 </script>
@@ -114,6 +126,16 @@
     </span>
     <span class="chevron">›</span>
   </a>
+{/if}
+
+{#if tabs.length > 1}
+  <div class="tabs" role="tablist" aria-label="Kinds">
+    {#each tabs as tab (tab)}
+      <button type="button" role="tab" aria-selected={tab === kind} class:on={tab === kind} onclick={() => chooseTab(tab)}>
+        {KIND_TAB[tab]}
+      </button>
+    {/each}
+  </div>
 {/if}
 
 {#if entries.length > 0}
@@ -141,7 +163,7 @@
           {#each seriesWorks as w (w.id)}<option value={w.id}>{w.title}</option>{/each}
         </select>
       {/if}
-      {#if shows('status')}
+      {#if shows('status') && kind === 'character'}
         <select aria-label="Status" value={filter.status ?? ''} onchange={(e) => setFilter('status', e.currentTarget.value)}>
           <option value="">Any status</option>
           {#each Object.entries(STATUS_LABEL) as [value, label] (value)}<option {value}>{label}</option>{/each}
@@ -170,7 +192,9 @@
     or <a href="#/bulk">paste a list of names</a>.
   </p>
 {:else if entries.length > 0 && results.length === 0}
-  <p class="empty">{query.trim() ? 'No one by that name.' : 'No characters match the filter.'}</p>
+  <p class="empty">
+    {searching ? (tabs.length > 1 ? 'Nothing by that name.' : 'No one by that name.') : filterCount ? `No ${KIND_PLURAL[kind]} match the filter.` : `No ${KIND_PLURAL[kind]} yet.`}
+  </p>
 {/if}
 
 <ul class="list">
@@ -179,7 +203,7 @@
     {@const others = listOtherNames(entry, name, fields)}
     <li>
       <a href={entryHref(entry.id)}>
-        <span class="name small-caps">{name}</span>{#if shows('status') && entry.status === 'dead'}<span class="dead" title="Dead">{' †'}</span>{/if}
+        <span class="name small-caps">{name}</span>{#if searching && entry.kind !== 'character'}<span class="kind small-caps">{' '}{KIND_WORD[entry.kind]}</span>{/if}{#if shows('status') && entry.kind === 'character' && entry.status === 'dead'}<span class="dead" title="Dead">{' †'}</span>{/if}
         {#if others.length}<span class="aka">({others.join(', ')})</span>{/if}
         {#if shows('summary') && entry.summary}<span class="summary">— {entry.summary}</span>{/if}
       </a>
@@ -189,13 +213,13 @@
 
 <BottomBar>
   {#if canAdd}
-    <button class="primary add" onclick={add}>Add “{query.trim()}”</button>
+    <button class="primary add" onclick={add}>{addLabel}</button>
   {/if}
   <form class="finder" onsubmit={submit}>
     <input
       type="search"
-      placeholder="Find or add a character…"
-      aria-label="Find or add a character"
+      placeholder="Find or add a {word}…"
+      aria-label="Find or add a {word}"
       autocomplete="off"
       enterkeyhint="go"
       bind:value={query}
@@ -218,6 +242,13 @@
   .reading .work { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .reading .edition, .reading .series { color: var(--ink-faded); }
   .reading .chevron { color: var(--accent); font-size: 1.3rem; }
+  .tabs { display: flex; gap: 0.25rem; margin: 0.25rem 0 0.25rem; overflow-x: auto; border-bottom: 1px solid var(--rule); }
+  .tabs button {
+    flex: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; background: transparent;
+    padding: 0 0.6rem; color: var(--ink-faded); font-variant: small-caps; letter-spacing: 0.03em;
+  }
+  .tabs button.on { color: var(--ink); border-bottom-color: var(--gilt); font-weight: 600; }
+  .kind { color: var(--ink-faded); font-size: 0.85rem; margin-left: 0.15rem; }
   .controls { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
   .controls select { flex: 1; min-width: 0; }
   .controls button { flex: none; }

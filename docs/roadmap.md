@@ -124,12 +124,25 @@ Goal: a short card by default; each book turns on the fields it needs.
 6. ✅ DB v6 and backup `schemaVersion` 5; older data gets the default set.
 7. ⏳ Deferred: field sets per entry kind (Phase 5).
 
-## Phase 5 — Terms: places, groups, items
+## Phase 5 — Terms: places, groups, items ✅
 
-1. Entry kinds: character, place, group, item, term (20.2).
-2. Kind tabs in the list; kind icon in search (20.4).
-3. Link types: member of, lives in, owns, located in (20.3).
-4. Group card lists members (20.4.4).
+Goal: track places, houses and items next to people.
+
+1. ✅ Entry kinds: character, place, group, item, term (20.2).
+   1. The card's faded kind word opens a chooser.
+   2. Other kinds hide the character-only fields.
+   3. No DB or backup version: `kind` existed; unknown kinds read as term.
+2. ✅ Kind tabs in the list; kind icon in search (20.4).
+   1. A faded word ("place") instead of an icon.
+   2. New entries and "Add many" take the open tab's kind.
+3. ✅ Link types: member of, lives in, owns, located in (20.3).
+   1. A "Links" relation group; words read from the card's side.
+   2. The picker guesses the kind of a new entry from the link.
+4. ✅ Group card lists members (20.4.4).
+   1. "Members (N)" section with "Add member".
+5. ✅ Library: tapping a work reads it now; a pencil edits it.
+6. ⏳ Deferred: own card-field sets per kind.
+7. ⏳ Deferred: limits on which kinds a link may join.
 
 ## Phase 6 — Cleanup tools
 

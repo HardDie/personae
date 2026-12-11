@@ -1,7 +1,19 @@
 import { newId } from './ids'
-import type { Entry, FirstSeen, Id, Name } from './types'
+import type { Entry, EntryKind, FirstSeen, Id, Name } from './types'
 
 export function createCharacter(
+  universeId: Id,
+  name: string,
+  now = Date.now(),
+  workIds: Id[] = [],
+  firstSeen?: FirstSeen,
+): Entry {
+  return createEntry('character', universeId, name, now, workIds, firstSeen)
+}
+
+/** A new entry of any kind; every kind has the same fields. */
+export function createEntry(
+  kind: EntryKind,
   universeId: Id,
   name: string,
   now = Date.now(),
@@ -11,7 +23,7 @@ export function createCharacter(
   return {
     id: newId(),
     universeId,
-    kind: 'character',
+    kind,
     names: [{ value: name.trim(), kind: 'main' }],
     workIds,
     summary: '',

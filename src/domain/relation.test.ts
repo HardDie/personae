@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createCharacter } from './entry'
+import { createCharacter, createEntry } from './entry'
 import {
   capitalize,
   cleanRole,
@@ -12,8 +12,10 @@ import {
   roleOf,
   roleWord,
   scopeLabel,
+  splitMembers,
   withRole,
 } from './relation'
+import { groupOrderFor } from './relationTypes'
 import { mainName } from './entry'
 import type { Entry, Work } from './types'
 
@@ -52,10 +54,10 @@ describe('createRelation / roleOf', () => {
   })
 
   it('unknown types from a newer app keep their id', () => {
-    const r = { ...createRelation('u', arya.id, ned.id, { type: 'friend' }), type: 'member-of' }
-    expect(roleOf(r, arya.id).type).toBe('member-of')
-    expect(roleOf(r, ned.id).type).toBe('member-of')
-    expect(roleWord({ type: 'member-of' }, ned)).toBe('related')
+    const r = { ...createRelation('u', arya.id, ned.id, { type: 'friend' }), type: 'pen-pal' }
+    expect(roleOf(r, arya.id).type).toBe('pen-pal')
+    expect(roleOf(r, ned.id).type).toBe('pen-pal')
+    expect(roleWord({ type: 'pen-pal' }, ned)).toBe('related')
   })
 })
 
@@ -120,6 +122,50 @@ describe('relationsOf', () => {
     expect(views.map((v) => `${v.word} ${mainName(v.other)}`)).toEqual(['mother Catelyn', 'father Ned', 'friend Ned'])
     expect(views[0].group).toBe('family')
     expect(relationsOf(catelyn.id, rels, [arya, ned, catelyn], mainName).map((v) => v.word)).toEqual(['daughter', 'husband'])
+  })
+})
+
+describe('links', () => {
+  const stark = createEntry('group', 'u', 'House Stark')
+  const winterfell = createEntry('place', 'u', 'Winterfell')
+  const north = createEntry('place', 'u', 'The North')
+  const ice = createEntry('item', 'u', 'Ice')
+  // On each card the picker stores the reverse role of the button tapped.
+  const member = createRelation('u', arya.id, stark.id, { type: 'has-member' })
+  const home = createRelation('u', arya.id, winterfell.id, { type: 'home-of' })
+  const owns = createRelation('u', ice.id, ned.id, { type: 'owns' })
+  const inside = createRelation('u', north.id, winterfell.id, { type: 'located-in' })
+  const parent = createRelation('u', arya.id, ned.id, { type: 'parent' })
+  const all = [arya, ned, stark, winterfell, north, ice]
+  const rels = [member, home, owns, inside, parent]
+  const words = (id: string, order?: Parameters<typeof relationsOf>[4]) =>
+    relationsOf(id, rels, all, mainName, order).map((v) => `${v.word} ${mainName(v.other)}`)
+
+  it('read "from is <type> of to" like every relation', () => {
+    expect(member).toMatchObject({ fromId: stark.id, toId: arya.id, type: 'has-member' })
+    expect(roleOf(member, stark.id)).toEqual({ type: 'member-of' })
+    expect(owns).toMatchObject({ fromId: ned.id, toId: ice.id, type: 'owns' })
+  })
+
+  it('read from the card side on both ends, never gendered', () => {
+    expect(words(arya.id)).toEqual(['father Ned', 'member of House Stark', 'lives in Winterfell'])
+    expect(words(stark.id)).toEqual(['has member Arya'])
+    expect(words(winterfell.id, groupOrderFor('place'))).toEqual(['home of Arya', 'located in The North'])
+    expect(words(north.id)).toEqual(['contains Winterfell'])
+    expect(words(ice.id)).toEqual(['owned by Ned'])
+    expect(words(ned.id)).toEqual(['daughter Arya', 'owns Ice'])
+  })
+
+  it('come first with the place order', () => {
+    const more = [...rels, createRelation('u', winterfell.id, ned.id, { type: 'friend' })]
+    expect(relationsOf(winterfell.id, more, all, mainName, groupOrderFor('place')).map((v) => v.group)).toEqual(['link', 'link', 'friendly'])
+  })
+
+  it('split a group card into members and the rest', () => {
+    const enemy = createRelation('u', stark.id, ned.id, { type: 'enemy' })
+    const { members, rest } = splitMembers(relationsOf(stark.id, [...rels, enemy], all, mainName))
+    expect(members.map((v) => mainName(v.other))).toEqual(['Arya'])
+    expect(rest.map((v) => v.word)).toEqual(['enemy'])
   })
 })
 

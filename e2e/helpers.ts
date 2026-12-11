@@ -84,24 +84,26 @@ export function chips(page: Page) {
   return page.locator('.relations .chips a')
 }
 
-/** On a card: Relate → type → pick an existing character by name. Back on the card after. */
+/** On a card: Relate → type → pick an existing entry by name. Back on the card after. */
 export async function relate(page: Page, type: RegExp | string, other: string): Promise<void> {
   await page.getByRole('link', { name: 'Relate' }).click()
   await page.getByRole('button', { name: type }).click()
-  const find = page.getByRole('searchbox', { name: 'Find or add the other character' })
+  const find = page.getByRole('searchbox', { name: /^Find or add the other / })
   await expect(find).toBeFocused()
   await find.fill(other)
-  await page.locator('.list').getByRole('button', { name: other, exact: true }).click()
+  // The button may end with a kind marker: "Winterfell place".
+  const escaped = other.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  await page.locator('.list').getByRole('button', { name: new RegExp(`^${escaped}(?: (?:place|group|item|term))?$`) }).click()
   await expect(page.getByRole('link', { name: 'Relate' })).toBeVisible()
 }
 
 /**
  * From Home: turns optional card fields on (or off) for the book being read,
- * then returns to Home. `work` is the book's title in the library.
+ * then returns to Home. `work` is the book's title in the library; its edit button opens it.
  */
-export async function setFields(page: Page, labels: string[], on = true, work: string | RegExp = /My book/): Promise<void> {
+export async function setFields(page: Page, labels: string[], on = true, work = 'My book'): Promise<void> {
   await page.getByRole('link', { name: /Reading now/ }).click()
-  await page.getByRole('link', { name: work }).click()
+  await page.getByRole('link', { name: `Edit ${work}` }).click()
   for (const label of labels) {
     const box = page.getByRole('checkbox', { name: label, exact: true })
     await box.setChecked(on)

@@ -25,5 +25,7 @@ describe('parseHash', () => {
 
   it('round-trips a relation picker link', () => {
     expect(parseHash(relateHref('a b/c'))).toEqual({ name: 'relate', id: 'a b/c' })
+    expect(relateHref('a', 'member-of')).toBe('#/entry/a/relate/member-of')
+    expect(parseHash(relateHref('a b', 'member-of'))).toEqual({ name: 'relate', id: 'a b', role: 'member-of' })
   })
 })

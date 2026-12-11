@@ -1,11 +1,12 @@
 <script lang="ts">
   import { flushSync, onDestroy, onMount } from 'svelte'
   import { aliases, mainName, makeFirstSeen, parseAliases, withNames } from '../domain/entry'
+  import { fieldsForKind, KIND_PLURAL, KIND_WORD, KINDS } from '../domain/kinds'
   import { scopedName, setScopedName } from '../domain/names'
   import { addNote, editNote, newestFirst } from '../domain/notes'
   import { raceSuggestions, tagSuggestions } from '../domain/suggest'
   import { addTag, removeTag } from '../domain/tags'
-  import type { CardField, Entry, Gender, Id, LifeStatus, NoteItem, Work } from '../domain/types'
+  import type { CardField, Entry, EntryKind, Gender, Id, LifeStatus, NoteItem, Work } from '../domain/types'
   import { activeEdition } from '../domain/work'
   import { entryHref, relateHref, workHref } from '../router'
   import type { Repo } from '../storage/repo'
@@ -17,6 +18,9 @@
 
   let entry = $state<Entry | null>(null)
   let missing = $state(false)
+  let kind = $state<EntryKind>('character')
+  /** The small kind chooser under the name is open. */
+  let kindOpen = $state(false)
   let name = $state('')
   let aliasText = $state('')
   let summary = $state('')
@@ -47,7 +51,9 @@
   let raceOptions = $state.raw<string[]>([])
   /** Optional fields the series shows. Hidden fields keep their data. */
   let fields = $state.raw<CardField[]>([])
-  const shows = (field: CardField) => fields.includes(field)
+  /** Places, groups, items and terms skip the character-only fields. */
+  let kindFields = $derived(fieldsForKind(fields, kind))
+  const shows = (field: CardField) => kindFields.includes(field)
   /** Names per edition, keyed "workId/editionId". */
   let editionNames = $state<Record<string, string>>({})
 
@@ -73,6 +79,7 @@
     }
     entry = e
     repo.markViewed(e.id)
+    kind = e.kind
     name = mainName(e)
     aliasText = aliases(e).join(', ')
     summary = e.summary
@@ -101,6 +108,13 @@
     tagOptions = tagSuggestions(series)
     raceOptions = raceSuggestions(series)
   })
+
+  function chooseKind(next: EntryKind) {
+    kindOpen = false
+    if (next === kind) return
+    kind = next
+    save()
+  }
 
   function toggleWork(workId: Id, on: boolean) {
     workIds = on ? [...workIds, workId] : workIds.filter((x) => x !== workId)
@@ -176,6 +190,7 @@
     const firstSeen = makeFirstSeen(firstSeenWorkId || undefined, firstSeenPlace)
     entry = await repo.saveEntry({
       ...rest,
+      kind,
       names,
       workIds: $state.snapshot(workIds),
       summary: summary.trim(),
@@ -216,13 +231,31 @@
   }
 </script>
 
-<nav><a href="#/" class="back">‹ All characters</a></nav>
+<nav><a href="#/" class="back">‹ All {KIND_PLURAL[kind]}</a></nav>
 
 {#if missing}
-  <p class="missing">This character does not exist.</p>
+  <p class="missing">This entry does not exist.</p>
 {:else if entry}
   <article>
-    <input class="title small-caps" bind:value={name} oninput={changed} aria-label="Name" />
+    <div class="title-row">
+      <input class="title small-caps" bind:value={name} oninput={changed} aria-label="Name" />
+      <button
+        type="button"
+        class="kind small-caps"
+        aria-label="Kind: {KIND_WORD[kind]}"
+        aria-expanded={kindOpen}
+        onclick={() => (kindOpen = !kindOpen)}>{KIND_WORD[kind]}</button
+      >
+    </div>
+    {#if kindOpen}
+      <div class="kinds" role="radiogroup" aria-label="Kind">
+        {#each KINDS as k (k)}
+          <button type="button" role="radio" aria-checked={k === kind} class:on={k === kind} onclick={() => chooseKind(k)}>
+            {KIND_WORD[k]}
+          </button>
+        {/each}
+      </div>
+    {/if}
 
     {#if shows('aliases')}
       <label>
@@ -263,62 +296,60 @@
       </ul>
     {/if}
 
-    <RelationChips {repo} entryId={entry.id} universeId={entry.universeId} {works} scope={nameScope} />
+    <RelationChips {repo} entryId={entry.id} {kind} universeId={entry.universeId} {works} scope={nameScope} />
 
-    {#if entry.kind === 'character'}
-      {#if shows('status') || shows('gender') || shows('race') || shows('age')}
-        <div class="grid">
-          {#if shows('status')}
-            <label>
-              <span class="small-caps">Status</span>
-              <select bind:value={status} onchange={changed}>
-                <option value="unknown">Unknown</option>
-                <option value="alive">Alive</option>
-                <option value="dead">Dead</option>
-              </select>
-            </label>
-          {/if}
-          {#if shows('gender')}
-            <label>
-              <span class="small-caps">Gender</span>
-              <select bind:value={gender} onchange={changed}>
-                <option value="unknown">Unknown</option>
-                <option value="female">Female</option>
-                <option value="male">Male</option>
-              </select>
-            </label>
-          {/if}
-          {#if shows('race')}
-            <label>
-              <span class="small-caps">Race / species</span>
-              <input bind:value={race} oninput={changed} list="race-options" placeholder="human, elf…" />
-            </label>
-          {/if}
-          {#if shows('age')}
-            <label>
-              <span class="small-caps">Age</span>
-              <input bind:value={age} oninput={changed} placeholder="about 40" />
-            </label>
-          {/if}
-        </div>
-      {/if}
-      <datalist id="race-options">
-        {#each raceOptions as option (option)}<option value={option}></option>{/each}
-      </datalist>
+    {#if shows('status') || shows('gender') || shows('race') || shows('age')}
+      <div class="grid">
+        {#if shows('status')}
+          <label>
+            <span class="small-caps">Status</span>
+            <select bind:value={status} onchange={changed}>
+              <option value="unknown">Unknown</option>
+              <option value="alive">Alive</option>
+              <option value="dead">Dead</option>
+            </select>
+          </label>
+        {/if}
+        {#if shows('gender')}
+          <label>
+            <span class="small-caps">Gender</span>
+            <select bind:value={gender} onchange={changed}>
+              <option value="unknown">Unknown</option>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+            </select>
+          </label>
+        {/if}
+        {#if shows('race')}
+          <label>
+            <span class="small-caps">Race / species</span>
+            <input bind:value={race} oninput={changed} list="race-options" placeholder="human, elf…" />
+          </label>
+        {/if}
+        {#if shows('age')}
+          <label>
+            <span class="small-caps">Age</span>
+            <input bind:value={age} oninput={changed} placeholder="about 40" />
+          </label>
+        {/if}
+      </div>
+    {/if}
+    <datalist id="race-options">
+      {#each raceOptions as option (option)}<option value={option}></option>{/each}
+    </datalist>
 
-      {#if shows('occupation')}
-        <label>
-          <span class="small-caps">Occupation</span>
-          <input bind:value={occupation} oninput={changed} placeholder="Title, job, role" />
-        </label>
-      {/if}
+    {#if shows('occupation')}
+      <label>
+        <span class="small-caps">Occupation</span>
+        <input bind:value={occupation} oninput={changed} placeholder="Title, job, role" />
+      </label>
+    {/if}
 
-      {#if shows('location')}
-        <label>
-          <span class="small-caps">Location</span>
-          <input bind:value={whereabouts} oninput={changed} placeholder="Where they live or are now" />
-        </label>
-      {/if}
+    {#if shows('location')}
+      <label>
+        <span class="small-caps">Location</span>
+        <input bind:value={whereabouts} oninput={changed} placeholder="Where they live or are now" />
+      </label>
     {/if}
 
     {#if shows('tags')}
@@ -393,7 +424,7 @@
 
     <div class="ornament">❦</div>
 
-    <button class="delete" onclick={remove}>Delete character</button>
+    <button class="delete" onclick={remove}>Delete {KIND_WORD[kind]}</button>
   </article>
 
   <BottomBar>
@@ -419,6 +450,15 @@
   nav { padding: 0.75rem 0; }
   .back { text-decoration: none; color: var(--accent); display: inline-block; min-height: var(--tap); line-height: var(--tap); }
   .missing { color: var(--ink-faded); font-style: italic; }
+  .title-row { display: flex; align-items: flex-end; gap: 0.25rem; border-bottom: 2px solid var(--gilt); }
+  .title-row .title { flex: 1; min-width: 0; border-bottom: none; }
+  .kind {
+    flex: none; min-height: var(--tap); padding: 0 0.25rem 0 0.5rem; border: none; background: transparent;
+    color: var(--ink-faded); font-size: 0.85rem; opacity: 0.75;
+  }
+  .kinds { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+  .kinds button { border-radius: 999px; padding: 0.2rem 0.9rem; min-height: 2.5rem; font-variant: small-caps; }
+  .kinds button.on { border-color: var(--gilt); color: var(--ink); font-weight: 600; }
   .title { font-size: 1.6rem; font-weight: 600; border: none; border-bottom: 2px solid var(--gilt); border-radius: 0; padding-left: 0; background: transparent; }
   label { display: block; margin-top: 1.1rem; }
   label span, .caption, .field > label { display: block; color: var(--ink-faded); margin-bottom: 0.25rem; }

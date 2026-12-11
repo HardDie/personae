@@ -76,4 +76,5 @@ Use option 1.
 
 ### Neutral
 
-1. Phase 5 kinds (place, group) may need their own field sets.
+1. Other kinds drop character-only fields ([011](011-entry-kinds-and-links.md)).
+   1. Own field sets per kind are deferred.

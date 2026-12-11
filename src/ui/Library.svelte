@@ -17,6 +17,12 @@
   let groups = $derived($data ? groupLibrary($data.universes, $data.works) : [])
   let currentId = $derived($data?.context?.work.id)
 
+  /** Tapping a line: read it now and go to its characters. */
+  async function readNow(id: Id) {
+    await repo.setReadingNow(id)
+    location.hash = '#/'
+  }
+
   // Add form
   const SEPARATE = ''
   let adding = $state(false)
@@ -26,7 +32,7 @@
   let seriesName = $state('')
   /** Until the reader types a series name, it follows the first work's title. */
   let seriesEdited = $state(false)
-  let readNow = $state(true)
+  let readingNow = $state(true)
 
   let targetGroup = $derived(groups.find((g) => g.universe.id === target))
   // A one-work universe becomes a series now: ask for the series name.
@@ -39,7 +45,7 @@
     target = $data?.context?.universe.id ?? SEPARATE
     seriesName = ''
     seriesEdited = false
-    readNow = true
+    readingNow = true
   }
 
   // An empty library has nothing else to do: the form opens by itself, once.
@@ -69,7 +75,7 @@
     const first = groups.length === 0
     const work = createWork(universeId, title, type)
     await repo.saveWork(work)
-    if (readNow) await repo.setReadingNow(work.id)
+    if (readingNow) await repo.setReadingNow(work.id)
     adding = false
     // The first book: straight to its characters.
     if (first) location.hash = '#/'
@@ -91,13 +97,14 @@
       {#each group.works as work (work.id)}
         {@const edition = activeEdition(work)}
         <li>
-          <a href={workHref(work.id)}>
+          <button type="button" class="line" onclick={() => readNow(work.id)}>
             <span class="title">{work.title}</span>
             {#if work.id === currentId}<span class="now small-caps">reading now</span>{/if}
             <span class="meta">
               {WORK_TYPE_LABEL[work.type]}{#if edition}{' · '}{edition.label}{/if}
             </span>
-          </a>
+          </button>
+          <a class="edit" href={workHref(work.id)} aria-label="Edit {work.title}">✎</a>
         </li>
       {/each}
     </ul>
@@ -136,7 +143,7 @@
       </label>
     {/if}
 
-    <label class="inline"><input type="checkbox" bind:checked={readNow} /> I am reading it now</label>
+    <label class="inline"><input type="checkbox" bind:checked={readingNow} /> I am reading it now</label>
 
     <div class="buttons">
       <button class="primary" type="submit">Add</button>
@@ -154,8 +161,15 @@
   h2 { font-size: 1.05rem; color: var(--ink-faded); margin: 1rem 0 0.25rem; }
   ul { list-style: none; margin: 0; padding: 0; }
   section.series ul { border-left: 2px solid var(--gilt); padding-left: 0.75rem; }
-  li { border-bottom: 1px solid var(--rule); }
-  li a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; padding: 0.7rem 0.25rem; text-decoration: none; min-height: var(--tap); }
+  li { display: flex; align-items: stretch; border-bottom: 1px solid var(--rule); }
+  .line {
+    flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; padding: 0.7rem 0.25rem;
+    min-height: var(--tap); border: none; border-radius: 0; background: transparent; text-align: left; font: inherit; color: inherit;
+  }
+  .edit {
+    flex: none; display: grid; place-items: center; min-width: var(--tap); min-height: var(--tap);
+    text-decoration: none; color: var(--ink-faded); font-size: 1.1rem;
+  }
   .title { font-weight: 600; }
   .now { color: var(--accent); font-size: 0.85rem; }
   .meta { flex-basis: 100%; color: var(--ink-faded); font-size: 0.9rem; }

@@ -30,7 +30,7 @@ Use option 1.
 2. Tables: `universes`, `works`, `entries`, `relations`, `settings`.
 3. Every record: UUID `id`, `createdAt`, `updatedAt`, optional `deletedAt`.
 4. Delete is soft; it sets `deletedAt`.
-5. An entry has a `kind`; v1 creates only `character`.
+5. An entry has a `kind`; see [011](011-entry-kinds-and-links.md).
 6. Names are a list: `main` or `alias`, optional work/edition scope.
 7. First launch starts with an empty library; see [010](010-no-default-book.md).
    1. Older data may hold IDs `default-universe`, `default-work`.

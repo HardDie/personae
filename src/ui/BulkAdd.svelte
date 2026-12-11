@@ -1,8 +1,10 @@
 <script lang="ts">
   import { liveQuery } from 'dexie'
   import { createMany, planBulkAdd } from '../domain/bulk'
+  import { activeKind, KIND_PLURAL, KIND_WORD } from '../domain/kinds'
   import type { Repo } from '../storage/repo'
   import BottomBar from './BottomBar.svelte'
+  import { listKind } from './listFilter'
   import { showToast } from './toast'
 
   let { repo }: { repo: Repo } = $props()
@@ -16,6 +18,9 @@
   let entries = $derived(($allEntries ?? []).filter((e) => e.universeId === $context?.universe.id))
   let plan = $derived(planBulkAdd(text, entries))
   let count = $derived(plan.toAdd.length)
+  /** New entries get the kind of the list tab this screen was opened from. */
+  let kind = $derived(activeKind($listKind, entries))
+  const noun = (n: number) => (n === 1 ? KIND_WORD[kind] : KIND_PLURAL[kind])
 
   async function add() {
     if (!$context || count === 0 || busy) return
@@ -24,15 +29,15 @@
     const names = plan.toAdd
     const { work, universe } = $context
     const place = await repo.getLastPlace(work.id)
-    await repo.addEntries(createMany(names, universe.id, work.id, place))
+    await repo.addEntries(createMany(names, universe.id, work.id, place, Date.now(), kind))
     location.hash = '#/'
-    showToast({ message: `Added ${names.length} ${names.length === 1 ? 'character' : 'characters'}` })
+    showToast({ message: `Added ${names.length} ${noun(names.length)}` })
   }
 </script>
 
-<nav><a href="#/" class="back">‹ All characters</a></nav>
+<nav><a href="#/" class="back">‹ All {KIND_PLURAL[kind]}</a></nav>
 
-<h1 class="small-caps">Add many characters</h1>
+<h1 class="small-caps">Add many {KIND_PLURAL[kind]}</h1>
 {#if $context}
   <p class="hint">One name per line, e.g. a cast list. They are added to “{$context.work.title}”.</p>
 {/if}
@@ -54,7 +59,7 @@
 
 <BottomBar>
   <button class="primary add" disabled={count === 0 || busy} onclick={add}>
-    {count ? `Add ${count} ${count === 1 ? 'character' : 'characters'}` : 'Add characters'}
+    {count ? `Add ${count} ${noun(count)}` : `Add ${KIND_PLURAL[kind]}`}
   </button>
 </BottomBar>
 

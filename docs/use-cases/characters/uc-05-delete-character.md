@@ -8,7 +8,7 @@
 
 ## Main scenario (happy path)
 
-1. The reader taps **Delete character**.
+1. The reader taps **Delete character** (or **Delete place**, and so on).
 2. The character is soft-deleted; the list opens.
 3. A toast shows "deleted" with **Undo** for 6 seconds.
 

@@ -10,12 +10,14 @@
 
 1. The reader taps "Reading now: <title>" on the home screen.
 2. The library opens; the reader taps another work.
-3. The reader taps **I am reading this now**.
+3. That work becomes the one being read; see [UC-31](uc-31-pick-book-from-library.md).
 4. Home opens with that work and its series' characters.
 
 ## Alternative scenarios and errors
 
-* **3a. The work is already being read:** The card says "Reading now".
+* **3a. From the work's screen:** The pencil opens it.
+  * **I am reading this now** does the same.
+  * A work already being read says "Reading now".
 * **4a. The chosen work was deleted:** The oldest work is used.
 
 ## Postconditions

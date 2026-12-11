@@ -1,5 +1,5 @@
 import { newId } from './ids'
-import { GROUP_ORDER, relationType, wordFor } from './relationTypes'
+import { GROUP_ORDER, relationType, roleWords, wordFor } from './relationTypes'
 import { uniqueValues } from './suggest'
 import { CUSTOM_TYPE, type Entry, type Id, type Relation, type RelationGroup, type Work } from './types'
 
@@ -83,11 +83,11 @@ export function findDuplicate(relations: Relation[], meId: Id, otherId: Id, role
   )
 }
 
-/** The word shown for the other end, gendered by the other end's gender. */
+/** The word shown on a chip, gendered by the other end's gender. Links are never gendered. */
 export function roleWord(role: Role, other: Pick<Entry, 'gender'>): string {
   if (role.type === CUSTOM_TYPE) return role.label || 'related'
-  const type = relationType(role.type)
-  return type ? wordFor(type.words, other.gender) : 'related'
+  const words = roleWords(role.type)
+  return words ? wordFor(words, other.gender) : 'related'
 }
 
 export function roleGroup(role: Role): RelationGroup {
@@ -105,13 +105,14 @@ export interface RelationView {
 
 /**
  * Live relations of `meId` whose other end is a live entry, as chips:
- * family first, then friends, foes, other; then by the other's name.
+ * by group (`order`: family, friends, foes, other, links); then by the other's name.
  */
 export function relationsOf(
   meId: Id,
   relations: Relation[],
   entries: Entry[],
   nameOf: (e: Entry) => string,
+  order: readonly RelationGroup[] = GROUP_ORDER,
 ): RelationView[] {
   const live = new Map(entries.filter((e) => !e.deletedAt).map((e) => [e.id, e]))
   const views: RelationView[] = []
@@ -124,10 +125,21 @@ export function relationsOf(
   }
   return views.sort(
     (a, b) =>
-      GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) ||
+      order.indexOf(a.group) - order.indexOf(b.group) ||
       nameOf(a.other).localeCompare(nameOf(b.other)) ||
       a.word.localeCompare(b.word),
   )
+}
+
+/** The role of a group's member on the group's card: the member is "member of" the group. */
+export const MEMBER_ROLE = 'member-of'
+
+/** A group card's chips split into its members and everything else. */
+export function splitMembers(views: RelationView[]): { members: RelationView[]; rest: RelationView[] } {
+  return {
+    members: views.filter((v) => v.role.type === MEMBER_ROLE),
+    rest: views.filter((v) => v.role.type !== MEMBER_ROLE),
+  }
 }
 
 /** "Book 1 → Book 3", "from Book 2", "until Book 1"; empty when unscoped. Deleted works are ignored. */

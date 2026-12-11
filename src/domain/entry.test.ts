@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aliases, createCharacter, mainName, makeFirstSeen, parseAliases, withNames } from './entry'
+import { aliases, createCharacter, createEntry, mainName, makeFirstSeen, parseAliases, withNames } from './entry'
 
 describe('createCharacter', () => {
   it('creates a character with a trimmed main name', () => {
@@ -20,6 +20,16 @@ describe('createCharacter', () => {
 
   it('stores first seen when given', () => {
     expect(createCharacter('u1', 'Arya', 1, ['w'], { workId: 'w', place: 'p. 3' }).firstSeen).toEqual({ workId: 'w', place: 'p. 3' })
+  })
+})
+
+describe('createEntry', () => {
+  it('creates any kind with the same fields as a character', () => {
+    const e = createEntry('place', 'u1', ' Winterfell ', 3, ['w'])
+    const c = createCharacter('u1', 'Winterfell', 3, ['w'])
+    expect(e.kind).toBe('place')
+    expect(mainName(e)).toBe('Winterfell')
+    expect({ ...e, id: '', kind: '' }).toEqual({ ...c, id: '', kind: '' })
   })
 })
 
