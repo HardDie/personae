@@ -18,6 +18,7 @@
   // Raw: IndexedDB cannot store Svelte's reactive proxies.
   let pending = $state.raw<BackupFile | null>(null)
   let updateStatus = $state('')
+  let trashCount = $state(0)
   let picker: HTMLInputElement
 
   // The data is read ahead of time: iOS only opens the share sheet straight from a tap.
@@ -25,6 +26,7 @@
     json = JSON.stringify(createBackup(await repo.exportData()))
     canShare = canShareFiles(backupFile('txt'))
     lastBackupAt = await repo.getSetting<number>(LAST_BACKUP_AT)
+    trashCount = (await repo.listTrash()).length
   }
 
   onMount(async () => {
@@ -157,6 +159,12 @@
 </section>
 
 <section>
+  <h2 class="small-caps">Trash</h2>
+  <p class="hint">Deleted books and entries can be restored for 30 days.</p>
+  <a class="button" href="#/trash">Open Trash{trashCount ? ` (${trashCount})` : ''}</a>
+</section>
+
+<section>
   <h2 class="small-caps">Storage</h2>
   <p class="hint">
     {#if storage === 'persisted'}
@@ -191,6 +199,10 @@
   .pending { margin-top: 0.75rem; padding: 0.75rem; border: 1px solid var(--gilt); border-radius: var(--radius); background: var(--paper-deep); }
   .pending p { margin: 0 0 0.5rem; }
   .danger { color: var(--danger); }
+  .button {
+    display: inline-grid; place-items: center; min-height: var(--tap); padding: 0 1rem; text-decoration: none;
+    border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper-deep);
+  }
   .message { padding: 0.5rem 0.75rem; border-left: 3px solid var(--gilt); background: var(--paper-deep); }
   .error { color: var(--danger); }
 </style>

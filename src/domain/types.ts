@@ -101,6 +101,8 @@ export interface Entry extends Meta {
   /** Quick notes, oldest first. */
   log: NoteItem[]
   firstSeen?: FirstSeen
+  /** Set when a merge folded this entry into another; such entries stay out of Trash. */
+  mergedIntoId?: Id
 }
 
 /** Relation groups; the graph views (Phase 9) colour edges by them. `link` ties people to places, groups, items. */

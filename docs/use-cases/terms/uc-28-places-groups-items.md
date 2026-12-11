@@ -27,6 +27,9 @@
 * **7a. Search:** Typing on any tab finds every kind.
   * Other kinds show a faded word: "Winterfell place".
 * **7b. Relaunch:** The list opens on People again.
+* **5a. "Who is it" example:** The placeholder fits the kind.
+  * Place: "the old mill by the river"; group: "a guild of thieves".
+  * Item: "the hero's sword"; term: "a word for a travelling knight".
 
 ## Postconditions
 

@@ -62,3 +62,12 @@ export const CHARACTER_ONLY_FIELDS: readonly CardField[] = ['status', 'gender', 
 export function fieldsForKind(fields: readonly CardField[], kind: EntryKind): CardField[] {
   return kind === 'character' ? [...fields] : fields.filter((f) => !CHARACTER_ONLY_FIELDS.includes(f))
 }
+
+/** Example in the card's "Who is it" field, one per kind. */
+export const SUMMARY_HINT: Record<EntryKind, string> = {
+  character: "One line: e.g. the innkeeper's daughter",
+  place: 'One line: e.g. the old mill by the river',
+  group: 'One line: e.g. a guild of thieves',
+  item: "One line: e.g. the hero's sword",
+  term: 'One line: e.g. a word for a travelling knight',
+}

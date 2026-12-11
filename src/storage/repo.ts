@@ -1,9 +1,11 @@
 import type { BackupData } from '../domain/backup'
+import { combineEntries, foldedEntry, moveRelations, type MergeChoices } from '../domain/combine'
 import { normalizeKind } from '../domain/kinds'
 import { resolveCurrentWork } from '../domain/library'
 import { mergeRecords } from '../domain/merge'
 import { markViewed, type Viewed } from '../domain/recent'
 import { isSortKey, type SortKey } from '../domain/sort'
+import { deletedWithUniverse, trashItems, type TrashItem } from '../domain/trash'
 import type { Entry, Id, Relation, Universe, Work } from '../domain/types'
 import type { PersonaeDb } from './db'
 
@@ -21,6 +23,12 @@ export interface ReadingContext {
   universeWorks: Work[]
 }
 
+/** Records as they were before a merge; writing them back undoes it. */
+export interface MergeUndo {
+  entries: Entry[]
+  relations: Relation[]
+}
+
 export interface DataStats {
   lastChangeAt?: number
   firstCreatedAt?: number
@@ -30,6 +38,12 @@ export interface DataStats {
 function known(entry: Entry): Entry {
   const kind = normalizeKind(entry.kind)
   return kind === entry.kind ? entry : { ...entry, kind }
+}
+
+/** The record without its delete marks. */
+function undeleted<T extends { deletedAt?: number; mergedIntoId?: Id }>(record: T): T {
+  const { deletedAt: _d, mergedIntoId: _m, ...rest } = record
+  return rest as T
 }
 
 /** The only module that reads and writes the database. UI goes through it. */
@@ -91,6 +105,64 @@ export function createRepo(db: PersonaeDb) {
       })
     },
 
+    /**
+     * Brings a deleted book back. If its series was deleted too, the series and
+     * the entries deleted with it (same `deletedAt`) come back as well.
+     * Returns the number of entries restored.
+     */
+    async restoreWork(id: Id, now = Date.now()): Promise<number> {
+      return db.transaction('rw', tables, async () => {
+        const work = await db.works.get(id)
+        if (!work) return 0
+        await db.works.put({ ...undeleted(work), updatedAt: now })
+        const universe = await db.universes.get(work.universeId)
+        if (!universe?.deletedAt) return 0
+        const entries = deletedWithUniverse(universe, await db.entries.where('universeId').equals(universe.id).toArray())
+        await db.universes.put({ ...undeleted(universe), updatedAt: now })
+        await db.entries.bulkPut(entries.map((e) => ({ ...undeleted(e), updatedAt: now })))
+        return entries.length
+      })
+    },
+
+    /** Trash rows: books and entries deleted in the last 30 days. */
+    async listTrash(now = Date.now()): Promise<TrashItem[]> {
+      return db.transaction('r', tables, async () => {
+        const entries = (await db.entries.toArray()).map(known)
+        return trashItems(await db.universes.toArray(), await db.works.toArray(), entries, now)
+      })
+    },
+
+    /**
+     * Folds `dropId` into `keepId` (same series): fields, names, lists, relations.
+     * The drop is deleted and marked as merged. Returns what undo needs.
+     */
+    async mergeEntries(keepId: Id, dropId: Id, choices: MergeChoices = {}, now = Date.now()): Promise<MergeUndo> {
+      return db.transaction('rw', tables, async () => {
+        const keep = await db.entries.get(keepId)
+        const drop = await db.entries.get(dropId)
+        if (!keep || !drop || keep.deletedAt || drop.deletedAt || keepId === dropId || keep.universeId !== drop.universeId) {
+          throw new Error('These entries cannot be merged.')
+        }
+        const works = (await db.works.where('universeId').equals(keep.universeId).toArray())
+          .filter((w) => !w.deletedAt)
+          .sort((a, b) => a.createdAt - b.createdAt)
+        const relations = await db.relations.where('universeId').equals(keep.universeId).toArray()
+        const changed = moveRelations(relations, keepId, dropId, now)
+        const before = new Map(relations.map((r) => [r.id, r]))
+        await db.entries.bulkPut([combineEntries(known(keep), known(drop), works, choices, now), foldedEntry(drop, keepId, now)])
+        await db.relations.bulkPut(changed)
+        return { entries: [keep, drop], relations: changed.map((r) => before.get(r.id)!) }
+      })
+    },
+
+    /** Writes the records back as they were before the merge, as a new change. */
+    async undoMerge(undo: MergeUndo, now = Date.now()): Promise<void> {
+      await db.transaction('rw', tables, async () => {
+        await db.entries.bulkPut(undo.entries.map((e) => ({ ...e, updatedAt: now })))
+        await db.relations.bulkPut(undo.relations.map((r) => ({ ...r, updatedAt: now })))
+      })
+    },
+
     async setReadingNow(workId: Id): Promise<void> {
       await db.settings.put({ key: READING_NOW, value: workId })
     },
@@ -130,8 +202,7 @@ export function createRepo(db: PersonaeDb) {
     async restoreEntry(id: Id, now = Date.now()): Promise<void> {
       const entry = await db.entries.get(id)
       if (!entry) return
-      const { deletedAt: _, ...rest } = entry
-      await db.entries.put({ ...rest, updatedAt: now })
+      await db.entries.put({ ...undeleted(entry), updatedAt: now })
     },
 
     /**

@@ -15,6 +15,7 @@
 ## Alternative scenarios and errors
 
 * **3a. Reader taps Undo:** The character is restored and its card opens.
+* **3b. Toast is gone:** The character can be restored from Trash (UC-32).
 
 ## Postconditions
 

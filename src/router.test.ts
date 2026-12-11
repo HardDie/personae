@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { entryHref, parseHash, relateHref, workHref } from './router'
+import { entryHref, mergeHref, parseHash, relateHref, workHref } from './router'
 
 describe('parseHash', () => {
   it('parses home for empty or unknown hashes', () => {
@@ -27,5 +27,11 @@ describe('parseHash', () => {
     expect(parseHash(relateHref('a b/c'))).toEqual({ name: 'relate', id: 'a b/c' })
     expect(relateHref('a', 'member-of')).toBe('#/entry/a/relate/member-of')
     expect(parseHash(relateHref('a b', 'member-of'))).toEqual({ name: 'relate', id: 'a b', role: 'member-of' })
+  })
+
+  it('parses trash and round-trips a merge link', () => {
+    expect(parseHash('#/trash')).toEqual({ name: 'trash' })
+    expect(mergeHref('a b')).toBe('#/entry/a%20b/merge')
+    expect(parseHash(mergeHref('a b'))).toEqual({ name: 'merge', id: 'a b' })
   })
 })

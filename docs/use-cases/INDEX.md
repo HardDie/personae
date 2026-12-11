@@ -33,3 +33,5 @@
 | UC-29 | Link a character to a place, group or item | `src/ui/RelationPicker.svelte`, `src/domain/relationTypes.ts` | Implemented | [uc-29](relations/uc-29-link-entries.md) |
 | UC-30 | See and add the members of a group | `src/ui/RelationChips.svelte`, `src/domain/relation.ts` | Implemented | [uc-30](relations/uc-30-group-members.md) |
 | UC-31 | Pick a book from the library | `src/ui/Library.svelte` | Implemented | [uc-31](library/uc-31-pick-book-from-library.md) |
+| UC-32 | Restore from Trash | `src/ui/Trash.svelte`, `src/domain/trash.ts` | Implemented | [uc-32](cleanup/uc-32-restore-from-trash.md) |
+| UC-33 | Merge duplicates | `src/ui/MergePicker.svelte`, `src/domain/combine.ts` | Implemented | [uc-33](cleanup/uc-33-merge-duplicates.md) |

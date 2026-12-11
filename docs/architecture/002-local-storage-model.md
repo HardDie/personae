@@ -49,6 +49,8 @@ Use option 1.
     1. Details: see [008](008-relations.md).
 15. v6 upgrade: universes get `cardFields`.
     1. Details: see [009](009-card-fields-per-series.md).
+16. Trash and merge of duplicates: see [012](012-trash-and-merge.md).
+    1. Entries get an optional `mergedIntoId`; no Dexie version.
 
 ## Consequences
 
@@ -61,7 +63,7 @@ Use option 1.
 ### Negative and risks
 
 1. Users can still wipe data via "Clear site data".
-2. Soft-deleted rows stay until a trash cleanup exists.
+2. Soft-deleted rows stay forever; Trash only hides them after 30 days.
 
 ### Neutral
 

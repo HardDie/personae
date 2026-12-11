@@ -6,6 +6,8 @@ export type Route =
   | { name: 'entry'; id: string }
   | { name: 'relate'; id: string; role?: string }
   | { name: 'work'; id: string }
+  | { name: 'trash' }
+  | { name: 'merge'; id: string }
 
 /** Parses a location hash like "#/entry/abc" into a route. */
 export function parseHash(hash: string): Route {
@@ -13,6 +15,8 @@ export function parseHash(hash: string): Route {
   if (parts[0] === 'settings') return { name: 'settings' }
   if (parts[0] === 'library') return { name: 'library' }
   if (parts[0] === 'bulk') return { name: 'bulk' }
+  if (parts[0] === 'trash') return { name: 'trash' }
+  if (parts[0] === 'entry' && parts[1] && parts[2] === 'merge') return { name: 'merge', id: decodeURIComponent(parts[1]) }
   if (parts[0] === 'entry' && parts[1] && parts[2] === 'relate') {
     const id = decodeURIComponent(parts[1])
     return parts[3] ? { name: 'relate', id, role: decodeURIComponent(parts[3]) } : { name: 'relate', id }
@@ -33,4 +37,9 @@ export function relateHref(id: string, role?: string): string {
 
 export function workHref(id: string): string {
   return `#/work/${encodeURIComponent(id)}`
+}
+
+/** The merge screen of an entry: pick the entry it duplicates. */
+export function mergeHref(id: string): string {
+  return `${entryHref(id)}/merge`
 }

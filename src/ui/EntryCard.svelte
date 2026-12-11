@@ -1,14 +1,14 @@
 <script lang="ts">
   import { flushSync, onDestroy, onMount } from 'svelte'
   import { aliases, mainName, makeFirstSeen, parseAliases, withNames } from '../domain/entry'
-  import { fieldsForKind, KIND_PLURAL, KIND_WORD, KINDS } from '../domain/kinds'
+  import { fieldsForKind, KIND_PLURAL, KIND_WORD, KINDS, SUMMARY_HINT } from '../domain/kinds'
   import { scopedName, setScopedName } from '../domain/names'
   import { addNote, editNote, newestFirst } from '../domain/notes'
   import { raceSuggestions, tagSuggestions } from '../domain/suggest'
   import { addTag, removeTag } from '../domain/tags'
   import type { CardField, Entry, EntryKind, Gender, Id, LifeStatus, NoteItem, Work } from '../domain/types'
   import { activeEdition } from '../domain/work'
-  import { entryHref, relateHref, workHref } from '../router'
+  import { entryHref, mergeHref, relateHref, workHref } from '../router'
   import type { Repo } from '../storage/repo'
   import BottomBar from './BottomBar.svelte'
   import RelationChips from './RelationChips.svelte'
@@ -274,7 +274,7 @@
     {#if shows('summary')}
       <label>
         <span class="small-caps">Who is it</span>
-        <input bind:value={summary} oninput={changed} placeholder="One line: e.g. the innkeeper's daughter" />
+        <input bind:value={summary} oninput={changed} placeholder={SUMMARY_HINT[kind]} />
       </label>
     {/if}
 
@@ -424,6 +424,7 @@
 
     <div class="ornament">❦</div>
 
+    <a class="button merge" href={mergeHref(entry.id)}>Merge into…</a>
     <button class="delete" onclick={remove}>Delete {KIND_WORD[kind]}</button>
   </article>
 
@@ -487,5 +488,6 @@
   .check { display: flex; align-items: center; gap: 0.5rem; margin: 0; min-height: var(--tap); }
   .check input { width: 1.2rem; min-height: 1.2rem; height: 1.2rem; flex: none; }
   .more { display: inline-block; margin-top: 1.1rem; min-height: var(--tap); line-height: var(--tap); color: var(--accent); }
+  .merge { margin-bottom: 0.5rem; background: transparent; }
   .delete { width: 100%; color: var(--danger); background: transparent; }
 </style>

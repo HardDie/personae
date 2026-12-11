@@ -144,10 +144,20 @@ Goal: track places, houses and items next to people.
 6. ⏳ Deferred: own card-field sets per kind.
 7. ⏳ Deferred: limits on which kinds a link may join.
 
-## Phase 6 — Cleanup tools
+## Phase 6 — Cleanup tools ✅
 
-1. Trash: deleted entries restorable for 30 days (19.5.2).
-2. Merge duplicates: names, notes, relations; old name becomes alias (19.5.1).
+1. ✅ Trash: deleted entries restorable for 30 days (19.5.2).
+   1. Books too; a book brings back the entries deleted with it.
+   2. Settings → "Open Trash"; Restore per row.
+   3. After 30 days a row leaves Trash; nothing is erased.
+   4. Book delete toast got Undo.
+2. ✅ Merge duplicates: names, notes, relations; old name becomes alias (19.5.1).
+   1. "Merge into…" on the card; the picked entry survives.
+   2. Conflicting fields are picked one by one; notes can keep both.
+   3. Undo in the toast; merged entries stay out of Trash.
+3. ✅ "Who is it" example per kind.
+4. ⏳ Deferred: "Delete forever" and "Empty trash".
+5. ⏳ Deferred: restoring a single relation from Trash.
 
 ## Phase 7 — Look and feel
 

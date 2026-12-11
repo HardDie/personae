@@ -12,7 +12,9 @@
   import Library from './Library.svelte'
   import RelationPicker from './RelationPicker.svelte'
   import Settings from './Settings.svelte'
+  import MergePicker from './MergePicker.svelte'
   import { toast } from './toast'
+  import Trash from './Trash.svelte'
   import WorkCard from './WorkCard.svelte'
 
   const repo = createRepo(db)
@@ -61,6 +63,10 @@
         {#key route.id + (route.role ?? '')}<RelationPicker {repo} id={route.id} preset={route.role} />{/key}
       {:else if route.name === 'work'}
         {#key route.id}<WorkCard {repo} id={route.id} />{/key}
+      {:else if route.name === 'merge'}
+        {#key route.id}<MergePicker {repo} id={route.id} />{/key}
+      {:else if route.name === 'trash'}
+        <Trash {repo} />
       {:else if route.name === 'bulk'}
         <BulkAdd {repo} />
       {:else if route.name === 'library'}

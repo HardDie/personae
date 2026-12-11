@@ -337,3 +337,82 @@ describe('database upgrade to v6', () => {
     upgraded.close()
   })
 })
+
+describe('trash', () => {
+  it('lists an entry deleted on its own and restores it', async () => {
+    await seed(repo)
+    const a = await repo.saveEntry(createCharacter(UNIVERSE_ID, 'Arya'))
+    await repo.deleteEntry(a.id, 10)
+    const items = await repo.listTrash(20)
+    expect(items.map((i) => i.type === 'entry' && i.entry.id)).toEqual([a.id])
+    await repo.restoreEntry(a.id, 30)
+    expect(await repo.listTrash(40)).toEqual([])
+    expect((await repo.listEntries(UNIVERSE_ID)).map((e) => e.id)).toEqual([a.id])
+  })
+
+  it('brings a last book back with its series and the entries deleted with it', async () => {
+    await seed(repo)
+    const early = await repo.saveEntry(createCharacter(UNIVERSE_ID, 'Early'))
+    const arya = await repo.saveEntry(createCharacter(UNIVERSE_ID, 'Arya'))
+    await repo.deleteEntry(early.id, 5)
+    expect(await repo.deleteWork(WORK_ID, 10)).toBe(1)
+
+    const items = await repo.listTrash(20)
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({ type: 'work', entryCount: 1 })
+
+    expect(await repo.restoreWork(WORK_ID, 30)).toBe(1)
+    expect((await repo.readingContext())?.work.id).toBe(WORK_ID)
+    expect((await repo.listEntries(UNIVERSE_ID)).map((e) => e.id)).toEqual([arya.id])
+    // The entry deleted earlier on its own stays in Trash.
+    expect((await repo.listTrash(40)).map((i) => i.type === 'entry' && i.entry.id)).toEqual([early.id])
+  })
+
+  it('restores a book that is not the last one alone', async () => {
+    await seed(repo)
+    await repo.saveWork({ ...createWork(UNIVERSE_ID, 'Book 2', 'book', 2), id: 'w2' })
+    const arya = await repo.saveEntry(createCharacter(UNIVERSE_ID, 'Arya'))
+    expect(await repo.deleteWork('w2', 10)).toBe(0)
+    expect(await repo.restoreWork('w2', 11)).toBe(0)
+    expect((await repo.listWorks()).map((w) => w.id)).toEqual([WORK_ID, 'w2'])
+    expect((await repo.listEntries(UNIVERSE_ID)).map((e) => e.id)).toEqual([arya.id])
+  })
+})
+
+describe('merge entries', () => {
+  it('folds one entry into another, moves relations and undoes', async () => {
+    await seed(repo)
+    const jon = await repo.saveEntry({ ...createCharacter(UNIVERSE_ID, 'Jon'), summary: 'a bastard' }, 1)
+    const stranger = await repo.saveEntry({ ...createCharacter(UNIVERSE_ID, 'Stranger'), summary: 'a hooded man' }, 1)
+    const arya = await repo.saveEntry(createCharacter(UNIVERSE_ID, 'Arya'), 1)
+    const r = await repo.saveRelation(createRelation(UNIVERSE_ID, stranger.id, arya.id, { type: 'sibling' }), 1)
+    const between = await repo.saveRelation(createRelation(UNIVERSE_ID, stranger.id, jon.id, { type: 'friend' }), 1)
+
+    const undo = await repo.mergeEntries(jon.id, stranger.id, { summary: 'drop' }, 50)
+    const merged = await repo.getEntry(jon.id)
+    expect(merged?.summary).toBe('a hooded man')
+    expect(merged?.names.map((n) => n.value)).toEqual(['Jon', 'Stranger'])
+    expect((await repo.listEntries(UNIVERSE_ID)).map((e) => e.id).sort()).toEqual([arya.id, jon.id].sort())
+    expect((await repo.getEntry(stranger.id))?.mergedIntoId).toBe(jon.id)
+    expect(await repo.listTrash(60)).toEqual([])
+    const live = await repo.listRelations(UNIVERSE_ID)
+    expect(live.map((x) => x.id)).toEqual([r.id])
+    expect(live[0].toId).toBe(jon.id)
+
+    await repo.undoMerge(undo, 70)
+    expect((await repo.getEntry(jon.id))?.summary).toBe('a bastard')
+    const back = await repo.getEntry(stranger.id)
+    expect(back?.deletedAt).toBeUndefined()
+    expect(back?.mergedIntoId).toBeUndefined()
+    expect(back?.updatedAt).toBe(70)
+    const relations = await repo.listRelations(UNIVERSE_ID)
+    expect(relations.map((x) => x.id).sort()).toEqual([r.id, between.id].sort())
+    expect(relations.find((x) => x.id === r.id)?.toId).toBe(stranger.id)
+  })
+
+  it('refuses entries of different series', async () => {
+    const a = await repo.saveEntry(createCharacter('u1', 'A'))
+    const b = await repo.saveEntry(createCharacter('u2', 'B'))
+    await expect(repo.mergeEntries(a.id, b.id)).rejects.toThrow()
+  })
+})

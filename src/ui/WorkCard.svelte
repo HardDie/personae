@@ -3,6 +3,7 @@
   import { CARD_FIELD_LABEL, CARD_FIELDS, toggleCardField } from '../domain/cardFields'
   import type { CardField, Id, Universe, Work } from '../domain/types'
   import { addEdition, removeEdition, renameEdition, setActiveEdition } from '../domain/work'
+  import { workHref } from '../router'
   import type { Repo } from '../storage/repo'
   import { showToast } from './toast'
 
@@ -105,9 +106,17 @@
       ? `Delete “${work.title}”? Characters stay in the series.`
       : `Delete “${work.title}” and ALL its characters?`
     if (!confirm(warning)) return
-    const removed = await repo.deleteWork(work.id)
+    const removedId = work.id
+    const removed = await repo.deleteWork(removedId)
     location.hash = '#/library'
-    showToast({ message: removed ? `Deleted with ${removed} characters` : 'Deleted' })
+    showToast({
+      message: removed ? `Deleted with ${removed} characters` : 'Deleted',
+      actionLabel: 'Undo',
+      action: async () => {
+        await repo.restoreWork(removedId)
+        location.hash = workHref(removedId)
+      },
+    })
   }
 </script>
 
