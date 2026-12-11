@@ -125,3 +125,47 @@ test('no picker with one Reading book or none', async ({ page }) => {
   await page.reload()
   await expect(page.getByRole('heading', { name: PICKER })).toBeVisible()
 })
+
+test('the library shows each status and filters by it', async ({ page }) => {
+  await open(page, 'Dune')
+
+  // One book: nothing to filter.
+  await page.getByRole('link', { name: /Reading now/ }).click()
+  await expect(page.getByRole('group', { name: 'Show' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Dune/ })).toContainText('Book · Reading')
+  await page.getByRole('link', { name: '‹ Characters' }).click()
+
+  await addBook(page, 'Emma', false)
+  await addBook(page, 'Ulysses', false)
+  await setStatus(page, 'Ulysses', 'Paused')
+
+  await page.getByRole('link', { name: /Reading now/ }).click()
+  const chipRow = page.getByRole('group', { name: 'Show' })
+  await expect(chipRow.getByRole('button')).toHaveText(['All 3', 'Reading 1', 'Paused 1', 'New 1'])
+  await expect(chipRow.getByRole('button', { name: 'All 3' })).toHaveAttribute('aria-pressed', 'true')
+
+  await chipRow.getByRole('button', { name: 'Paused 1' }).click()
+  await expect(chipRow.getByRole('button', { name: 'Paused 1' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.line .title')).toHaveText(['Ulysses'])
+  await expect(page.getByRole('button', { name: /Ulysses/ })).toContainText('Book · Paused')
+
+  // The choice holds while the app runs, even when the last such book changes.
+  await setStatusFromLibrary(page, 'Ulysses', 'Finished')
+  await expect(chipRow.getByRole('button')).toHaveText(['All 3', 'Reading 1', 'Paused 0', 'Finished 1', 'New 1'])
+  await expect(page.locator('.line .title')).toHaveCount(0)
+  await chipRow.getByRole('button', { name: 'Finished 1' }).click()
+  await expect(page.locator('.line .title')).toHaveText(['Ulysses'])
+
+  // A relaunch shows all again.
+  await page.reload()
+  await expect(chipRow.getByRole('button', { name: 'All 3' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.line .title')).toHaveText(['Dune', 'Emma', 'Ulysses'])
+})
+
+/** From the library: sets a book's status on its screen and comes back. */
+async function setStatusFromLibrary(page: Page, title: string, status: string): Promise<void> {
+  await page.getByRole('link', { name: `Edit ${title}` }).click()
+  await page.getByRole('radio', { name: status, exact: true }).check()
+  await expect(page.getByRole('radio', { name: status, exact: true })).toBeChecked()
+  await page.getByRole('link', { name: '‹ Library' }).click()
+}

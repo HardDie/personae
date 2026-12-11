@@ -212,6 +212,7 @@ Legend:
 4. [sugg] Short "What's new" note after an update.
 5. [sugg] Data migrations run automatically on first launch of a new version.
    1. Auto-backup (export to IndexedDB snapshot) before a migration.
+   2. [ok] Done in Phase 11: one copy in its own IndexedDB (ADR 019).
 6. [sugg] Version = git tag; stamped into the build by CI.
 
 ## 14. Development principles

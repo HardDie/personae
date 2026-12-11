@@ -58,6 +58,11 @@ Use options 1 and in-memory filtering.
 10. Kind tabs: see [011](011-entry-kinds-and-links.md).
     1. Filters and sort apply inside the open tab.
     2. A typed search ignores the tab.
+11. Home list controls take two rows.
+    1. Row 1: the sort select and "Filter".
+    2. Row 2: "Add many" and "Graph" links, on the right.
+    3. One row clipped long sort words at 390 px, Russian and English.
+    4. An e2e test checks every option fits, in both languages.
 
 ## Consequences
 

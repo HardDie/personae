@@ -1,0 +1,128 @@
+import type { Page } from '@playwright/test'
+import { addCharacter, backToList, expect, open, test } from './helpers.ts'
+
+/**
+ * Builds the `personae` database as app version 0.14 (Dexie v6) left it:
+ * native version 60, works without a reading status. Runs on a page of the
+ * same origin that does not start the app.
+ */
+async function oldDatabase(page: Page): Promise<void> {
+  await page.goto('./favicon.svg')
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        type Store = { createIndex(n: string, k: string): void; put(v: object): void }
+        type Req = {
+          result: { createObjectStore(n: string, o: object): Store; close(): void }
+          transaction: { objectStore(n: string): Store }
+          onupgradeneeded: () => void
+          onsuccess: () => void
+          onerror: () => void
+          error: unknown
+        }
+        const idb = (globalThis as unknown as { indexedDB: { open(n: string, v: number): Req } }).indexedDB
+        const stores: Record<string, string[]> = {
+          universes: ['updatedAt'],
+          works: ['universeId', 'updatedAt'],
+          entries: ['universeId', 'updatedAt'],
+          settings: [],
+          relations: ['universeId', 'fromId', 'toId', 'updatedAt'],
+        }
+        const req = idb.open('personae', 60)
+        req.onupgradeneeded = () => {
+          for (const [name, indexes] of Object.entries(stores)) {
+            const store = req.result.createObjectStore(name, { keyPath: name === 'settings' ? 'key' : 'id' })
+            for (const i of indexes) store.createIndex(i, i)
+          }
+          const t = req.transaction
+          t.objectStore('universes').put({ id: 'u', name: 'Dune', cardFields: ['aliases', 'summary'], createdAt: 1, updatedAt: 1 })
+          t.objectStore('works').put({ id: 'w', universeId: 'u', title: 'Dune', type: 'book', editions: [], createdAt: 1, updatedAt: 1 })
+          t.objectStore('entries').put({
+            id: 'e', universeId: 'u', kind: 'character', names: [{ value: 'Paul', kind: 'main' }], workIds: ['w'],
+            summary: '', appearance: '', notes: '', gender: 'unknown', race: '', age: '', occupation: '', location: '',
+            status: 'unknown', tags: [], log: [], createdAt: 1, updatedAt: 1,
+          })
+        }
+        req.onsuccess = () => {
+          req.result.close()
+          resolve()
+        }
+        req.onerror = () => reject(req.error)
+      }),
+  )
+}
+
+const names = (page: Page) => page.locator('.list .name')
+
+test('an older database is copied before its upgrade; the copy restores', async ({ page }) => {
+  await oldDatabase(page)
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Later' }).click()
+
+  // The upgrade ran: the old book opens with its character.
+  await expect(page.locator('.reading')).toContainText('Dune')
+  await expect(names(page)).toHaveText(['Paul'])
+
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByRole('heading', { name: 'Copy before update' })).toBeVisible()
+  await expect(page.getByText(/before the update to version .+\. It holds 1 character\./)).toBeVisible()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save as file' }).click()])
+  expect(download.suggestedFilename()).toMatch(/^personae-before-update-\d{4}-\d{2}-\d{2}\.json$/)
+
+  // Later changes go away on Restore; the copy stays.
+  await page.goto('./#/')
+  await addCharacter(page, 'Jessica')
+  await backToList(page)
+  await expect(names(page)).toHaveText(['Jessica', 'Paul'])
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Restore' }).click()
+  await expect(page.getByRole('status')).toHaveText('Data restored from the copy.')
+  await expect(page.getByRole('heading', { name: 'Copy before update' })).toBeVisible()
+  await page.goto('./#/')
+  await expect(names(page)).toHaveText(['Paul'])
+
+  // A normal launch takes no new copy.
+  await page.reload()
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByText(/It holds 1 character\./)).toBeVisible()
+})
+
+test('"Replace all" keeps a copy first; Restore undoes the import', async ({ page }) => {
+  await open(page, 'Dune')
+  await addCharacter(page, 'Paul')
+  await backToList(page)
+  await page.getByRole('link', { name: 'Settings' }).click()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save backup file' }).click()])
+  const file = test.info().outputPath('backup.json')
+  await download.saveAs(file)
+
+  await page.goto('./#/')
+  await addCharacter(page, 'Jessica')
+  await backToList(page)
+
+  // A merge takes no copy.
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await page.locator('input[type=file]').setInputFiles(file)
+  await page.getByRole('button', { name: 'Merge' }).click()
+  await expect(page.getByRole('status')).toContainText('Imported')
+  await expect(page.getByRole('heading', { name: /^Copy before/ })).toHaveCount(0)
+
+  // "Replace all" with the older file loses Jessica, but keeps a copy.
+  await page.locator('input[type=file]').setInputFiles(file)
+  await page.getByRole('button', { name: 'Replace all' }).click()
+  await expect(page.getByRole('status')).toHaveText('All data replaced with the backup.')
+  await expect(page.getByRole('heading', { name: 'Copy before import' })).toBeVisible()
+  await expect(page.getByText(/before a backup replaced all data\. It holds 2 characters\./)).toBeVisible()
+  await page.goto('./#/')
+  await expect(names(page)).toHaveText(['Paul'])
+
+  await page.getByRole('link', { name: 'Settings' }).click()
+  const [copy] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save as file' }).click()])
+  expect(copy.suggestedFilename()).toMatch(/^personae-before-import-\d{4}-\d{2}-\d{2}\.json$/)
+  await page.getByRole('button', { name: 'Restore' }).click()
+  await expect(page.getByRole('status')).toHaveText('Data restored from the copy.')
+  // Restoring took no new copy: the one restored is still there.
+  await expect(page.getByText(/It holds 2 characters\./)).toBeVisible()
+  await page.goto('./#/')
+  await expect(names(page)).toHaveText(['Jessica', 'Paul'])
+})

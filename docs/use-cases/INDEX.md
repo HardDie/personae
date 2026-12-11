@@ -46,3 +46,5 @@
 | UC-42 | See the whole series as a graph | `src/ui/SeriesGraph.svelte`, `src/domain/universeGraph.ts` | Implemented | [uc-42](graphs/uc-42-series-graph.md) |
 | UC-43 | Filter the series graph | `src/ui/SeriesGraph.svelte`, `src/domain/universeGraph.ts` | Implemented | [uc-43](graphs/uc-43-filter-series-graph.md) |
 | UC-44 | Series graph in full screen | `src/ui/SeriesGraph.svelte` | Implemented | [uc-44](graphs/uc-44-series-graph-full-screen.md) |
+| UC-45 | Restore the copy made before an update or import | `src/ui/Settings.svelte`, `src/storage/snapshot.ts` | Implemented | [uc-45](backup/uc-45-restore-safety-copy.md) |
+| UC-46 | See and filter books by reading status | `src/ui/Library.svelte`, `src/domain/readingStatus.ts` | Implemented | [uc-46](library/uc-46-filter-library-by-status.md) |

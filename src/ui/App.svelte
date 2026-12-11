@@ -1,5 +1,7 @@
 <script lang="ts">
   import { shouldAskOnLaunch } from '../domain/readingStatus'
+  import { snapshotFileName, type Snapshot } from '../domain/snapshot'
+  import { downloadFile } from '../pwa/share'
   import type { Work } from '../domain/types'
   import { updateReady, reloadToUpdate } from '../pwa/update'
   import { parseHash } from '../router'
@@ -27,6 +29,8 @@
   const repo = createRepo(db)
   let ready = $state(false)
   let error = $state('')
+  /** The copy from before an upgrade, offered when the database fails to open. */
+  let rescue = $state.raw<Snapshot | undefined>()
   let route = $state(parseHash(location.hash))
   /** Works offered by the launch picker; null when it is not shown. */
   let launchPick = $state.raw<Work[] | null>(null)
@@ -50,7 +54,8 @@
 
   async function loadUniverse() {
     try {
-      await db.open()
+      // Opens through the repo: an older database is copied before its upgrade.
+      await repo.open(__APP_VERSION__)
       if (!launched) {
         launched = true
         await askOnLaunch()
@@ -59,6 +64,7 @@
       ready = true
     } catch (e) {
       error = $t('app.storageError', { error: String((e as Error)?.message ?? e) })
+      rescue = await repo.latestSnapshot().catch(() => undefined)
     }
   }
 
@@ -80,11 +86,19 @@
   {/if}
 
   <InstallBanner />
-  {#if route.name === 'home' && !launchPick}<BackupReminder {repo} />{/if}
+  <!-- Only once open: an early read would open the database before its copy is taken. -->
+  {#if ready && route.name === 'home' && !launchPick}<BackupReminder {repo} />{/if}
 
   <main>
     {#if error}
       <p class="error">{error}</p>
+      {#if rescue}
+        {@const copy = rescue}
+        <p>{$t(`app.snapshotHint.${copy.reason}`, { date: $t.dateTime(copy.takenAt) })}</p>
+        <button class="primary" onclick={() => downloadFile(new File([copy.text], snapshotFileName(copy), { type: 'application/json' }))}>
+          {$t('snapshot.save')}
+        </button>
+      {/if}
     {:else if ready}
       {#if route.name === 'entry'}
         {#key route.id}<EntryCard {repo} id={route.id} />{/key}

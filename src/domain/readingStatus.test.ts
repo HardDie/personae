@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { isReadingStatus, launchChoices, READING_STATUSES, readingAfterUpgrade, shouldAskOnLaunch, statusOnAdd } from './readingStatus'
+import { groupLibrary } from './library'
+import {
+  countByStatus,
+  filterGroups,
+  isReadingStatus,
+  isStatusFilter,
+  launchChoices,
+  READING_STATUSES,
+  readingAfterUpgrade,
+  shouldAskOnLaunch,
+  statusChips,
+  statusOnAdd,
+} from './readingStatus'
 import type { ReadingStatus, Work } from './types'
 
 const w = (id: string, status: ReadingStatus, createdAt: number, deletedAt?: number): Work => ({
@@ -61,5 +73,54 @@ describe('readingAfterUpgrade', () => {
 
   it('ignores a deleted Reading work', () => {
     expect(readingAfterUpgrade([w('gone', 'reading', 0, 5), w('a', 'new', 1)])?.id).toBe('a')
+  })
+})
+
+describe('Library status chips', () => {
+  const works = [w('a', 'reading', 1), w('b', 'paused', 2), w('c', 'reading', 3), w('gone', 'finished', 0, 9)]
+
+  it('counts live works per status', () => {
+    expect(countByStatus(works)).toEqual({ reading: 2, paused: 1, finished: 0, new: 0 })
+  })
+
+  it('offers All and the statuses in use, in the book screen order', () => {
+    expect(statusChips(works, 'all')).toEqual(['all', 'reading', 'paused'])
+  })
+
+  it('keeps the chosen status even when no work has it', () => {
+    expect(statusChips(works, 'new')).toEqual(['all', 'reading', 'paused', 'new'])
+  })
+
+  it('shows no chips with fewer than two live works', () => {
+    expect(statusChips([w('a', 'reading', 1), w('gone', 'new', 0, 9)], 'all')).toEqual([])
+  })
+
+  it('accepts All and the four statuses as a choice', () => {
+    expect(isStatusFilter('all')).toBe(true)
+    expect(isStatusFilter('finished')).toBe(true)
+    expect(isStatusFilter('abandoned')).toBe(false)
+  })
+})
+
+describe('filterGroups', () => {
+  const universes = [
+    { id: 'u', name: 'Saga', cardFields: [], createdAt: 0, updatedAt: 0 },
+    { id: 'v', name: 'Solo', cardFields: [], createdAt: 0, updatedAt: 0 },
+  ]
+  const works = [w('a', 'reading', 1), w('b', 'finished', 2), { ...w('s', 'finished', 3), universeId: 'v' }]
+  const groups = groupLibrary(universes, works)
+
+  it('keeps every group for All', () => {
+    expect(filterGroups(groups, 'all')).toBe(groups)
+  })
+
+  it('keeps only works of the status; a series keeps its heading', () => {
+    const reading = filterGroups(groups, 'reading')
+    expect(reading.map((g) => [g.title, g.isSeries, g.works.map((x) => x.id)])).toEqual([['Saga', true, ['a']]])
+  })
+
+  it('drops groups with no such work', () => {
+    expect(filterGroups(groups, 'new')).toEqual([])
+    expect(filterGroups(groups, 'finished').map((g) => g.works.map((x) => x.id))).toEqual([['s'], ['b']])
   })
 })

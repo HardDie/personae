@@ -8,7 +8,9 @@ import { markViewed, type Viewed } from '../domain/recent'
 import { isSortKey, type SortKey } from '../domain/sort'
 import { deletedWithUniverse, trashItems, type TrashItem } from '../domain/trash'
 import type { Entry, Id, Relation, Universe, Work } from '../domain/types'
+import { createSnapshot, type Snapshot } from '../domain/snapshot'
 import { READING_NOW, type PersonaeDb } from './db'
+import { SnapshotDb, snapshotBeforeUpgrade } from './snapshot'
 
 export interface ImportStats {
   added: number
@@ -48,7 +50,7 @@ function undeleted<T extends { deletedAt?: number; mergedIntoId?: Id }>(record: 
 }
 
 /** The only module that reads and writes the database. UI goes through it. */
-export function createRepo(db: PersonaeDb) {
+export function createRepo(db: PersonaeDb, snapshots = new SnapshotDb()) {
   const tables = [db.universes, db.works, db.entries, db.relations] as const
 
   /**
@@ -61,7 +63,37 @@ export function createRepo(db: PersonaeDb) {
     if (work) await db.works.put({ ...work, status: 'reading' })
   }
 
+  /** Everything, including soft-deleted records. */
+  function readAll(): Promise<BackupData> {
+    return db.transaction('r', tables, async () => ({
+      universes: await db.universes.toArray(),
+      works: await db.works.toArray(),
+      entries: await db.entries.toArray(),
+      relations: await db.relations.toArray(),
+    }))
+  }
+
   return {
+    /**
+     * Opens the database. An older one is copied first, then upgraded (ADR 019).
+     * Call it before anything else reads the database: Dexie opens on first use.
+     */
+    async open(appVersion: string, now = Date.now()): Promise<void> {
+      if (db.isOpen()) return
+      try {
+        await snapshotBeforeUpgrade(db.name, db.verno, snapshots, appVersion, now)
+      } catch (e) {
+        // No copy is no reason to keep the reader out; the upgrade itself is atomic.
+        console.warn('Snapshot before upgrade failed', e)
+      }
+      await db.open()
+    },
+
+    /** The copy of the data from before the last database upgrade, if any. */
+    async latestSnapshot(): Promise<Snapshot | undefined> {
+      return snapshots.snapshots.get('latest')
+    },
+
     async listEntries(universeId: Id): Promise<Entry[]> {
       const all = await db.entries.where('universeId').equals(universeId).toArray()
       return all.filter((e) => !e.deletedAt).map(known)
@@ -248,20 +280,20 @@ export function createRepo(db: PersonaeDb) {
     },
 
     /** Everything, including soft-deleted records, so deletes travel to other devices. */
-    async exportData(): Promise<BackupData> {
-      return db.transaction('r', tables, async () => ({
-        universes: await db.universes.toArray(),
-        works: await db.works.toArray(),
-        entries: await db.entries.toArray(),
-        relations: await db.relations.toArray(),
-      }))
-    },
+    exportData: readAll,
 
     /**
      * Wipes all records and writes the backup's records.
      * `beforeStatus`: the file predates reading status; see `settleReading`.
+     * `copyFirst`: keep the current data as the latest snapshot first (ADR 019).
+     * Restoring a snapshot passes none, so the copy being restored is kept.
      */
-    async importReplace(data: BackupData, beforeStatus = false): Promise<void> {
+    async importReplace(data: BackupData, beforeStatus = false, copyFirst?: { appVersion: string; now?: number }): Promise<void> {
+      if (copyFirst) {
+        // Fails the import when no copy can be made: "Replace all" is never without a way back.
+        const current = await readAll()
+        await snapshots.snapshots.put(createSnapshot('import', current, db.verno, copyFirst.appVersion, copyFirst.now ?? Date.now()))
+      }
       await db.transaction('rw', [...tables, db.settings], async () => {
         await Promise.all(tables.map((t) => t.clear()))
         await db.universes.bulkPut(data.universes)

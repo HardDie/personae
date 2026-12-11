@@ -70,6 +70,7 @@
    5. Every data change: Dexie version + upgrade in `src/domain/migrate.ts`.
       1. Bump the backup `schemaVersion` if the file shape changes.
       2. Old backups must still import.
+      3. Add a row to `BACKUP_SCHEMA_OF_DB` in `src/domain/snapshot.ts`.
    6. Add or extend e2e tests for each new user flow.
    7. Run `npm run check`, `npm test`, `npm run e2e`; all must pass.
    8. Look at the screens: screenshots at 390 px, light and dark.

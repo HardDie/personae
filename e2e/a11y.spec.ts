@@ -62,6 +62,8 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Delete character' }).click()
       await addReadingBook(page, 'Emma')
       await audit(page, 'library')
+      await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: /^Reading/ }).click()
+      await audit(page, 'library with a status chip on')
 
       await page.getByRole('link', { name: 'Edit Dune' }).click()
       await audit(page, 'book')
@@ -69,6 +71,15 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.goto('./#/settings')
       await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
       await audit(page, 'settings')
+
+      // "Replace all" keeps a copy; Settings then shows it.
+      const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save backup file' }).click()])
+      const file = test.info().outputPath('backup.json')
+      await download.saveAs(file)
+      await page.locator('input[type=file]').setInputFiles(file)
+      await page.getByRole('button', { name: 'Replace all' }).click()
+      await expect(page.getByRole('heading', { name: 'Copy before import' })).toBeVisible()
+      await audit(page, 'settings with a copy before import')
 
       await page.getByRole('link', { name: /Open Trash/ }).click()
       await expect(page.getByRole('heading', { name: 'Trash' })).toBeVisible()

@@ -53,6 +53,9 @@ Use option 1.
     1. Entries get an optional `mergedIntoId`; no Dexie version.
 17. v7 upgrade: works get a reading `status`.
     1. Details: see [013](013-reading-status.md).
+18. Database `personae-snapshots` keeps one copy of the data.
+    1. Taken before an upgrade or a "Replace all".
+    2. Details: see [019](019-snapshot-before-upgrade.md).
 
 ## Consequences
 

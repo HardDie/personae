@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { BACKUP_MIME, BackupError, backupFileName, type BackupFormat, countLiveEntries, createBackup, madeBeforeStatus, parseBackup, type BackupFile } from '../domain/backup'
   import { daysSince } from '../domain/reminder'
+  import { snapshotFileName, type Snapshot } from '../domain/snapshot'
   import { TRASH_DAYS } from '../domain/trash'
   import { t } from '../i18n'
   import { canShareFiles, downloadFile, shareFile } from '../pwa/share'
@@ -26,6 +27,9 @@
   let pending = $state.raw<BackupFile | null>(null)
   let updateStatus = $state('')
   let trashCount = $state(0)
+  /** The copy from before the last database upgrade, and its parsed file. */
+  let snapshot = $state.raw<Snapshot | undefined>()
+  let snapshotFile = $state.raw<BackupFile | undefined>()
   let picker: HTMLInputElement
   let theme = $state<ThemeChoice>(themeChoice())
   let language = $state<LanguageChoice>(languageChoice())
@@ -55,6 +59,12 @@
     canShare = canShareFiles(backupFile('txt'))
     lastBackupAt = await repo.getSetting<number>(LAST_BACKUP_AT)
     trashCount = (await repo.listTrash()).length
+    snapshot = await repo.latestSnapshot()
+    try {
+      snapshotFile = snapshot && parseBackup(snapshot.text)
+    } catch {
+      snapshotFile = undefined
+    }
   }
 
   onMount(async () => {
@@ -104,11 +114,11 @@
     }
   }
 
-  async function run(task: (backup: BackupFile) => Promise<string>) {
-    if (!pending) return
+  async function run(task: (backup: BackupFile) => Promise<string>, backup = pending) {
+    if (!backup) return
     error = message = ''
     try {
-      message = await task(pending)
+      message = await task(backup)
       pending = null
       await onImported()
       await prepare()
@@ -127,9 +137,23 @@
   function replace() {
     if (!confirm($t('settings.confirmReplace'))) return
     return run(async (backup) => {
-      await repo.importReplace(backup, madeBeforeStatus(backup))
+      // The data now on the device becomes the latest copy, so a wrong file can be undone.
+      await repo.importReplace(backup, madeBeforeStatus(backup), { appVersion: __APP_VERSION__ })
       return $t('settings.replaced')
     })
+  }
+
+  function saveSnapshot() {
+    if (!snapshot) return
+    downloadFile(new File([snapshot.text], snapshotFileName(snapshot), { type: BACKUP_MIME.json }))
+  }
+
+  function restoreSnapshot() {
+    if (!snapshotFile || !confirm($t('snapshot.confirm'))) return
+    return run(async (backup) => {
+      await repo.importReplace(backup, madeBeforeStatus(backup))
+      return $t('snapshot.restored')
+    }, snapshotFile)
   }
 
   async function check() {
@@ -184,6 +208,19 @@
     </div>
   {/if}
 </section>
+
+{#if snapshot && snapshotFile}
+  <section>
+    <h2 class="small-caps">{$t(`snapshot.title.${snapshot.reason}`)}</h2>
+    <p class="hint">
+      {$t(`snapshot.hint.${snapshot.reason}`, { date: $t.dateTime(snapshot.takenAt), version: snapshot.appVersion, n: countLiveEntries(snapshotFile) })}
+    </p>
+    <div class="buttons">
+      <button onclick={saveSnapshot}>{$t('snapshot.save')}</button>
+      <button class="danger" onclick={restoreSnapshot}>{$t('snapshot.restore')}</button>
+    </div>
+  </section>
+{/if}
 
 <section>
   <h2 class="small-caps">{$t('trash.title')}</h2>

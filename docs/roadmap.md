@@ -40,10 +40,11 @@ Goal: the user can never lose data.
    1. Needs a custom service worker (`injectManifest` mode).
 5. ✅ Settings screen: version, storage status, "Check for updates" (3.6, 13.3).
 6. ✅ Backup reminder after 14 days without export (3.9).
-7. ⏳ DB migration framework + "snapshot before migration" (13.5).
+7. ✅ DB migration framework + "snapshot before migration" (13.5).
    1. Deferred until the first data migration; v2 only added a table.
    2. v3 migrates data (editions, appearances); the snapshot step is still open.
    3. v4 only adds fields with empty values; the snapshot is still deferred.
+   4. Snapshot done in Phase 11; see [ADR 019](architecture/019-snapshot-before-upgrade.md).
 
 ## Phase 2 — Library: universes, works, editions ✅
 
@@ -173,7 +174,8 @@ Goal: know what is being read; open on the right book.
    3. No question on resume or on a deep link.
 3. ✅ DB v7 and backup `schemaVersion` 6; older data and files still import.
    1. The work read now becomes Reading; the rest New.
-4. ⏳ Deferred: status labels, grouping and filters in the Library.
+4. ✅ Status labels and filters in the Library; Phase 11.
+   1. Chips filter; the Library still groups by series.
 
 ## Phase 7 — Look and feel
 
@@ -256,6 +258,22 @@ Split in two steps: 7a the look, 7b focus and polish.
    3. `<html lang>` set before the first paint.
    4. Relation words are short phrases; names are never declined.
 3. ⏳ Deferred: Russian app name and manifest; one static manifest per build.
+
+## Phase 11 — Polish ✅
+
+1. ✅ Sort words no longer clip on Home at 390 px.
+   1. "Add many" and "Graph" moved to a row of their own.
+   2. Words kept; an e2e test checks every option, English and Russian.
+2. ✅ Copy before a DB upgrade (13.5); see [ADR 019](architecture/019-snapshot-before-upgrade.md).
+   1. Own database `personae-snapshots`; only the latest copy.
+   2. Settings: "Save as file" and "Restore".
+   3. The error screen offers the copy if the DB fails to open.
+3. ✅ Copy before "Replace all" import; same store and section.
+   1. Restore takes no new copy; merge takes none either.
+4. ✅ Library: status on each row; chips filter by status.
+   1. Kept until relaunch; series groups stay.
+5. ⏳ Deferred: grouping the Library by status instead of series.
+6. ⏳ Deferred: a "Delete copy" button; the copy stays until replaced.
 
 ## Parked
 

@@ -1,4 +1,4 @@
-import { resolveCurrentWork } from './library'
+import { resolveCurrentWork, type LibraryGroup } from './library'
 import type { Id, ReadingStatus, Work } from './types'
 
 /** Order of the choice on the book's screen. */
@@ -39,4 +39,35 @@ export function shouldAskOnLaunch(choices: Work[]): boolean {
 export function readingAfterUpgrade(works: Work[], readingNowId?: Id): Work | undefined {
   if (works.some((w) => !w.deletedAt && w.status === 'reading')) return undefined
   return resolveCurrentWork(works, readingNowId)
+}
+
+/** The Library chip choice: one status, or every work. */
+export type StatusFilter = ReadingStatus | 'all'
+
+export function isStatusFilter(value: unknown): value is StatusFilter {
+  return value === 'all' || isReadingStatus(value)
+}
+
+/** Live works per status. */
+export function countByStatus(works: Work[]): Record<ReadingStatus, number> {
+  const counts: Record<ReadingStatus, number> = { reading: 0, paused: 0, finished: 0, new: 0 }
+  for (const w of works) if (!w.deletedAt) counts[w.status] += 1
+  return counts
+}
+
+/**
+ * Library chips: none with fewer than two live works. Else "All", then each
+ * status that has works, in the book screen's order. The chosen one stays
+ * even when empty, so the reader can see it and leave it.
+ */
+export function statusChips(works: Work[], chosen: StatusFilter): StatusFilter[] {
+  if (works.filter((w) => !w.deletedAt).length < 2) return []
+  const counts = countByStatus(works)
+  return ['all', ...READING_STATUSES.filter((s) => counts[s] > 0 || s === chosen)]
+}
+
+/** Library groups holding only works of the status; empty groups drop. A series keeps its heading. */
+export function filterGroups(groups: LibraryGroup[], filter: StatusFilter): LibraryGroup[] {
+  if (filter === 'all') return groups
+  return groups.map((g) => ({ ...g, works: g.works.filter((w) => w.status === filter) })).filter((g) => g.works.length > 0)
 }

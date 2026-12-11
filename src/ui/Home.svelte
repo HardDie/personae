@@ -175,6 +175,9 @@
     <button type="button" class:on={filterCount > 0} aria-expanded={filterOpen} onclick={() => (filterOpen = !filterOpen)}>
       {$t('home.filter')}{filterCount ? ` · ${$t.number(filterCount)}` : ''}
     </button>
+  </div>
+  <!-- A row of their own: beside the sort, long Russian sort words clipped at 390 px. -->
+  <div class="links">
     <a class="many" href="#/bulk">{$t('home.addMany')}</a>
     {#if related && $context}<a class="many" href={universeGraphHref($context.universe.id)}>{$t('series.graph.link')}</a>{/if}
   </div>
@@ -291,12 +294,12 @@
   }
   .tabs button.on { color: var(--ink); border-bottom-color: var(--gilt); font-weight: 600; }
   .kind { color: var(--ink-faded); font-size: 0.85rem; margin-left: 0.15rem; }
-  .controls { display: flex; align-items: center; gap: 0.2rem; margin: 0.5rem 0; }
-  /* Four controls share 390 px; Russian words are long, so the padding is tight. */
-  .controls select { flex: 1; min-width: 0; padding: 0 0.2rem 0 0.4rem; }
-  .controls button { flex: none; padding: 0 0.5rem; }
+  .controls { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0; }
+  .controls select { flex: 1; min-width: 0; }
+  .controls button { flex: none; }
   .controls button.on { border-color: var(--accent); color: var(--accent); }
-  .many { flex: none; color: var(--accent); min-height: var(--tap); line-height: var(--tap); padding: 0 0.1rem; }
+  .links { display: flex; justify-content: flex-end; gap: 1rem; margin-bottom: 0.25rem; }
+  .many { color: var(--accent); min-height: var(--tap); line-height: var(--tap); padding: 0 0.25rem; }
   .filters { display: grid; gap: 0.5rem; margin-bottom: 0.75rem; }
   .clear { color: var(--accent); background: transparent; }
   .recent { margin: 0.75rem 0; }

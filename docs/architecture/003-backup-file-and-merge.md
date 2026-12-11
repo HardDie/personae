@@ -45,6 +45,8 @@ Use option 1.
    1. iOS opens the share sheet only straight from a tap.
 9. `lastBackupAt` is stored after a share or a save.
 10. Reminder: changes not backed up for 14 days.
+11. "Replace all" first keeps the current data as a copy.
+    1. Settings can restore it; see [019](019-snapshot-before-upgrade.md).
 
 ## Consequences
 

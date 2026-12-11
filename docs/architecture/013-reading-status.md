@@ -33,7 +33,7 @@ Use options 1 and 5.
 1. A work has `status`: `reading`, `paused`, `finished` or `new`.
    1. Logic and labels: `src/domain/readingStatus.ts`.
    2. Set only on the book's screen: Reading / Paused / Finished / New.
-   3. No labels, groups or filters in the Library yet.
+   3. The Library shows it and filters by it; see 8.
 2. Status never changes on its own.
    1. Making a work "reading now" keeps its status.
    2. A Finished or Paused work may stay "reading now".
@@ -59,6 +59,14 @@ Use options 1 and 5.
    3. So a fresh phone restoring an old backup has one Reading work.
    4. A v6 file may hold no Reading work; it is left as is.
 7. An unknown status value reads as `new`.
+8. Library ([UC-46](../use-cases/library/uc-46-filter-library-by-status.md)).
+   1. Each row shows its status after the type: "Book · Paused".
+   2. Chips: All, then each status in use, with counts.
+   3. Chips show only with two or more live works.
+   4. A chip keeps the series groups; empty groups hide.
+   5. The chosen chip stays even with no works, until changed.
+   6. Kept in memory; a relaunch shows All.
+   7. Status is still set only on the book's screen.
 
 ## Consequences
 
@@ -75,4 +83,4 @@ Use options 1 and 5.
 ### Neutral
 
 1. "Reading now" stays per device.
-2. Library grouping and filters by status are deferred.
+2. The Library groups by series, not by status; chips filter.

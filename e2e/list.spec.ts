@@ -1,4 +1,4 @@
-import { addCharacter, backToList, expect, open, openCharacter, setFields, test } from './helpers.ts'
+import { addCharacter, backToList, expect, open, openCharacter, relate, setFields, test } from './helpers.ts'
 
 const names = '.list .name'
 
@@ -105,4 +105,44 @@ test('find field and Add note sit in a bottom bar', async ({ page }) => {
   await addCharacter(page, 'Arya')
   const button = await page.getByRole('button', { name: 'Add note' }).boundingBox()
   expect(button!.y + button!.height).toBeGreaterThan(viewport.height - 80)
+})
+
+test('every sort option fits a 390 px phone, in both languages, with Graph shown', async ({ page }) => {
+  await open(page)
+  await setFields(page, ['First seen'])
+  await addCharacter(page, 'Leto')
+  await backToList(page)
+  await addCharacter(page, 'Paul')
+  await relate(page, 'Parent mother / father', 'Leto')
+  await backToList(page)
+  await expect(page.getByRole('link', { name: 'Graph', exact: true })).toBeVisible()
+
+  // e2e code is type-checked without the DOM library.
+  type Select = { clientWidth: number; options: ArrayLike<{ text: string }> }
+  type Win = {
+    getComputedStyle(el: Select): { font: string; paddingLeft: string; paddingRight: string }
+    document: { createElement(tag: 'canvas'): { getContext(t: '2d'): { font: string; measureText(s: string): { width: number } } } }
+  }
+  const clipped = (select: Select) => {
+    const w = globalThis as unknown as Win
+    const style = w.getComputedStyle(select)
+    const ctx = w.document.createElement('canvas').getContext('2d')
+    ctx.font = style.font
+    // The drop-down arrow takes about 24 px of the content box.
+    const room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 24
+    return Array.from(select.options).map((o) => o.text).filter((text) => ctx.measureText(text).width > room)
+  }
+  const fontsReady = () => page.evaluate(() => (globalThis as unknown as { document: { fonts: { ready: Promise<unknown> } } }).document.fonts.ready.then(() => true))
+  const sort = page.locator('.controls select')
+  await expect(sort.locator('option')).toHaveCount(4)
+  await fontsReady()
+  expect(await sort.evaluate(clipped)).toEqual([])
+
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await page.getByRole('radio', { name: 'Русский' }).check()
+  await page.goto('./#/')
+  await expect(sort.locator('option').nth(1)).toHaveText('По добавлению')
+  await expect(page.getByRole('link', { name: 'Граф', exact: true })).toBeVisible()
+  await fontsReady()
+  expect(await sort.evaluate(clipped)).toEqual([])
 })

@@ -1,12 +1,13 @@
 <script lang="ts">
   import { liveQuery } from 'dexie'
   import { groupLibrary } from '../domain/library'
-  import { statusOnAdd } from '../domain/readingStatus'
+  import { countByStatus, filterGroups, statusChips, statusOnAdd } from '../domain/readingStatus'
   import type { Id, WorkType } from '../domain/types'
   import { activeEdition, createUniverse, createWork } from '../domain/work'
   import { t } from '../i18n'
   import { workHref } from '../router'
   import type { Repo } from '../storage/repo'
+  import { libraryStatus } from './listFilter'
 
   let { repo }: { repo: Repo } = $props()
 
@@ -18,6 +19,10 @@
 
   let groups = $derived($data ? groupLibrary($data.universes, $data.works) : [])
   let currentId = $derived($data?.context?.work.id)
+  let chips = $derived($data ? statusChips($data.works, $libraryStatus) : [])
+  let counts = $derived(countByStatus($data?.works ?? []))
+  // With no chips (one book) the choice does not apply.
+  let shown = $derived(chips.length ? filterGroups(groups, $libraryStatus) : groups)
 
   /** Tapping a line: read it now and go to its characters. */
   async function readNow(id: Id) {
@@ -93,7 +98,18 @@
   <p class="intro">{$t('library.intro')}</p>
 {/if}
 
-{#each groups as group (group.universe.id)}
+{#if chips.length}
+  <div class="chips" role="group" aria-label={$t('library.show')}>
+    {#each chips as chip (chip)}
+      <button type="button" aria-pressed={chip === $libraryStatus} class:on={chip === $libraryStatus} onclick={() => libraryStatus.set(chip)}>
+        {chip === 'all' ? $t('library.all') : $t(`readingStatus.${chip}`)}
+        <span class="count">{$t.number(chip === 'all' ? $data?.works.length ?? 0 : counts[chip])}</span>
+      </button>
+    {/each}
+  </div>
+{/if}
+
+{#each shown as group (group.universe.id)}
   <section class:series={group.isSeries}>
     {#if group.isSeries}<h2 class="small-caps">{group.title}</h2>{/if}
     <ul>
@@ -104,7 +120,7 @@
             <span class="title">{work.title}</span>
             {#if work.id === currentId}<span class="now small-caps">{$t('library.readingNow')}</span>{/if}
             <span class="meta">
-              {$t(`workType.${work.type}`)}{#if edition}{' · '}{edition.label}{/if}
+              {$t(`workType.${work.type}`)}{#if edition}{' · '}{edition.label}{/if}{' · '}{$t(`readingStatus.${work.status}`)}
             </span>
           </button>
           <a class="edit" href={workHref(work.id)} aria-label={$t('library.edit', { title: work.title })}>✎</a>
@@ -132,7 +148,18 @@
       <span class="small-caps">{$t('library.shares')}</span>
       <select bind:value={target}>
         <option value={SEPARATE}>{$t('library.sharesNothing')}</option>
-        {#each groups as group (group.universe.id)}
+        {#if chips.length}
+  <div class="chips" role="group" aria-label={$t('library.show')}>
+    {#each chips as chip (chip)}
+      <button type="button" aria-pressed={chip === $libraryStatus} class:on={chip === $libraryStatus} onclick={() => libraryStatus.set(chip)}>
+        {chip === 'all' ? $t('library.all') : $t(`readingStatus.${chip}`)}
+        <span class="count">{$t.number(chip === 'all' ? $data?.works.length ?? 0 : counts[chip])}</span>
+      </button>
+    {/each}
+  </div>
+{/if}
+
+{#each shown as group (group.universe.id)}
           <option value={group.universe.id}>{group.title}</option>
         {/each}
       </select>
@@ -176,6 +203,10 @@
   .title { font-weight: 600; }
   .now { color: var(--accent); font-size: 0.85rem; }
   .meta { flex-basis: 100%; color: var(--ink-faded); font-size: 0.9rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.75rem; }
+  .chips button { padding: 0 0.7rem; border-radius: 999px; background: transparent; color: var(--ink-faded); }
+  .chips button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .count { margin-left: 0.2rem; }
   .intro { color: var(--ink-faded); font-style: italic; }
   .add { width: 100%; margin-top: 1.25rem; }
   .add-form { margin-top: 1.25rem; padding: 0.75rem; border: 1px solid var(--gilt); border-radius: var(--radius); background: var(--paper-deep); }

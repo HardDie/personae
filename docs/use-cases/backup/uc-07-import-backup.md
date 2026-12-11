@@ -24,6 +24,7 @@
 * **4a. Write fails:** "Import failed, nothing was changed."
 * **4b. Backup made before reading status:** Its works come in as New.
   * If then no work is Reading, the current one becomes Reading.
+* **3c. Replace all keeps a copy:** The data before the import can be restored (UC-45).
 
 ## Postconditions
 
