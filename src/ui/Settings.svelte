@@ -11,7 +11,8 @@
   import { checkForUpdate, reloadToUpdate, updateReady } from '../pwa/update'
   import { persistState, type PersistState } from '../storage/persist'
   import { KEEP_AWAKE, LAST_BACKUP_AT, type Repo } from '../storage/repo'
-  import { keepAwake, wakeLockSupported } from '../pwa/wakeLock'
+  import { wakeLockSupported } from '../pwa/wakeLock'
+  import { keepAwakeChoice } from './awake'
   import { THEME_CHOICES, type ThemeChoice } from '../domain/theme'
   import { LANGUAGE_CHOICES, type LanguageChoice } from '../domain/language'
   import { languageChoice, setLanguageChoice } from './language'
@@ -54,7 +55,7 @@
   async function setAwake(on: boolean) {
     awake = on
     await repo.setFlag(KEEP_AWAKE, on)
-    await keepAwake().set(on)
+    keepAwakeChoice.set(on)
   }
 
   function pickLanguage(choice: LanguageChoice) {

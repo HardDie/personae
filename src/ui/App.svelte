@@ -23,6 +23,7 @@
   import MergePicker from './MergePicker.svelte'
   import ReadingPicker from './ReadingPicker.svelte'
   import { readingMode } from './readingMode'
+  import { keepAwakeChoice } from './awake'
   import { toast } from './toast'
   import Trash from './Trash.svelte'
   import WorkCard from './WorkCard.svelte'
@@ -60,7 +61,7 @@
       if (!launched) {
         launched = true
         await askOnLaunch()
-        if (wakeLockSupported() && (await repo.getFlag(KEEP_AWAKE))) void keepAwake().set(true)
+        keepAwakeChoice.set(await repo.getFlag(KEEP_AWAKE))
       }
       ready = true
     } catch (e) {
@@ -68,6 +69,13 @@
       rescue = await repo.latestSnapshot().catch(() => undefined)
     }
   }
+
+  // The screen stays on only while reading, and only when the reader asked for it.
+  const canKeepAwake = wakeLockSupported()
+  $effect(() => {
+    const on = $keepAwakeChoice && $readingMode
+    if (canKeepAwake) void keepAwake().set(on)
+  })
 
   loadUniverse()
   requestPersistence().catch(() => {})

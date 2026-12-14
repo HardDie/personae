@@ -209,6 +209,7 @@ Split in two steps: 7a the look, 7b focus and polish.
    1. A book button on the "Reading now" row; per device.
 3. ✅ "Keep screen awake" toggle (17.4).
    1. In Settings; hidden where the browser lacks Wake Lock.
+   2. Applies only in reading mode.
 4. ✅ Accessibility pass + audit in CI (18.8, 18.10).
    1. axe runs in e2e on every main screen, light and night.
    2. No rule disabled; one contrast fix, larger small targets.

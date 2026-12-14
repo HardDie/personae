@@ -444,7 +444,7 @@ const messages = {
   'settings.themeHint': "System follows the phone's day and night setting. Saved on this device only.",
   'settings.screen': 'Screen',
   'settings.keepAwake': 'Keep screen awake',
-  'settings.keepAwakeHint': 'The screen stays on while the app is open. Uses more battery. Saved on this device only.',
+  'settings.keepAwakeHint': 'The screen stays on in reading mode. Uses more battery. Saved on this device only.',
   'settings.storage': 'Storage',
   'settings.persisted': 'Protected: the browser will not erase your data to free space.',
   'settings.notPersisted': 'Not protected: the browser may erase data when space is low. Install the app and make backups.',

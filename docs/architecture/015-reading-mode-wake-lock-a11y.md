@@ -69,6 +69,9 @@ Use options 1, 4, 6, 8 and 10.
    3. The browser drops it when hidden; it is asked for again on `visibilitychange`.
    4. A refused request is ignored.
    5. Hidden where `navigator.wakeLock` is missing.
+   6. The lock is held only while reading mode is on.
+      1. `src/ui/awake.ts` holds the choice; App joins it with reading mode.
+      2. Outside reading mode the screen sleeps as usual.
 3. Splash screens.
    1. `scripts/icons.sh` draws them with ImageMagick into `public/splash/`.
    2. Paper `#f4ecd8`, the cameo without its square, a third of the width.
@@ -106,7 +109,7 @@ Use options 1, 4, 6, 8 and 10.
 ### Positive
 
 1. A calm Home while reading, one tap away.
-2. The screen stays on for long sessions, only when asked.
+2. The screen stays on while reading, only when asked.
 3. No white flash when the iPhone app starts.
 4. Contrast, labels and roles are checked on every CI run.
 5. On Android the page fills the whole screen while reading.

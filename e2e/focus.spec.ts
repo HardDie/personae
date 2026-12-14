@@ -85,25 +85,39 @@ async function fakeWakeLock(page: Page): Promise<void> {
 
 const wakeLog = (page: Page) => page.evaluate(() => (globalThis as unknown as { wakeLog: string[] }).wakeLog)
 
-test('keep screen awake: off by default; on holds a lock, also after a reload', async ({ page }) => {
+test('keep screen awake: off by default; on holds a lock only in reading mode', async ({ page }) => {
   await fakeWakeLock(page)
-  await open(page)
+  await open(page, 'Dune')
   await page.getByRole('link', { name: 'Settings' }).click()
   const box = page.getByRole('checkbox', { name: 'Keep screen awake' })
   await expect(box).not.toBeChecked()
-  expect(await wakeLog(page)).toEqual([])
 
+  // Checked, but outside reading mode: the screen sleeps as usual.
   await box.check()
-  await expect.poll(() => wakeLog(page)).toEqual(['request screen'])
-  await page.reload()
-  await expect(page.getByRole('checkbox', { name: 'Keep screen awake' })).toBeChecked()
-  await expect.poll(() => wakeLog(page)).toEqual(['request screen'])
-
-  await page.getByRole('checkbox', { name: 'Keep screen awake' }).uncheck()
-  await expect.poll(() => wakeLog(page)).toEqual(['request screen', 'release'])
-  await page.reload()
-  await expect(page.getByRole('checkbox', { name: 'Keep screen awake' })).not.toBeChecked()
+  await page.goto('./#/')
+  await expect(modeButton(page)).toHaveAttribute('aria-pressed', 'false')
   expect(await wakeLog(page)).toEqual([])
+
+  await modeButton(page).click()
+  await expect.poll(() => wakeLog(page)).toEqual(['request screen'])
+  await modeButton(page).click()
+  await expect.poll(() => wakeLog(page)).toEqual(['request screen', 'release'])
+
+  // The choice is kept; a reload starts outside reading mode, so no lock yet.
+  await page.reload()
+  await expect(modeButton(page)).toHaveAttribute('aria-pressed', 'false')
+  expect(await wakeLog(page)).toEqual([])
+  await modeButton(page).click()
+  await expect.poll(() => wakeLog(page)).toEqual(['request screen'])
+  await modeButton(page).click()
+
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Keep screen awake' })).toBeChecked()
+  await page.getByRole('checkbox', { name: 'Keep screen awake' }).uncheck()
+  await page.goto('./#/')
+  await modeButton(page).click()
+  await expect(modeButton(page)).toHaveAttribute('aria-pressed', 'true')
+  expect(await wakeLog(page)).toEqual(['request screen', 'release'])
 })
 
 test('keep screen awake: hidden where the browser lacks it', async ({ page }) => {
@@ -121,9 +135,9 @@ test('leaving fullscreen keeps the screen lock and reading mode', async ({ page 
   await open(page)
   await page.getByRole('link', { name: 'Settings' }).click()
   await page.getByRole('checkbox', { name: 'Keep screen awake' }).check()
-  await expect.poll(() => wakeLog(page)).toEqual(['request screen'])
   await page.goto('./#/')
   await modeButton(page).click()
+  await expect.poll(() => wakeLog(page)).toEqual(['request screen'])
   await expect.poll(() => page.evaluate('!!document.fullscreenElement')).toBe(true)
   await page.evaluate('document.exitFullscreen()')
   await expect(page.getByRole('button', { name: 'Full screen' })).toBeVisible()
