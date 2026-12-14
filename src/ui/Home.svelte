@@ -15,6 +15,7 @@
   import { t } from '../i18n'
   import { entryHref, universeGraphHref } from '../router'
   import { READING_MODE, type Repo } from '../storage/repo'
+  import { enterFullscreen, exitFullscreen, fullscreenButtonShown, fullscreenSupported, isFullscreen, onFullscreenChange } from '../pwa/fullscreen'
   import BottomBar from './BottomBar.svelte'
   import { listFilter, listKind } from './listFilter'
 
@@ -36,8 +37,17 @@
     sort = await repo.getSort()
   })
 
+  // Fullscreen hides the phone's bars while reading; it needs a tap to start.
+  const canFullscreen = fullscreenSupported()
+  let inFullscreen = $state(isFullscreen())
+  let showFullscreen = $derived(fullscreenButtonShown(readingMode, canFullscreen, inFullscreen))
+  onMount(() => onFullscreenChange(() => (inFullscreen = isFullscreen())))
+
   function toggleReadingMode() {
     readingMode = !readingMode
+    // Inside the tap, before any await: the browser asks for a user gesture.
+    if (readingMode) enterFullscreen()
+    else exitFullscreen()
     repo.setFlag(READING_MODE, readingMode)
   }
 
@@ -153,6 +163,13 @@
           <path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5v13" />
         </svg>
       </button>
+      {#if showFullscreen}
+        <button type="button" class="mode" aria-label={$t('home.fullscreen')} title={$t('home.fullscreen')} onclick={enterFullscreen}>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" stroke-linecap="round" />
+          </svg>
+        </button>
+      {/if}
     {/if}
   </div>
 {/if}

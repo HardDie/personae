@@ -116,6 +116,7 @@ const messages = {
   'home.welcome.restore': 'Restore a backup',
   'home.readingNow': 'Reading now',
   'home.readingMode': 'Reading mode',
+  'home.fullscreen': 'Full screen',
   'home.kinds': 'Kinds',
   'home.sort': 'Sort',
   'home.filter': 'Filter',

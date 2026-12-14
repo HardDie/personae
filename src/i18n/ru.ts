@@ -116,6 +116,7 @@ const messages: Dictionary['messages'] = {
   'home.welcome.restore': 'Восстановить из копии',
   'home.readingNow': 'Сейчас читаю',
   'home.readingMode': 'Режим чтения',
+  'home.fullscreen': 'Во весь экран',
   'home.kinds': 'Разделы',
   'home.sort': 'Сортировка',
   'home.filter': 'Фильтр',

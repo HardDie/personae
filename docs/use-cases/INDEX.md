@@ -52,3 +52,4 @@
 | UC-48 | Note what a character is in each book | `src/ui/EntryCard.svelte`, `src/domain/workNotes.ts` | Implemented | [uc-48](characters/uc-48-note-per-book.md) |
 | UC-49 | Set a book's release year and story order | `src/ui/WorkCard.svelte`, `src/domain/work.ts` | Implemented | [uc-49](library/uc-49-year-and-story-order.md) |
 | UC-50 | Choose the order of a series | `src/ui/Library.svelte`, `src/domain/library.ts` | Implemented | [uc-50](library/uc-50-series-order.md) |
+| UC-51 | Fullscreen while reading | `src/ui/Home.svelte`, `src/pwa/fullscreen.ts` | Implemented | [uc-51](look/uc-51-fullscreen-reading.md) |

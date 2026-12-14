@@ -340,6 +340,18 @@ See [ADR 022](architecture/022-release-year-and-story-order.md).
    1. It now lists every series, whatever the status chip.
 6. ⏸ Year in the launch picker; not asked for.
 
+## Phase 17 — Fullscreen in reading mode ✅
+
+See [ADR 015](architecture/015-reading-mode-wake-lock-a11y.md), [UC-51](use-cases/look/uc-51-fullscreen-reading.md).
+
+1. ✅ Reading mode on asks for fullscreen; off leaves it.
+   1. Hides the phone's status and navigation bars.
+   2. The app's own header stays.
+2. ✅ A fullscreen button after a relaunch or a system exit.
+   1. Only while reading and not in fullscreen.
+3. ✅ No change where the Fullscreen API is missing (iPhone).
+4. ⏳ Check on a real Android phone: browser tab and installed app.
+
 ## Parked
 
 1. LAN sync server (11.6).

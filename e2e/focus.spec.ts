@@ -108,3 +108,18 @@ test('keep screen awake: hidden where the browser lacks it', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'Theme' })).toBeVisible()
   await expect(page.getByRole('checkbox', { name: 'Keep screen awake' })).toHaveCount(0)
 })
+
+test('leaving fullscreen keeps the screen lock and reading mode', async ({ page }) => {
+  await fakeWakeLock(page)
+  await open(page)
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await page.getByRole('checkbox', { name: 'Keep screen awake' }).check()
+  await expect.poll(() => wakeLog(page)).toEqual(['request screen'])
+  await page.goto('./#/')
+  await modeButton(page).click()
+  await expect.poll(() => page.evaluate('!!document.fullscreenElement')).toBe(true)
+  await page.evaluate('document.exitFullscreen()')
+  await expect(page.getByRole('button', { name: 'Full screen' })).toBeVisible()
+  await expect(modeButton(page)).toHaveAttribute('aria-pressed', 'true')
+  expect(await wakeLog(page)).toEqual(['request screen'])
+})

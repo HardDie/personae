@@ -50,6 +50,9 @@ for (const scheme of ['light', 'dark'] as const) {
 
       await page.getByRole('button', { name: 'Reading mode' }).click()
       await audit(page, 'home in reading mode')
+      await page.evaluate('document.exitFullscreen()')
+      await expect(page.getByRole('button', { name: 'Full screen' })).toBeVisible()
+      await audit(page, 'home in reading mode with the fullscreen button')
       await page.getByRole('button', { name: 'Reading mode' }).click()
 
       await page.getByRole('link', { name: 'Add many' }).click()

@@ -13,6 +13,7 @@
 2. The phone screen sleeps while the reader looks at a card (ideas 17.4).
 3. iOS shows a white flash on launch without splash images (ideas 18.2.2).
 4. Accessibility had no check in CI (ideas 18.8, 18.10).
+5. While reading, the phone's status and navigation bars take space (phase 17).
 
 ## Considered options
 
@@ -35,10 +36,16 @@
    1. Won. Runs in the existing `mise run ci`; no new runner.
 9. **Accessibility: Lighthouse CI**
    1. Lost. A second browser run and a server step for one score.
+10. **Phone bars: the Fullscreen API on reading mode**
+    1. Won. Standard; Android Chrome hides both bars.
+11. **Phone bars: hide the app's own header instead**
+    1. Lost. The phone's bars stay; app controls get lost.
+12. **Phone bars: vendor-prefixed fullscreen for iOS**
+    1. Lost. iPhone Safari has no fullscreen for pages; a hack.
 
 ## Decision
 
-Use options 1, 4, 6 and 8.
+Use options 1, 4, 6, 8 and 10.
 
 1. Reading mode.
    1. A book button on the "Reading now" row; `aria-pressed`.
@@ -71,6 +78,19 @@ Use options 1, 4, 6 and 8.
    2. Tag remove and Recent chips grew to 45 px.
    3. The card's kind marker lost its opacity: it failed contrast.
    4. Card hints were shortened; an e2e test keeps them inside 390 px.
+6. Fullscreen in reading mode.
+   1. Turning reading mode on asks for fullscreen in the same tap.
+   2. `navigationUI: 'hide'`; the app's own header stays.
+   3. Turning it off leaves fullscreen.
+   4. A browser enters fullscreen only on a tap.
+      1. After a relaunch or a system exit, Home shows a fullscreen button.
+      2. Only while reading, supported and not in fullscreen.
+      3. State follows the `fullscreenchange` event.
+   5. A system exit (swipe, Back, Esc) keeps reading mode and the wake lock.
+   6. Fullscreen stays while moving between screens.
+   7. A refused request is ignored.
+   8. Hidden where `document.fullscreenEnabled` is false (iPhone).
+   9. `src/pwa/fullscreen.ts`; no setting, no stored flag.
 
 ## Consequences
 
@@ -80,12 +100,15 @@ Use options 1, 4, 6 and 8.
 2. The screen stays on for long sessions, only when asked.
 3. No white flash when the iPhone app starts.
 4. Contrast, labels and roles are checked on every CI run.
+5. On Android the page fills the whole screen while reading.
 
 ### Negative and risks
 
 1. Keep-awake costs battery; the hint says so.
 2. A new iPhone size shows a plain screen until a size is added.
 3. axe cannot judge focus order or screen reader wording.
+4. iPhone keeps its bars: Safari has no page fullscreen.
+5. Each relaunch needs one tap on the fullscreen button.
 
 ### Neutral
 
