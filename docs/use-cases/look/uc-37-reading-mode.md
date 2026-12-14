@@ -11,7 +11,7 @@
 1. The reader taps the book button on the "Reading now" row.
 2. The button shows as pressed.
 3. Home keeps the book title, Recent, the find field and the character list.
-4. Tabs, sort, filter and "Add many" hide.
+4. Sort, filter, "Add many" and kind tabs hide; People and Notes stay.
 5. The reader types a name; matches show below.
 6. The reader taps one; its card opens.
 7. The reader closes and opens the app.
@@ -31,6 +31,7 @@
   * The header hides the Settings button while reading.
   * It comes back when reading mode is off.
 * **8a. Two or more books are Reading:** The launch picker asks as usual (UC-35).
+* **4a. The reader taps Notes:** The book's notes show; see UC-52.
 
 ## Postconditions
 

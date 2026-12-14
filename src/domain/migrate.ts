@@ -3,14 +3,15 @@ import { normalizeKind } from './kinds'
 import { isWorkOrder } from './library'
 import { isReadingStatus } from './readingStatus'
 import { normalizeWorkNotes } from './workNotes'
-import type { Entry, Universe, Work } from './types'
+import type { Entry, NoteItem, Universe, Work } from './types'
 
-/** Data written before Phase 2 lacks editions; before Phase 6b, reading status. */
-type OldWork = Omit<Work, 'editions' | 'status' | 'year' | 'storyOrder'> & {
+/** Data written before Phase 2 lacks editions; before Phase 6b, reading status; before Phase 18, notes. */
+type OldWork = Omit<Work, 'editions' | 'status' | 'year' | 'storyOrder' | 'log'> & {
   editions?: Work['editions']
   status?: unknown
   year?: unknown
   storyOrder?: unknown
+  log?: unknown
 }
 
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
@@ -32,16 +33,18 @@ export function upgradeUniverse(universe: OldUniverse): Universe {
 }
 
 /**
- * Fills editions and reading status. `updatedAt` is kept.
+ * Fills editions, reading status and notes. `updatedAt` is kept.
  * A missing or unknown status becomes `new`; see `readingAfterUpgrade` for the one that reads.
  * Year and story number stay optional; a value that is not a number is dropped.
+ * A work without a notes list gets an empty one.
  */
 export function upgradeWork(work: OldWork): Work {
-  const { year, storyOrder, ...rest } = work
+  const { year, storyOrder, log, ...rest } = work
   return {
     ...rest,
     editions: work.editions ?? [],
     status: isReadingStatus(work.status) ? work.status : 'new',
+    log: Array.isArray(log) ? (log as NoteItem[]) : [],
     ...(finite(year) && { year }),
     ...(finite(storyOrder) && { storyOrder }),
   }

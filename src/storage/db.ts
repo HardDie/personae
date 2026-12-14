@@ -93,6 +93,14 @@ export class PersonaeDb extends Dexie {
           ref.value = upgradeUniverse(u)
         })
       })
+    // v10: works get quick notes, empty at first. No new indexes.
+    this.version(10)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx.table('works').toCollection().modify((w, ref) => {
+          ref.value = upgradeWork(w)
+        })
+      })
   }
 }
 

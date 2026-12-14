@@ -58,6 +58,8 @@ export interface Work extends Meta {
   year?: number
   /** Place in the story, e.g. 0 for a prequel. Used by the `story` order. */
   storyOrder?: number
+  /** Quick notes on the book itself, oldest first. */
+  log: NoteItem[]
 }
 
 export type EntryKind = 'character' | 'place' | 'group' | 'item' | 'term'

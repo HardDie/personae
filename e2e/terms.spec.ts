@@ -23,9 +23,9 @@ test('kinds: change on the card, tabs appear, add from a tab, search all kinds',
   await expect(page.getByRole('button', { name: 'Delete place' })).toBeVisible()
   await page.getByRole('link', { name: '‹ All places' }).click()
 
-  // Tabs appear once a second kind exists; People stays the default.
+  // Kind tabs appear once a second kind exists, after Notes; People stays the default.
   const tabs = page.getByRole('tab')
-  await expect(tabs).toHaveText(['People', 'Places'])
+  await expect(tabs).toHaveText(['People', 'Notes', 'Places'])
   await expect(page.getByRole('tab', { name: 'People' })).toHaveAttribute('aria-selected', 'true')
   await expect(page.locator('.list .name')).toHaveText(['Arya'])
 
@@ -63,7 +63,7 @@ test('kinds: change on the card, tabs appear, add from a tab, search all kinds',
     await setKind(page, 'place', 'character')
     await backToList(page)
   }
-  await expect(page.getByRole('tab')).toHaveCount(0)
+  await expect(page.getByRole('tab')).toHaveText(['People', 'Notes'])
   await expect(page.locator('.list .name')).toHaveCount(5)
 })
 

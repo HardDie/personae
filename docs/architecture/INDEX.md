@@ -25,3 +25,4 @@
 | [021](021-notes-per-book.md) | Notes per book on appearances | Accepted |
 | [022](022-release-year-and-story-order.md) | Release year and story order | Accepted |
 | [023](023-reading-mode-per-session.md) | Reading mode lasts one session | Accepted |
+| [024](024-book-notes.md) | Notes on a book and the Notes tab | Accepted |

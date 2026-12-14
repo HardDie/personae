@@ -14,9 +14,9 @@ import {
 } from './work'
 
 describe('createUniverse / createWork', () => {
-  it('trims names and starts without editions', () => {
+  it('trims names and starts without editions or notes', () => {
     expect(createUniverse('  Saga ', 5)).toMatchObject({ name: 'Saga', cardFields: ['aliases', 'summary'], workOrder: 'release', createdAt: 5, updatedAt: 5 })
-    expect(createWork('u', ' Book ', 'show', 5)).toMatchObject({ universeId: 'u', title: 'Book', type: 'show', editions: [] })
+    expect(createWork('u', ' Book ', 'show', 5)).toMatchObject({ universeId: 'u', title: 'Book', type: 'show', editions: [], log: [] })
   })
 
   it('starts as New unless a status is given', () => {

@@ -39,13 +39,13 @@ Use options 1, 4 and 5.
    1. The field existed; the shape of data does not change.
 3. Home list tabs: People · Places · Groups · Items · Terms.
    1. People always; other tabs only when they have entries.
-   2. No tab bar while only people exist.
+   2. A Notes tab follows People; the bar always shows, see [024](024-book-notes.md).
    3. The tab is kept in memory; People after a relaunch.
    4. A typed search covers every kind.
    5. Search results mark other kinds with a faded word: "place".
 4. New entries take the kind of the open tab.
    1. "Add many" does the same.
-   2. Without tabs, new entries are characters.
+   2. On the Notes tab and in reading mode, new entries are characters.
 5. The card shows its kind as a faded word right of the name.
    1. Tapping it opens a chooser of all five kinds.
    2. The back link and the delete button name the kind.

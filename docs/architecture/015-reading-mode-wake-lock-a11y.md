@@ -50,7 +50,7 @@ Use options 1, 4, 6, 8 and 10.
 
 1. Reading mode.
    1. A book button on the "Reading now" row; `aria-pressed`.
-   2. Hides tabs, sort, filter and "Add many".
+   2. Hides sort, filter, "Add many" and kind tabs; People and Notes stay ([024](024-book-notes.md)).
    3. Search results still show; new entries are characters.
    4. A filter does not apply while hidden.
    5. Without a current book the mode is off: its button lives there.

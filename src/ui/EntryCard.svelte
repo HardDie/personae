@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { flushSync, onDestroy, onMount } from 'svelte'
+  import { onDestroy, onMount } from 'svelte'
   import { aliases, mainName, makeFirstSeen, parseAliases, withNames } from '../domain/entry'
   import { fieldsForKind, KINDS } from '../domain/kinds'
   import { scopedName, setScopedName } from '../domain/names'
-  import { addNote, editNote, newestFirst } from '../domain/notes'
+  import { addNote, editNote } from '../domain/notes'
   import { raceSuggestions, tagSuggestions } from '../domain/suggest'
   import { addTag, removeTag } from '../domain/tags'
   import type { CardField, Entry, EntryKind, Gender, Id, LifeStatus, NoteItem, Work } from '../domain/types'
@@ -14,6 +14,8 @@
   import type { Repo } from '../storage/repo'
   import { autosize } from './autosize'
   import BottomBar from './BottomBar.svelte'
+  import NoteComposer from './NoteComposer.svelte'
+  import NoteList from './NoteList.svelte'
   import RelationChips from './RelationChips.svelte'
   import { showToast } from './toast'
 
@@ -38,11 +40,7 @@
   let tags = $state<string[]>([])
   let tagInput = $state('')
   let log = $state.raw<NoteItem[]>([])
-  let noteText = $state('')
   let notePlace = $state('')
-  /** The quick-note box in the bottom bar is open. */
-  let composing = $state(false)
-  let noteBox = $state<HTMLTextAreaElement>()
   let firstSeenWorkId = $state<Id | ''>('')
   let firstSeenPlace = $state('')
   /** Works of the character's series, in the series order. */
@@ -72,7 +70,6 @@
   let isSeries = $derived(works.length > 1)
   /** Card fields are set on a work's screen; any work of the series will do. */
   let settingsWork = $derived(readingWork ?? works[0])
-  let shownLog = $derived(newestFirst(log))
   /** Names of other characters follow the edition being read. */
   let nameScope = $derived(readingWork ? { workId: readingWork.id, editionId: activeEdition(readingWork)?.id } : {})
 
@@ -151,20 +148,9 @@
     changed()
   }
 
-  function openComposer() {
-    composing = true
-    // Render and focus in the same tap, or iOS does not show the keyboard.
-    flushSync()
-    noteBox?.focus()
-  }
-
-  async function addQuickNote(event: SubmitEvent) {
-    event.preventDefault()
-    if (!noteText.trim()) return
-    log = addNote(log, noteText, notePlace, readingWork?.id)
-    noteText = ''
-    composing = false
-    if (readingWork) await repo.setLastPlace(readingWork.id, notePlace)
+  async function addQuickNote(text: string, place: string) {
+    log = addNote(log, text, place, readingWork?.id)
+    if (readingWork) await repo.setLastPlace(readingWork.id, place)
     await save()
   }
 
@@ -285,24 +271,7 @@
       </label>
     {/if}
 
-    {#if shownLog.length}
-      <ul class="log">
-        {#each shownLog as note (note.id)}
-          {@const where = placeLabel(note)}
-          <li>
-            {#if where}<span class="where small-caps">{where}</span>{/if}
-            <textarea
-              class="note"
-              aria-label={$t('card.note')}
-              rows="2"
-              value={note.text}
-              use:autosize={note.text}
-              onchange={(e) => changeNote(note.id, e.currentTarget.value)}
-            ></textarea>
-          </li>
-        {/each}
-      </ul>
-    {/if}
+    <NoteList {log} where={placeLabel} onchange={changeNote} />
 
     <RelationChips {repo} entryId={entry.id} {kind} universeId={entry.universeId} {works} scope={nameScope} />
 
@@ -449,21 +418,11 @@
   </article>
 
   <BottomBar>
-    {#if composing}
-      <form class="quick" onsubmit={addQuickNote}>
-        <textarea bind:this={noteBox} bind:value={noteText} rows="2" aria-label={$t('card.quickNote')} placeholder={$t('card.quickNoteHint')}></textarea>
-        <div class="quick-row">
-          <input bind:value={notePlace} aria-label={$t('card.pageOrChapter')} placeholder={$t('card.pageHint')} />
-          <button type="button" aria-label={$t('common.close')} onclick={() => (composing = false)}>×</button>
-          <button class="primary" type="submit" disabled={!noteText.trim()}>{$t('card.saveNote')}</button>
-        </div>
-      </form>
-    {:else}
-      <div class="actions">
-        <a class="button" href={relateHref(entry.id)}>{$t('card.relate')}</a>
-        <button class="primary" onclick={openComposer}>{$t('card.addNote')}</button>
-      </div>
-    {/if}
+    <NoteComposer bind:place={notePlace} onsave={addQuickNote}>
+      {#snippet before()}
+        <a class="button" href={relateHref(entry!.id)}>{$t('card.relate')}</a>
+      {/snippet}
+    </NoteComposer>
   </BottomBar>
 {/if}
 
@@ -485,20 +444,10 @@
   label span, .caption, .field > label { display: block; color: var(--ink-faded); margin-bottom: 0.25rem; }
   .field { margin-top: 1.1rem; }
   .field > label { margin-top: 0; }
-  .quick-row { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
-  .quick-row input { flex: 1; min-width: 0; }
-  .quick-row select { flex: 1; min-width: 0; }
-  .quick-row button { flex: none; }
-  .quick textarea { min-height: 3rem; }
-  .actions { display: grid; grid-template-columns: 1fr 2fr; gap: 0.5rem; }
   .button {
     display: grid; place-items: center; min-height: var(--tap); text-decoration: none;
     border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper-deep);
   }
-  .log { list-style: none; margin: 1.1rem 0 0; padding: 0; border-left: 2px solid var(--gilt); }
-  .log li { padding: 0 0 0.5rem 0.75rem; }
-  .where { display: block; color: var(--ink-faded); font-size: 0.85rem; }
-  .note { border: none; padding: 0; min-height: 0; background: transparent; resize: none; field-sizing: content; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.75rem; }
   .tags { list-style: none; margin: 0 0 0.5rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .tags li { display: flex; align-items: center; gap: 0.1rem; padding-left: 0.6rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-deep); }

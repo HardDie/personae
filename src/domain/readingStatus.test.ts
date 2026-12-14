@@ -15,7 +15,7 @@ import {
 import type { ReadingStatus, Universe, Work } from './types'
 
 const w = (id: string, status: ReadingStatus, createdAt: number, deletedAt?: number): Work => ({
-  id, universeId: 'u', title: id, type: 'book', editions: [], status, createdAt, updatedAt: createdAt, deletedAt,
+  id, universeId: 'u', title: id, type: 'book', editions: [], status, log: [], createdAt, updatedAt: createdAt, deletedAt,
 })
 
 describe('statuses', () => {

@@ -25,6 +25,13 @@ describe('upgradeWork', () => {
     expect(bad).not.toHaveProperty('storyOrder')
   })
 
+  it('gives old works an empty notes list; keeps a list, drops anything else', () => {
+    expect(upgradeWork({ ...work('w', 'u'), updatedAt: 7 })).toMatchObject({ log: [], updatedAt: 7 })
+    const note = { id: 'n', text: 'T', createdAt: 1 }
+    expect(upgradeWork({ ...work('w', 'u'), log: [note] }).log).toEqual([note])
+    expect(upgradeWork({ ...work('w', 'u'), log: 'x' }).log).toEqual([])
+  })
+
   it('keeps a known status; an unknown one becomes new', () => {
     expect(upgradeWork({ ...work('w', 'u'), status: 'finished' }).status).toBe('finished')
     expect(upgradeWork({ ...work('w', 'u'), status: 'abandoned' }).status).toBe('new')

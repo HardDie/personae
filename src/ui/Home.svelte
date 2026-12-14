@@ -4,20 +4,24 @@
   import { listOtherNames, visibleFilter, visibleSort, visibleSortKeys } from '../domain/cardFields'
   import { createEntry, makeFirstSeen } from '../domain/entry'
   import { activeFilterCount, applyFilter } from '../domain/filter'
-  import { activeKind, kindTabs, ofKind } from '../domain/kinds'
+  import { activeTab, homeTabs, kindOfTab, NOTES_TAB, type HomeTab } from '../domain/homeTabs'
+  import { ofKind } from '../domain/kinds'
   import { displayName } from '../domain/names'
+  import { addNote, editNote } from '../domain/notes'
   import { recentIds } from '../domain/recent'
   import { hasExactMatch, search } from '../domain/search'
   import { SORT_KEYS, sortEntries, type SortKey } from '../domain/sort'
   import { tagSuggestions } from '../domain/suggest'
-  import type { CardField, Entry, EntryKind, LifeStatus } from '../domain/types'
+  import type { CardField, Entry, Id, LifeStatus } from '../domain/types'
   import { activeEdition } from '../domain/work'
   import { t } from '../i18n'
   import { entryHref, universeGraphHref } from '../router'
   import type { Repo } from '../storage/repo'
   import { enterFullscreen, exitFullscreen, fullscreenButtonShown, fullscreenSupported, isFullscreen, onFullscreenChange } from '../pwa/fullscreen'
   import BottomBar from './BottomBar.svelte'
-  import { listFilter, listKind } from './listFilter'
+  import { listFilter, listTab } from './listFilter'
+  import NoteComposer from './NoteComposer.svelte'
+  import NoteList from './NoteList.svelte'
   import { readingMode } from './readingMode'
 
   let { repo }: { repo: Repo } = $props()
@@ -78,10 +82,14 @@
     if ($context && activeFilterCount(filter) !== activeFilterCount($listFilter)) listFilter.set(filter)
   })
   let filterCount = $derived(activeFilterCount(filter))
-  // Tabs by kind; People always, other tabs once they have entries. Search covers every kind.
-  let tabs = $derived(kindTabs(entries))
-  // Reading mode hides the tabs, so new entries are characters.
-  let kind = $derived<EntryKind>(focus ? 'character' : activeKind($listKind, entries))
+  // People and Notes always, other kinds once they have entries; reading mode keeps
+  // only People and Notes (ADR 024). Search covers every kind.
+  let tabs = $derived(homeTabs(entries, focus))
+  let tab = $derived(activeTab($listTab, entries, focus))
+  let onNotes = $derived(tab === NOTES_TAB)
+  let kind = $derived(kindOfTab(tab))
+  // Search finds places and terms too; then "no one" would be wrong.
+  let otherKinds = $derived(entries.some((e) => e.kind !== 'character'))
   let searching = $derived(query.trim() !== '')
   // A filter cannot be seen in reading mode, so it does not apply there.
   let filtered = $derived(applyFilter(searching ? entries : ofKind(entries, kind), focus ? {} : filter))
@@ -126,8 +134,27 @@
     else if (results[0]) location.hash = entryHref(results[0].id)
   }
 
-  function chooseTab(next: EntryKind) {
-    listKind.set(next)
+  function chooseTab(next: HomeTab) {
+    listTab.set(next)
+  }
+
+  // Notes of the book read now. The last page/chapter is shared with character notes.
+  let notePlace = $state('')
+  let workId = $derived(work?.id)
+  $effect(() => {
+    const id = workId
+    if (id) repo.getLastPlace(id).then((place) => workId === id && (notePlace = place))
+  })
+
+  async function addBookNote(text: string, place: string) {
+    if (!work) return
+    const id = work.id
+    await repo.changeWorkLog(id, (log) => addNote(log, text, place))
+    await repo.setLastPlace(id, place)
+  }
+
+  function changeBookNote(noteId: Id, text: string) {
+    if (work) repo.changeWorkLog(work.id, (log) => editNote(log, noteId, text))
   }
 
   let addLabel = $derived($t(`add.named.${kind}`, { name: query.trim() }))
@@ -178,16 +205,25 @@
   </div>
 {/if}
 
-{#if full && tabs.length > 1}
-  <div class="tabs" role="tablist" aria-label={$t('home.kinds')}>
-    {#each tabs as tab (tab)}
-      <button type="button" role="tab" aria-selected={tab === kind} class:on={tab === kind} onclick={() => chooseTab(tab)}>
-        {$t(`kind.tab.${tab}`)}
+{#if work}
+  <div class="tabs" role="tablist" aria-label={$t('home.tabs')}>
+    {#each tabs as each (each)}
+      <button type="button" role="tab" aria-selected={each === tab} class:on={each === tab} onclick={() => chooseTab(each)}>
+        {each === NOTES_TAB ? $t('home.tab.notes') : $t(`kind.tab.${each}`)}
       </button>
     {/each}
   </div>
 {/if}
 
+{#if onNotes && work}
+  <NoteList log={work.log} where={(note) => note.place ?? ''} onchange={changeBookNote} />
+  {#if !work.log.length}
+    <p class="empty">
+      {$t('home.notes.none')}<br />
+      {$t('home.notes.about')}
+    </p>
+  {/if}
+{:else}
 {#if full && entries.length > 0}
   <div class="controls">
     <select aria-label={$t('home.sort')} value={sortKey} onchange={setSort}>
@@ -252,7 +288,7 @@
   </p>
 {:else if entries.length > 0 && results.length === 0}
   <p class="empty">
-    {searching ? $t(tabs.length > 1 ? 'home.nothingByName' : 'home.noOneByName') : filterCount && !focus ? $t(`home.noMatch.${kind}`) : $t(`home.none.${kind}`)}
+    {searching ? $t(otherKinds ? 'home.nothingByName' : 'home.noOneByName') : filterCount && !focus ? $t(`home.noMatch.${kind}`) : $t(`home.none.${kind}`)}
   </p>
 {/if}
 
@@ -269,8 +305,12 @@
     </li>
   {/each}
 </ul>
+{/if}
 
 <BottomBar>
+  {#if onNotes}
+    <NoteComposer bind:place={notePlace} onsave={addBookNote} />
+  {:else}
   {#if canAdd}
     <button class="primary add" onclick={add}>{addLabel}</button>
   {/if}
@@ -284,6 +324,7 @@
       bind:value={query}
     />
   </form>
+  {/if}
 </BottomBar>
 {/if}
 

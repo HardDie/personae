@@ -44,7 +44,7 @@ test('reading mode: the book, Recent, find and the character list; a reload turn
   await expect(page.getByRole('link', { name: 'Add many' })).toBeVisible()
 })
 
-test('reading mode: tabs hide and new entries are characters', async ({ page }) => {
+test('reading mode: only People and Notes tabs; new entries are characters', async ({ page }) => {
   await open(page, 'Dune')
   await page.getByRole('searchbox', { name: 'Find or add a character' }).fill('Arrakis')
   await page.getByRole('button', { name: 'Add “Arrakis”' }).click()
@@ -55,7 +55,8 @@ test('reading mode: tabs hide and new entries are characters', async ({ page }) 
   await expect(page.getByRole('searchbox', { name: 'Find or add a place' })).toBeVisible()
 
   await modeButton(page).click()
-  await expect(page.getByRole('tablist')).toHaveCount(0)
+  await expect(page.getByRole('tab')).toHaveText(['People', 'Notes'])
+  await expect(page.getByRole('tab', { name: 'People' })).toHaveAttribute('aria-selected', 'true')
   // The list shows characters only; a place is found by search.
   await expect(page.locator('.list li')).toHaveCount(0)
   await expect(find(page)).toBeVisible()

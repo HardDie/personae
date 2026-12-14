@@ -7,7 +7,7 @@ export function createUniverse(name: string, now = Date.now()): Universe {
 }
 
 export function createWork(universeId: Id, title: string, type: WorkType, now = Date.now(), status: ReadingStatus = 'new'): Work {
-  return { id: newId(), universeId, type, title: title.trim(), editions: [], status, createdAt: now, updatedAt: now }
+  return { id: newId(), universeId, type, title: title.trim(), editions: [], status, log: [], createdAt: now, updatedAt: now }
 }
 
 /** Adds an edition; the first one becomes active. */

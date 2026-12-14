@@ -1,11 +1,12 @@
 <script lang="ts">
   import { liveQuery } from 'dexie'
   import { createMany, planBulkAdd } from '../domain/bulk'
+  import { kindOfTab } from '../domain/homeTabs'
   import { activeKind } from '../domain/kinds'
   import { t } from '../i18n'
   import type { Repo } from '../storage/repo'
   import BottomBar from './BottomBar.svelte'
-  import { listKind } from './listFilter'
+  import { listTab } from './listFilter'
   import { showToast } from './toast'
 
   let { repo }: { repo: Repo } = $props()
@@ -20,7 +21,7 @@
   let plan = $derived(planBulkAdd(text, entries))
   let count = $derived(plan.toAdd.length)
   /** New entries get the kind of the list tab this screen was opened from. */
-  let kind = $derived(activeKind($listKind, entries))
+  let kind = $derived(activeKind(kindOfTab($listTab), entries))
 
   async function add() {
     if (!$context || count === 0 || busy) return

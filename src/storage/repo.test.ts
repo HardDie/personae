@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createCharacter } from '../domain/entry'
+import { addNote, editNote } from '../domain/notes'
 import { createRelation } from '../domain/relation'
 import type { Work } from '../domain/types'
 import { createUniverse, createWork } from '../domain/work'
@@ -410,8 +411,52 @@ describe('database upgrade to v9', () => {
 
     const upgraded = new PersonaeDb(name)
     expect(await upgraded.universes.get('u')).toEqual({ id: 'u', name: 'U', cardFields: ['tags'], workOrder: 'release', createdAt: 1, updatedAt: 1 })
-    expect(await upgraded.works.get('w')).toEqual(book)
+    expect(await upgraded.works.get('w')).toEqual({ ...book, log: [] })
     upgraded.close()
+  })
+})
+
+describe('database upgrade to v10', () => {
+  it('gives v9 works an empty notes list; other fields and updatedAt stay', async () => {
+    const name = `test-${crypto.randomUUID()}`
+    const old = new Dexie(name)
+    old.version(9).stores({
+      universes: 'id, updatedAt',
+      works: 'id, universeId, updatedAt',
+      entries: 'id, universeId, updatedAt',
+      settings: 'key',
+      relations: 'id, universeId, fromId, toId, updatedAt',
+    })
+    const book = { id: 'w', universeId: 'u', type: 'book', title: 'W', editions: [], status: 'reading', year: 1996, createdAt: 1, updatedAt: 1 }
+    await old.table('works').put(book)
+    old.close()
+
+    const upgraded = new PersonaeDb(name)
+    expect(await upgraded.works.get('w')).toEqual({ ...book, log: [] })
+    upgraded.close()
+  })
+})
+
+describe('notes on a book', () => {
+  it('adds and edits notes; other fields of the work stay as stored', async () => {
+    await seed(repo)
+    await repo.saveWork({ ...(await repo.getWork(WORK_ID))!, year: 1965 }, 2)
+    const added = await repo.changeWorkLog(WORK_ID, (log) => addNote(log, 'Map is wrong', 'p. 3', undefined, 5), 6)
+    expect(added).toMatchObject({ year: 1965, updatedAt: 6 })
+    expect(added!.log).toMatchObject([{ text: 'Map is wrong', place: 'p. 3', createdAt: 5 }])
+
+    const id = added!.log[0].id
+    await repo.changeWorkLog(WORK_ID, (log) => editNote(log, id, 'Map is right'), 7)
+    expect((await repo.getWork(WORK_ID))!.log.map((n) => n.text)).toEqual(['Map is right'])
+    await repo.changeWorkLog(WORK_ID, (log) => editNote(log, id, ' '), 8)
+    expect((await repo.getWork(WORK_ID))!.log).toEqual([])
+  })
+
+  it('leaves the work untouched when nothing changes or it is missing', async () => {
+    await seed(repo)
+    const same = await repo.changeWorkLog(WORK_ID, (log) => addNote(log, '  '), 9)
+    expect(same!.updatedAt).toBe(1)
+    expect(await repo.changeWorkLog('nope', (log) => log)).toBeUndefined()
   })
 })
 

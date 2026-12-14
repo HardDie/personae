@@ -7,8 +7,9 @@ import { addCharacter, backToList, expect, open, test } from './helpers.ts'
  * v6 (app 0.14): native version 60, works without a reading status.
  * v7 (app 0.18): native version 70, works with a status, two books, entries without notes per book.
  * v8 (app 0.19): native version 80, as v7 plus notes per book; series without a work order.
+ * v9 (app 0.21): native version 90, as v8 plus the work order; works without notes.
  */
-async function oldDatabase(page: Page, dexieVersion: 6 | 7 | 8 = 6): Promise<void> {
+async function oldDatabase(page: Page, dexieVersion: 6 | 7 | 8 | 9 = 6): Promise<void> {
   await page.goto('./favicon.svg')
   await page.evaluate(
     (version) =>
@@ -38,7 +39,7 @@ async function oldDatabase(page: Page, dexieVersion: 6 | 7 | 8 = 6): Promise<voi
             for (const i of indexes) store.createIndex(i, i)
           }
           const t = req.transaction
-          t.objectStore('universes').put({ id: 'u', name: 'Dune', cardFields: ['aliases', 'summary'], createdAt: 1, updatedAt: 1 })
+          t.objectStore('universes').put({ id: 'u', name: 'Dune', cardFields: ['aliases', 'summary'], createdAt: 1, updatedAt: 1, ...(version >= 9 && { workOrder: 'release' }) })
           t.objectStore('works').put({ id: 'w', universeId: 'u', title: 'Dune', type: 'book', editions: [], createdAt: 1, updatedAt: 1, ...(v7 && { status: 'reading' }) })
           if (v7) t.objectStore('works').put({ id: 'w2', universeId: 'u', title: 'Dune Messiah', type: 'book', editions: [], status: 'new', createdAt: 2, updatedAt: 2 })
           t.objectStore('entries').put({
@@ -139,6 +140,32 @@ test('a v8 database gets the series order; the copy before the update restores i
   await page.goto('./#/library')
   await expect(order.getByRole('button', { name: 'By year' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('section.series .line .title')).toHaveText(['Dune', 'Dune Messiah'])
+})
+
+test('a v9 database gets notes on books; the copy before the update restores it', async ({ page }) => {
+  await oldDatabase(page, 9)
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Later' }).click()
+
+  // The upgrade ran: the Notes tab is there and empty.
+  await expect(page.locator('.reading')).toContainText('Dune')
+  await page.getByRole('tab', { name: 'Notes' }).click()
+  await expect(page.getByText('No notes yet.')).toBeVisible()
+  await page.getByRole('button', { name: 'Add note' }).click()
+  await page.getByRole('textbox', { name: 'Quick note' }).fill('Desert planet')
+  await page.getByRole('button', { name: 'Save note' }).click()
+  await expect(page.getByRole('textbox', { name: 'Note', exact: true })).toHaveValue('Desert planet')
+
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByRole('heading', { name: 'Copy before update' })).toBeVisible()
+  await expect(page.getByText(/before the update to version .+\. It holds 1 character\./)).toBeVisible()
+  await page.getByRole('button', { name: 'Restore' }).click()
+  await expect(page.getByRole('status')).toHaveText('Data restored from the copy.')
+
+  // The copy holds the book before the note; import upgrades it again.
+  await page.goto('./#/')
+  await page.getByRole('tab', { name: 'Notes' }).click()
+  await expect(page.getByText('No notes yet.')).toBeVisible()
 })
 
 test('"Replace all" keeps a copy first; Restore undoes the import', async ({ page }) => {

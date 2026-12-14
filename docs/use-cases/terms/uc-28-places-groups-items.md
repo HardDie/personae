@@ -13,7 +13,7 @@
 3. A chooser shows: character, place, group, item, term.
 4. The reader taps **place**; the card saves at once.
 5. The card hides status, gender, race, age, occupation, location.
-6. Back on the list, tabs appear: People · Places.
+6. Back on the list, a tab appears: People · Notes · Places.
 7. People stays open; Winterfell is under Places.
 
 ## Alternative scenarios and errors

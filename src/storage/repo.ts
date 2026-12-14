@@ -7,7 +7,7 @@ import { launchChoices, readingAfterUpgrade } from '../domain/readingStatus'
 import { markViewed, type Viewed } from '../domain/recent'
 import { isSortKey, type SortKey } from '../domain/sort'
 import { deletedWithUniverse, trashItems, type TrashItem } from '../domain/trash'
-import type { Entry, Id, Relation, Universe, Work } from '../domain/types'
+import type { Entry, Id, NoteItem, Relation, Universe, Work } from '../domain/types'
 import { createSnapshot, type Snapshot } from '../domain/snapshot'
 import { READING_NOW, type PersonaeDb } from './db'
 import { SnapshotDb, snapshotBeforeUpgrade } from './snapshot'
@@ -122,6 +122,22 @@ export function createRepo(db: PersonaeDb, snapshots = new SnapshotDb()) {
       const saved = { ...work, updatedAt: now }
       await db.works.put(saved)
       return saved
+    },
+
+    /**
+     * Changes a work's quick notes in one step: read, change, write.
+     * Other fields stay as stored, so an open book screen loses nothing.
+     */
+    async changeWorkLog(id: Id, change: (log: NoteItem[]) => NoteItem[], now = Date.now()): Promise<Work | undefined> {
+      return db.transaction('rw', db.works, async () => {
+        const work = await db.works.get(id)
+        if (!work) return undefined
+        const log = change(work.log)
+        if (log === work.log) return work
+        const saved = { ...work, log, updatedAt: now }
+        await db.works.put(saved)
+        return saved
+      })
     },
 
     async saveUniverse(universe: Universe, now = Date.now()): Promise<Universe> {

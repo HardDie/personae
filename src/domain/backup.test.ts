@@ -13,7 +13,7 @@ const data = () => {
 describe('createBackup / parseBackup', () => {
   it('round-trips through JSON', () => {
     const backup = createBackup(data(), 42)
-    expect(backup).toMatchObject({ app: 'personae', schemaVersion: 8, exportedAt: 42 })
+    expect(backup).toMatchObject({ app: 'personae', schemaVersion: 9, exportedAt: 42 })
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup)
   })
 
@@ -108,7 +108,7 @@ describe('v5 backups', () => {
     const parsed = parseBackup(JSON.stringify(v5))
     expect(parsed.works[0]).toMatchObject({ status: 'new', updatedAt: 1 })
     expect(madeBeforeStatus(parsed)).toBe(true)
-    const v6 = createBackup({ ...data(), works: [{ ...works[0], type: 'book' as const, status: 'finished' as const }] })
+    const v6 = createBackup({ ...data(), works: [{ ...works[0], type: 'book' as const, status: 'finished' as const, log: [] }] })
     const parsed6 = parseBackup(JSON.stringify(v6))
     expect(parsed6.works[0].status).toBe('finished')
     expect(madeBeforeStatus(parsed6)).toBe(false)
@@ -140,7 +140,7 @@ describe('entry kinds', () => {
 })
 
 describe('year, story order and series order', () => {
-  const work = { id: 'w', universeId: 'u', type: 'book' as const, title: 'W', editions: [], status: 'new' as const, createdAt: 1, updatedAt: 1 }
+  const work = { id: 'w', universeId: 'u', type: 'book' as const, title: 'W', editions: [], status: 'new' as const, log: [], createdAt: 1, updatedAt: 1 }
   const universe = { id: 'u', name: 'U', cardFields: [], createdAt: 1, updatedAt: 1 }
 
   it('travel in v8 files', () => {
@@ -156,5 +156,21 @@ describe('year, story order and series order', () => {
     expect(parsed.universes[0]).toMatchObject({ workOrder: 'release', updatedAt: 1 })
     expect(parsed.works[0]).not.toHaveProperty('year')
     expect(parsed.works[0]).not.toHaveProperty('storyOrder')
+  })
+})
+
+describe('notes on a book', () => {
+  const note = { id: 'n', text: 'The map is wrong', place: 'p. 12', createdAt: 5 }
+  const work = { id: 'w', universeId: 'u', type: 'book' as const, title: 'W', editions: [], status: 'new' as const, log: [note], createdAt: 1, updatedAt: 1 }
+
+  it('travel in v9 files', () => {
+    const file = createBackup({ ...data(), works: [work] })
+    expect(parseBackup(JSON.stringify(file)).works[0].log).toEqual([note])
+  })
+
+  it('are empty for works of v8 files; updatedAt is kept', () => {
+    const { log: _, ...old } = work
+    const v8 = { ...createBackup(data()), schemaVersion: 8, works: [old] }
+    expect(parseBackup(JSON.stringify(v8)).works[0]).toMatchObject({ log: [], updatedAt: 1 })
   })
 })

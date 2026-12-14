@@ -28,7 +28,7 @@ for (const scheme of ['light', 'dark'] as const) {
   test.describe(`${scheme === 'dark' ? 'night' : 'light'} theme`, () => {
     test.use({ colorScheme: scheme })
 
-    test('a11y: welcome, home, card, relate, add many', async ({ page }) => {
+    test('a11y: welcome, home, notes tab, card, relate, add many', async ({ page }) => {
       await open(page, null)
       await audit(page, 'welcome')
 
@@ -47,6 +47,16 @@ for (const scheme of ['light', 'dark'] as const) {
       await backToList(page)
       await page.getByRole('button', { name: /^Filter/ }).click()
       await audit(page, 'home with list')
+
+      await page.getByRole('tab', { name: 'Notes' }).click()
+      await audit(page, 'empty notes tab')
+      await page.getByRole('button', { name: 'Add note' }).click()
+      await page.getByRole('textbox', { name: 'Quick note' }).fill('The spice must flow')
+      await page.getByRole('textbox', { name: 'Page or chapter' }).fill('p. 3')
+      await audit(page, 'notes tab with the composer open')
+      await page.getByRole('button', { name: 'Save note' }).click()
+      await audit(page, 'notes tab with a note')
+      await page.getByRole('tab', { name: 'People' }).click()
 
       await page.getByRole('button', { name: 'Reading mode' }).click()
       await audit(page, 'home in reading mode')

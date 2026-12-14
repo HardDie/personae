@@ -363,6 +363,23 @@ See [ADR 015](architecture/015-reading-mode-wake-lock-a11y.md), [UC-51](use-case
 8. ✅ Reading mode lasts one session; a fresh start turns it off.
    1. See [ADR 023](architecture/023-reading-mode-per-session.md).
 
+## Phase 18 — Book notes ✅
+
+See [ADR 024](architecture/024-book-notes.md), [UC-52](use-cases/library/uc-52-book-notes.md).
+
+1. ✅ Quick notes on a book, as on a character.
+   1. Text plus page/chapter; edit in place; cleared text removes.
+   2. The last place is shared with character notes.
+2. ✅ A Notes tab on Home, right after People.
+   1. Notes of the book read now, newest first.
+   2. "Add note" replaces the find field there.
+   3. The tab bar always shows now.
+3. ✅ Reading mode shows the People and Notes tabs.
+4. ✅ One composer and one note list for the card and the tab.
+5. ✅ DB v10 and backup `schemaVersion` 9; older files still import.
+   1. An e2e test upgrades a v9 database and restores the copy.
+6. ✖ Not in scope: search in notes, links to characters, Markdown.
+
 ## Parked
 
 1. LAN sync server (11.6).

@@ -9,8 +9,9 @@ export const BACKUP_APP = 'personae'
 // v6: works get a reading status.
 // v7: entries get a note per work (workNotes).
 // v8: works get an optional year and story number; universes get a work order.
+// v9: works get quick notes (log).
 // Older files are upgraded on import.
-export const BACKUP_SCHEMA_VERSION = 8
+export const BACKUP_SCHEMA_VERSION = 9
 
 /** The first schema version with a `relations` list. */
 const RELATIONS_SINCE = 4
