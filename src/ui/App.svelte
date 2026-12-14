@@ -8,7 +8,7 @@
   import { t } from '../i18n'
   import { db } from '../storage/db'
   import { requestPersistence } from '../storage/persist'
-  import { createRepo, KEEP_AWAKE } from '../storage/repo'
+  import { createRepo, KEEP_AWAKE, READING_MODE } from '../storage/repo'
   import { keepAwake, wakeLockSupported } from '../pwa/wakeLock'
   import BackupReminder from './BackupReminder.svelte'
   import BulkAdd from './BulkAdd.svelte'
@@ -22,6 +22,7 @@
   import Settings from './Settings.svelte'
   import MergePicker from './MergePicker.svelte'
   import ReadingPicker from './ReadingPicker.svelte'
+  import { readingMode } from './readingMode'
   import { toast } from './toast'
   import Trash from './Trash.svelte'
   import WorkCard from './WorkCard.svelte'
@@ -42,10 +43,10 @@
 
   /**
    * A fresh launch into Home asks which Reading work it is, if there are two or
-   * more. Deep links and resume from background never ask.
+   * more. Deep links, resume from background and reading mode never ask.
    */
   async function askOnLaunch() {
-    if (route.name !== 'home') return
+    if (route.name !== 'home' || $readingMode) return
     const choices = await repo.launchChoices()
     if (shouldAskOnLaunch(choices)) launchPick = choices
   }
@@ -56,6 +57,7 @@
     try {
       // Opens through the repo: an older database is copied before its upgrade.
       await repo.open(__APP_VERSION__)
+      readingMode.set(await repo.getFlag(READING_MODE))
       if (!launched) {
         launched = true
         await askOnLaunch()
@@ -75,7 +77,8 @@
 <div class="page">
   <header>
     <a href="#/" class="brand"><img src="favicon.svg" alt="" width="28" height="28" /> <span class="small-caps">Personae</span></a>
-    <a href="#/settings" class="settings-link" aria-label={$t('settings.title')}>⚙</a>
+    <!-- Reading mode keeps the reader on the book: no way out to Settings. -->
+    {#if $readingMode === false}<a href="#/settings" class="settings-link" aria-label={$t('settings.title')}>⚙</a>{/if}
   </header>
 
   {#if $updateReady}
@@ -144,7 +147,7 @@
 <style>
   .page { max-width: 40rem; margin: 0 auto; padding: 0 1rem calc(4rem + var(--bar-height, 0px)); }
   header { display: flex; align-items: center; justify-content: space-between; padding-top: 0.75rem; border-bottom: 1px solid var(--rule); padding-bottom: 0.5rem; }
-  .brand { display: flex; align-items: center; gap: 0.5rem; text-decoration: none; font-size: 1.3rem; font-weight: 600; }
+  .brand { display: flex; align-items: center; gap: 0.5rem; min-height: var(--tap); text-decoration: none; font-size: 1.3rem; font-weight: 600; }
   .brand img { border-radius: 4px; }
   .settings-link { text-decoration: none; font-size: 1.4rem; color: var(--ink-faded); min-width: var(--tap); min-height: var(--tap); display: grid; place-items: center; }
   .update { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--accent); border-radius: var(--radius); }

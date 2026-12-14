@@ -169,3 +169,18 @@ async function setStatusFromLibrary(page: Page, title: string, status: string): 
   await expect(page.getByRole('radio', { name: status, exact: true })).toBeChecked()
   await page.getByRole('link', { name: '‹ Library' }).click()
 }
+
+test('reading mode skips the launch picker and keeps the book', async ({ page }) => {
+  await open(page, 'Dune')
+  await addBook(page, 'Emma', true)
+  await expect(page.locator('.reading')).toContainText('Emma')
+  await page.getByRole('button', { name: 'Reading mode' }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Emma' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: PICKER })).toHaveCount(0)
+
+  // Off again: the next launch asks as before.
+  await page.getByRole('button', { name: 'Reading mode' }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: PICKER })).toBeVisible()
+})

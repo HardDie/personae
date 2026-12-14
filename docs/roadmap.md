@@ -354,6 +354,10 @@ See [ADR 015](architecture/015-reading-mode-wake-lock-a11y.md), [UC-51](use-case
 5. ✅ Fix: a quick note longer than two lines was cut.
    1. Firefox and Safari before 26.2 lack `field-sizing: content`.
    2. `src/ui/autosize.ts` grows the box there; notes per book too.
+6. ✅ Reading mode keeps the reader on the book.
+   1. The title shows, but it no longer opens the Library.
+   2. The header hides the Settings button.
+   3. A fresh launch skips the launch picker.
 
 ## Parked
 

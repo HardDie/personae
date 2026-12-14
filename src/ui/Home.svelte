@@ -18,6 +18,7 @@
   import { enterFullscreen, exitFullscreen, fullscreenButtonShown, fullscreenSupported, isFullscreen, onFullscreenChange } from '../pwa/fullscreen'
   import BottomBar from './BottomBar.svelte'
   import { listFilter, listKind } from './listFilter'
+  import { readingMode } from './readingMode'
 
   let { repo }: { repo: Repo } = $props()
 
@@ -29,34 +30,32 @@
   let query = $state('')
   let sort = $state<SortKey>('name')
   let filterOpen = $state(activeFilterCount($listFilter) > 0)
-  /** Reading mode as saved on this device; null until read, so the full list never flashes. */
-  let readingMode = $state<boolean | null>(null)
 
   onMount(async () => {
-    readingMode = await repo.getFlag(READING_MODE)
     sort = await repo.getSort()
   })
 
   // Fullscreen hides the phone's bars while reading; it needs a tap to start.
   const canFullscreen = fullscreenSupported()
   let inFullscreen = $state(isFullscreen())
-  let showFullscreen = $derived(fullscreenButtonShown(readingMode, canFullscreen, inFullscreen))
+  let showFullscreen = $derived(fullscreenButtonShown($readingMode, canFullscreen, inFullscreen))
   onMount(() => onFullscreenChange(() => (inFullscreen = isFullscreen())))
 
   function toggleReadingMode() {
-    readingMode = !readingMode
+    const on = !$readingMode
+    readingMode.set(on)
     // Inside the tap, before any await: the browser asks for a user gesture.
-    if (readingMode) enterFullscreen()
+    if (on) enterFullscreen()
     else exitFullscreen()
-    repo.setFlag(READING_MODE, readingMode)
+    repo.setFlag(READING_MODE, on)
   }
 
   let work = $derived($context?.work)
   let edition = $derived(work ? activeEdition(work) : undefined)
   let scope = $derived({ workId: work?.id, editionId: edition?.id })
   // Reading mode needs the book row: its switch lives there.
-  let focus = $derived(readingMode !== false && !!work)
-  let full = $derived(readingMode === false || !work)
+  let focus = $derived($readingMode !== false && !!work)
+  let full = $derived($readingMode === false || !work)
   let seriesWorks = $derived($context?.universeWorks ?? [])
   let isSeries = $derived(seriesWorks.length > 1)
   // The series is the boundary: search covers every character in it.
@@ -149,16 +148,24 @@
 {:else}
 {#if work}
   <div class="reading-row">
-    <a class="reading" href="#/library">
-      <span class="label small-caps">{$t('home.readingNow')}</span>
+    {#snippet title()}
       <span class="work">
         <strong>{work.title}</strong>{#if edition}<span class="edition">{' · '}{edition.label}</span>{/if}
         {#if isSeries}<span class="series">{' · '}{$context?.universe.name}</span>{/if}
       </span>
-      <span class="chevron">›</span>
-    </a>
-    {#if readingMode !== null}
-      <button type="button" class="mode" aria-pressed={readingMode} aria-label={$t('home.readingMode')} title={$t('home.readingMode')} onclick={toggleReadingMode}>
+    {/snippet}
+    {#if focus}
+      <!-- Reading mode keeps the reader on this book: the title is not a way to the Library. -->
+      <h1 class="reading">{@render title()}</h1>
+    {:else}
+      <a class="reading" href="#/library">
+        <span class="label small-caps">{$t('home.readingNow')}</span>
+        {@render title()}
+        <span class="chevron">›</span>
+      </a>
+    {/if}
+    {#if $readingMode !== null}
+      <button type="button" class="mode" aria-pressed={$readingMode} aria-label={$t('home.readingMode')} title={$t('home.readingMode')} onclick={toggleReadingMode}>
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
           <path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5v13" />
         </svg>
@@ -174,7 +181,7 @@
   </div>
 {/if}
 
-{#if full && readingMode !== null && tabs.length > 1}
+{#if full && $readingMode !== null && tabs.length > 1}
   <div class="tabs" role="tablist" aria-label={$t('home.kinds')}>
     {#each tabs as tab (tab)}
       <button type="button" role="tab" aria-selected={tab === kind} class:on={tab === kind} onclick={() => chooseTab(tab)}>
@@ -184,7 +191,7 @@
   </div>
 {/if}
 
-{#if full && readingMode !== null && entries.length > 0}
+{#if full && $readingMode !== null && entries.length > 0}
   <div class="controls">
     <select aria-label={$t('home.sort')} value={sortKey} onchange={setSort}>
       {#each sortKeys as key (key)}<option value={key}>{$t(`sort.${key}`)}</option>{/each}
@@ -301,6 +308,7 @@
   .mode svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
   .mode[aria-pressed='true'] { color: var(--accent); border-color: var(--gilt); background: var(--paper-deep); }
   .reading .label { color: var(--ink-faded); font-size: 0.85rem; white-space: nowrap; }
+  h1.reading { margin: 0; font-size: 1.15rem; font-weight: normal; }
   .reading .work { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .reading .edition, .reading .series { color: var(--ink-faded); }
   .reading .chevron { color: var(--accent); font-size: 1.3rem; }

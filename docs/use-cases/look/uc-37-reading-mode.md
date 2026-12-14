@@ -24,6 +24,13 @@
   * A place or other kind tab chosen before does not apply.
 * **5b. A filter was set:** It does not hide matches here.
 * **8a. Another device:** Each device keeps its own choice.
+* **3a. The reader wants another book:**
+  * The title is plain text; it does not open the Library.
+  * The reader turns reading mode off first.
+* **3b. The reader looks for Settings:**
+  * The header hides the Settings button while reading.
+  * It comes back when reading mode is off.
+* **8b. Two or more books are Reading:** The launch picker does not ask (UC-35).
 
 ## Postconditions
 

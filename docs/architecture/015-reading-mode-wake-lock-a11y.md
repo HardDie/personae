@@ -54,6 +54,12 @@ Use options 1, 4, 6, 8 and 10.
    4. A filter does not apply while hidden.
    5. Without a current book the mode is off: its button lives there.
    6. Key `readingMode` in `settings`; `repo.getFlag` and `setFlag`.
+   7. The reader stays on the book.
+      1. The title shows as plain text, not a link to the Library.
+      2. The header hides the Settings button.
+      3. A fresh launch skips the "What are you reading now?" picker.
+   8. App reads the flag at launch into the `src/ui/readingMode.ts` store.
+      1. Home and the header both follow it.
 2. Keep screen awake.
    1. Settings checkbox, off by default; key `keepAwake` in `settings`.
    2. `src/pwa/wakeLock.ts` holds the lock while visible.
@@ -109,6 +115,7 @@ Use options 1, 4, 6, 8 and 10.
 3. axe cannot judge focus order or screen reader wording.
 4. iPhone keeps its bars: Safari has no page fullscreen.
 5. Each relaunch needs one tap on the fullscreen button.
+6. To change the book or open Settings, reading mode must go off first.
 
 ### Neutral
 

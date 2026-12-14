@@ -20,6 +20,10 @@ test('reading mode: only the book, the find field and Recent; kept after a reloa
   await expect(page.getByRole('button', { name: /^Filter/ })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Add many' })).toHaveCount(0)
   await expect(page.locator('.list li')).toHaveCount(0)
+  // The book stays: its title shows, but it is no way to the Library; Settings hides too.
+  await expect(page.getByRole('heading', { name: 'Dune' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Reading now/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Settings' })).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Recently viewed' }).getByRole('link')).toHaveText(['Jessica', 'Paul'])
 
   // Find still finds, and adds.
@@ -34,8 +38,11 @@ test('reading mode: only the book, the find field and Recent; kept after a reloa
   await page.reload()
   await expect(modeButton(page)).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('button', { name: /^Filter/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Settings' })).toHaveCount(0)
 
   await modeButton(page).click()
+  await expect(page.getByRole('link', { name: /Reading now/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible()
   await expect(page.locator('.list .name')).toHaveText(['Jessica', 'Paul', 'Stilgar'])
   await expect(page.getByRole('link', { name: 'Add many' })).toBeVisible()
 })
