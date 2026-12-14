@@ -5,13 +5,13 @@
   import { snapshotFileName, snapshotShown, type Snapshot } from '../domain/snapshot'
   import { TRASH_DAYS } from '../domain/trash'
   import { t } from '../i18n'
-  import { detectPlatform } from '../pwa/install'
+  import { detectPlatform, isStandalone } from '../pwa/install'
   import { canShareFiles, downloadFile, shareFile } from '../pwa/share'
   import { takeSharedFile } from '../pwa/shareTarget'
   import { checkForUpdate, reloadToUpdate, updateReady } from '../pwa/update'
   import { persistState, type PersistState } from '../storage/persist'
   import { KEEP_AWAKE, LAST_BACKUP_AT, type Repo } from '../storage/repo'
-  import { wakeLockSupported } from '../pwa/wakeLock'
+  import { wakeLockBrokenOnIos, wakeLockSupported } from '../pwa/wakeLock'
   import { keepAwakeChoice } from './awake'
   import { THEME_CHOICES, type ThemeChoice } from '../domain/theme'
   import { LANGUAGE_CHOICES, type LanguageChoice } from '../domain/language'
@@ -50,6 +50,8 @@
   let language = $state<LanguageChoice>(languageChoice())
 
   const canKeepAwake = wakeLockSupported()
+  /** Old iOS grants the lock to an installed app but lets the screen sleep. */
+  const awakeBroken = wakeLockBrokenOnIos(navigator.userAgent, isStandalone())
   let awake = $state(false)
 
   async function setAwake(on: boolean) {
@@ -297,6 +299,7 @@
       {$t('settings.keepAwake')}
     </label>
     <p class="hint">{$t('settings.keepAwakeHint')}</p>
+    {#if awakeBroken}<p class="hint">{$t('settings.keepAwakeOldIos')}</p>{/if}
   </section>
 {/if}
 

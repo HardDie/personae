@@ -24,6 +24,9 @@
 * **4b. Reading mode goes off:** The lock is released.
 * **6a. App reopened later:** The choice is kept.
   * Reading mode starts off; the screen sleeps until it is on.
+* **2b. Installed on iPhone before iOS 18.4:** A hint shows under the checkbox.
+  * The phone grants the lock but still sleeps (WebKit bug 254545).
+  * The hint says to update iOS or open the app in Safari.
 
 ## Postconditions
 

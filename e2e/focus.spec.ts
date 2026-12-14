@@ -144,3 +144,45 @@ test('leaving fullscreen keeps the screen lock and reading mode', async ({ page 
   await expect(modeButton(page)).toHaveAttribute('aria-pressed', 'true')
   expect(await wakeLog(page)).toEqual(['request screen'])
 })
+
+const iphone = (os: string) => `Mozilla/5.0 (iPhone; CPU iPhone OS ${os} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148`
+const oldIosHint = /Before iOS 18\.4/
+
+/** Makes the page look like an app installed to the iPhone Home Screen. */
+async function installedOnIphone(page: Page): Promise<void> {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+}
+
+test.describe('keep screen awake on iOS 17.5', () => {
+  test.use({ userAgent: iphone('17_5_1') })
+
+  test('the installed app shows a hint', async ({ page }) => {
+    await fakeWakeLock(page)
+    await installedOnIphone(page)
+    // Installed: no install banner to dismiss.
+    await page.goto('./#/settings')
+    await expect(page.getByRole('checkbox', { name: 'Keep screen awake' })).toBeVisible()
+    await expect(page.getByText(oldIosHint)).toBeVisible()
+  })
+
+  test('a Safari tab shows no hint', async ({ page }) => {
+    await fakeWakeLock(page)
+    await open(page, null)
+    await page.getByRole('link', { name: 'Settings' }).click()
+    await expect(page.getByRole('checkbox', { name: 'Keep screen awake' })).toBeVisible()
+    await expect(page.getByText(oldIosHint)).toHaveCount(0)
+  })
+})
+
+test.describe('keep screen awake on iOS 18.4', () => {
+  test.use({ userAgent: iphone('18_4') })
+
+  test('the installed app shows no hint', async ({ page }) => {
+    await fakeWakeLock(page)
+    await installedOnIphone(page)
+    // Installed: no install banner to dismiss.
+    await page.goto('./#/settings')
+    await expect(page.getByRole('checkbox', { name: 'Keep screen awake' })).toBeVisible()
+    await expect(page.getByText(oldIosHint)).toHaveCount(0)
+  })
+})

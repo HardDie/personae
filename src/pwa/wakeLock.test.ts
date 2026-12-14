@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createKeepAwake, type Lock } from './wakeLock'
+import { createKeepAwake, type Lock, wakeLockBrokenOnIos } from './wakeLock'
 
 function fakeEnv() {
   const env = {
@@ -106,5 +106,27 @@ describe('keep awake', () => {
     const keeper = createKeepAwake(env)
     await keeper.set(true)
     expect(keeper.held()).toBe(false)
+  })
+})
+
+describe('wakeLockBrokenOnIos', () => {
+  const ua = (os: string) => `Mozilla/5.0 (iPhone; CPU iPhone OS ${os} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148`
+
+  it('flags an installed app before iOS 18.4', () => {
+    expect(wakeLockBrokenOnIos(ua('17_5_1'), true)).toBe(true)
+    expect(wakeLockBrokenOnIos(ua('16_4'), true)).toBe(true)
+    expect(wakeLockBrokenOnIos(ua('18_3_2'), true)).toBe(true)
+  })
+
+  it('passes iOS 18.4 and later', () => {
+    expect(wakeLockBrokenOnIos(ua('18_4'), true)).toBe(false)
+    expect(wakeLockBrokenOnIos(ua('18_6'), true)).toBe(false)
+    expect(wakeLockBrokenOnIos(ua('26_1'), true)).toBe(false)
+  })
+
+  it('passes a Safari tab, Android and an iPad that looks like a Mac', () => {
+    expect(wakeLockBrokenOnIos(ua('17_5_1'), false)).toBe(false)
+    expect(wakeLockBrokenOnIos('Mozilla/5.0 (Linux; Android 15; Pixel 9)', true)).toBe(false)
+    expect(wakeLockBrokenOnIos('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15', true)).toBe(false)
   })
 })

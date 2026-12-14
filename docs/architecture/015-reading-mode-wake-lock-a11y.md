@@ -72,6 +72,11 @@ Use options 1, 4, 6, 8 and 10.
    6. The lock is held only while reading mode is on.
       1. `src/ui/awake.ts` holds the choice; App joins it with reading mode.
       2. Outside reading mode the screen sleeps as usual.
+   7. Installed apps before iOS 18.4 get a hint under the checkbox.
+      1. WebKit grants the lock there but the screen sleeps (bug 254545).
+      2. The API cannot tell; `wakeLockBrokenOnIos()` reads the user agent.
+      3. Only in standalone mode; a Safari tab works.
+      4. An iPad posing as a Mac hides its version; it gets no hint.
 3. Splash screens.
    1. `scripts/icons.sh` draws them with ImageMagick into `public/splash/`.
    2. Paper `#f4ecd8`, the cameo without its square, a third of the width.
@@ -122,6 +127,7 @@ Use options 1, 4, 6, 8 and 10.
 4. iPhone keeps its bars: Safari has no page fullscreen.
 5. A relaunch starts with reading mode off; one tap turns both back on.
 6. To change the book or open Settings, reading mode must go off first.
+7. The old-iOS hint relies on the user agent; a faked one misleads it.
 
 ### Neutral
 
