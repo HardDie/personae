@@ -26,6 +26,9 @@
 * **2d. Edition names:** The list shows the name of the active edition, other names in brackets.
 * **1b. On-screen keyboard:** The bar with the field stays above it.
 * **2e. Other kinds:** Search covers places, groups, items, terms; see UC-28.
+* **1c. Scrolled far down the list:** Typing jumps to the top.
+  * The best matches show above the keyboard.
+  * Clearing the field returns to the earlier place in the list.
 
 ## Postconditions
 

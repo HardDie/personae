@@ -146,3 +146,27 @@ test('every sort option fits a 390 px phone, in both languages, with Graph shown
   await fontsReady()
   expect(await sort.evaluate(clipped)).toEqual([])
 })
+
+test('search from far down the list shows results at the top', async ({ page }) => {
+  await open(page)
+  const many = Array.from({ length: 40 }, (_, i) => `Person ${String(i + 1).padStart(2, '0')}`)
+  await page.goto('./#/bulk')
+  await page.getByRole('textbox', { name: 'Names, one per line' }).fill(many.join('\n'))
+  await page.getByRole('button', { name: 'Add 40 characters' }).click()
+  await expect(page.locator(names)).toHaveCount(40)
+
+  await page.evaluate('window.scrollTo(0, document.body.scrollHeight)')
+  const bottom = await page.evaluate('window.scrollY')
+  expect(bottom).toBeGreaterThan(0)
+
+  const search = page.getByRole('searchbox', { name: 'Find or add a character' })
+  await search.fill('Person 03')
+  await expect(page.locator(names).first()).toHaveText('Person 03')
+  await expect.poll(() => page.evaluate('window.scrollY')).toBe(0)
+  await expect(page.locator(names).first()).toBeInViewport()
+
+  // Clearing the field returns to the same place in the list.
+  await search.fill('')
+  await expect(page.locator(names)).toHaveCount(40)
+  await expect.poll(() => page.evaluate('window.scrollY')).toBe(bottom)
+})

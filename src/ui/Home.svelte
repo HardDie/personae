@@ -1,6 +1,6 @@
 <script lang="ts">
   import { liveQuery } from 'dexie'
-  import { onMount } from 'svelte'
+  import { onMount, tick } from 'svelte'
   import { listOtherNames, visibleFilter, visibleSort, visibleSortKeys } from '../domain/cardFields'
   import { createEntry, makeFirstSeen } from '../domain/entry'
   import { activeFilterCount, applyFilter } from '../domain/filter'
@@ -132,6 +132,20 @@
     event.preventDefault()
     if (canAdd) add()
     else if (results[0]) location.hash = entryHref(results[0].id)
+  }
+
+  // Results are listed from the top; a reader scrolled far down would not see
+  // them, the keyboard leaves little room. Typing jumps to the top; clearing
+  // the field returns to where the reader was in the list.
+  let scrollBeforeSearch: number | null = null
+
+  async function queryInput(event: Event) {
+    const typed = (event.currentTarget as HTMLInputElement).value.trim() !== ''
+    if (typed && scrollBeforeSearch === null) scrollBeforeSearch = window.scrollY
+    const target = typed ? 0 : (scrollBeforeSearch ?? 0)
+    if (!typed) scrollBeforeSearch = null
+    await tick()
+    window.scrollTo(0, target)
   }
 
   function chooseTab(next: HomeTab) {
@@ -322,6 +336,7 @@
       autocomplete="off"
       enterkeyhint="go"
       bind:value={query}
+      oninput={queryInput}
     />
   </form>
   {/if}
