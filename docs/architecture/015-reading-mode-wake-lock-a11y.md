@@ -49,7 +49,7 @@ Use options 1, 4, 6, 8 and 10.
 
 1. Reading mode.
    1. A book button on the "Reading now" row; `aria-pressed`.
-   2. Hides tabs, sort, filter, "Add many" and the full list.
+   2. Hides tabs, sort, filter and "Add many".
    3. Search results still show; new entries are characters.
    4. A filter does not apply while hidden.
    5. Without a current book the mode is off: its button lives there.
@@ -60,6 +60,8 @@ Use options 1, 4, 6, 8 and 10.
       3. A fresh launch skips the "What are you reading now?" picker.
    8. App reads the flag at launch into the `src/ui/readingMode.ts` store.
       1. Home and the header both follow it.
+   9. The character list stays.
+      1. Only characters; the saved sort applies, no filter.
 2. Keep screen awake.
    1. Settings checkbox, off by default; key `keepAwake` in `settings`.
    2. `src/pwa/wakeLock.ts` holds the lock while visible.

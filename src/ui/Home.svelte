@@ -253,14 +253,14 @@
     {$t('home.empty.typeFirstOr')}<br />
     {$t('home.empty.or')} <a href="#/bulk">{$t('home.empty.paste')}</a>.
   </p>
-{:else if entries.length > 0 && results.length === 0 && (searching || !focus)}
+{:else if entries.length > 0 && results.length === 0}
   <p class="empty">
-    {searching ? $t(tabs.length > 1 ? 'home.nothingByName' : 'home.noOneByName') : filterCount ? $t(`home.noMatch.${kind}`) : $t(`home.none.${kind}`)}
+    {searching ? $t(tabs.length > 1 ? 'home.nothingByName' : 'home.noOneByName') : filterCount && !focus ? $t(`home.noMatch.${kind}`) : $t(`home.none.${kind}`)}
   </p>
 {/if}
 
 <ul class="list">
-  {#each searching || full ? results : [] as entry (entry.id)}
+  {#each results as entry (entry.id)}
     {@const name = displayName(entry, scope)}
     {@const others = listOtherNames(entry, name, fields)}
     <li>

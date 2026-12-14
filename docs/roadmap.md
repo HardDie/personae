@@ -358,6 +358,8 @@ See [ADR 015](architecture/015-reading-mode-wake-lock-a11y.md), [UC-51](use-case
    1. The title shows, but it no longer opens the Library.
    2. The header hides the Settings button.
    3. A fresh launch skips the launch picker.
+7. ✅ Reading mode keeps the character list.
+   1. Only tabs, sort, filter and "Add many" hide.
 
 ## Parked
 

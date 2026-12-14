@@ -10,8 +10,8 @@
 
 1. The reader taps the book button on the "Reading now" row.
 2. The button shows as pressed.
-3. Home keeps the book title, the find field and Recent.
-4. Tabs, sort, filter, "Add many" and the full list hide.
+3. Home keeps the book title, Recent, the find field and the character list.
+4. Tabs, sort, filter and "Add many" hide.
 5. The reader types a name; matches show below.
 6. The reader taps one; its card opens.
 7. The reader closes and opens the app.

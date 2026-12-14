@@ -398,7 +398,7 @@ export const LAST_BACKUP_AT = 'lastBackupAt'
 export { READING_NOW }
 export const RECENTLY_VIEWED = 'recentlyViewed'
 export const LIST_SORT = 'listSort'
-/** Home shows only the book, the find field and Recent. */
+/** Home shows the book, Recent, the find field and the character list. */
 export const READING_MODE = 'readingMode'
 /** Hold a screen wake lock while the app is visible. */
 export const KEEP_AWAKE = 'keepAwake'

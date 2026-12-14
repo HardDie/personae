@@ -4,7 +4,7 @@ import { addCharacter, backToList, expect, open, test } from './helpers.ts'
 const modeButton = (page: Page) => page.getByRole('button', { name: 'Reading mode' })
 const find = (page: Page) => page.getByRole('searchbox', { name: 'Find or add a character' })
 
-test('reading mode: only the book, the find field and Recent; kept after a reload', async ({ page }) => {
+test('reading mode: the book, Recent, find and the character list; kept after a reload', async ({ page }) => {
   await open(page, 'Dune')
   await addCharacter(page, 'Paul')
   await backToList(page)
@@ -19,7 +19,7 @@ test('reading mode: only the book, the find field and Recent; kept after a reloa
   await expect(page.getByRole('combobox', { name: 'Sort' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Filter/ })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Add many' })).toHaveCount(0)
-  await expect(page.locator('.list li')).toHaveCount(0)
+  await expect(page.locator('.list .name')).toHaveText(['Jessica', 'Paul'])
   // The book stays: its title shows, but it is no way to the Library; Settings hides too.
   await expect(page.getByRole('heading', { name: 'Dune' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Reading now/ })).toHaveCount(0)
@@ -33,7 +33,7 @@ test('reading mode: only the book, the find field and Recent; kept after a reloa
   await page.getByRole('button', { name: 'Add “Stilgar”' }).click()
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Stilgar')
   await backToList(page)
-  await expect(page.locator('.list li')).toHaveCount(0)
+  await expect(page.locator('.list .name')).toHaveText(['Jessica', 'Paul', 'Stilgar'])
 
   await page.reload()
   await expect(modeButton(page)).toHaveAttribute('aria-pressed', 'true')
@@ -59,6 +59,8 @@ test('reading mode: tabs hide and new entries are characters', async ({ page }) 
 
   await modeButton(page).click()
   await expect(page.getByRole('tablist')).toHaveCount(0)
+  // The list shows characters only; a place is found by search.
+  await expect(page.locator('.list li')).toHaveCount(0)
   await expect(find(page)).toBeVisible()
   await find(page).fill('arrak')
   await expect(page.locator('.list li')).toHaveText([/Arrakis\s*place/])
