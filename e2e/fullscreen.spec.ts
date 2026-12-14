@@ -32,15 +32,14 @@ test('reading mode enters fullscreen; the button brings it back after an exit', 
   await expect(fullButton(page)).toHaveCount(0)
 })
 
-test('after a reload in reading mode the fullscreen button waits for a tap', async ({ page }) => {
+test('a reload ends reading mode and fullscreen', async ({ page }) => {
   await open(page, 'Dune')
   await modeButton(page).click()
   await inFullscreen(page).toBe(true)
   await page.reload()
-  await expect(modeButton(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect(modeButton(page)).toHaveAttribute('aria-pressed', 'false')
   await inFullscreen(page).toBe(false)
-  await fullButton(page).click()
-  await inFullscreen(page).toBe(true)
+  await expect(fullButton(page)).toHaveCount(0)
 })
 
 test('without the Fullscreen API nothing new shows', async ({ page }) => {
@@ -51,8 +50,5 @@ test('without the Fullscreen API nothing new shows', async ({ page }) => {
   await modeButton(page).click()
   await expect(modeButton(page)).toHaveAttribute('aria-pressed', 'true')
   await inFullscreen(page).toBe(false)
-  await expect(fullButton(page)).toHaveCount(0)
-  await page.reload()
-  await expect(modeButton(page)).toHaveAttribute('aria-pressed', 'true')
   await expect(fullButton(page)).toHaveCount(0)
 })

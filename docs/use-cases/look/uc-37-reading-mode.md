@@ -1,6 +1,6 @@
 # UC-37: Reading mode
 
-**Module:** `src/ui/Home.svelte`, `src/storage/repo.ts`
+**Module:** `src/ui/Home.svelte`, `src/ui/readingMode.ts`
 **Status:** Implemented
 **Actors:** Reader
 **Goal:** Home shows only what is needed while reading
@@ -15,7 +15,7 @@
 5. The reader types a name; matches show below.
 6. The reader taps one; its card opens.
 7. The reader closes and opens the app.
-8. Home opens in reading mode again.
+8. Home opens with reading mode off.
 
 ## Alternative scenarios and errors
 
@@ -23,16 +23,16 @@
 * **5a. No match:** "Add" makes a new character.
   * A place or other kind tab chosen before does not apply.
 * **5b. A filter was set:** It does not hide matches here.
-* **8a. Another device:** Each device keeps its own choice.
+* **6a. The reader moves between screens:** Reading mode stays on until the app closes.
 * **3a. The reader wants another book:**
   * The title is plain text; it does not open the Library.
   * The reader turns reading mode off first.
 * **3b. The reader looks for Settings:**
   * The header hides the Settings button while reading.
   * It comes back when reading mode is off.
-* **8b. Two or more books are Reading:** The launch picker does not ask (UC-35).
+* **8a. Two or more books are Reading:** The launch picker asks as usual (UC-35).
 
 ## Postconditions
 
-* The choice is saved on this device only.
+* Reading mode lasts while the app runs; it is never saved.
 * Backups do not carry it.

@@ -248,13 +248,11 @@ describe('list sort', () => {
 
 describe('device flags', () => {
   it('are off by default and remember the choice', async () => {
-    expect(await repo.getFlag('readingMode')).toBe(false)
     expect(await repo.getFlag('keepAwake')).toBe(false)
-    await repo.setFlag('readingMode', true)
-    expect(await repo.getFlag('readingMode')).toBe(true)
+    await repo.setFlag('keepAwake', true)
+    expect(await repo.getFlag('keepAwake')).toBe(true)
+    await repo.setFlag('keepAwake', false)
     expect(await repo.getFlag('keepAwake')).toBe(false)
-    await repo.setFlag('readingMode', false)
-    expect(await repo.getFlag('readingMode')).toBe(false)
   })
 
   it('treat anything but true as off', async () => {
@@ -263,8 +261,8 @@ describe('device flags', () => {
   })
 
   it('are not in the backup', async () => {
-    await repo.setFlag('readingMode', true)
-    expect(JSON.stringify(await repo.exportData())).not.toContain('readingMode')
+    await repo.setFlag('keepAwake', true)
+    expect(JSON.stringify(await repo.exportData())).not.toContain('keepAwake')
   })
 })
 

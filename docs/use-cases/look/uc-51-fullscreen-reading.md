@@ -25,8 +25,8 @@
   * A fullscreen button shows next to the reading mode button.
   * A tap on it goes fullscreen again.
 * **5b. The app is closed and opened again:**
-  * Reading mode is on, but the browser needs a tap.
-  * The fullscreen button shows; a tap goes fullscreen.
+  * Reading mode and fullscreen are both off.
+  * A tap on the reading mode button turns both on.
 
 ## Postconditions
 

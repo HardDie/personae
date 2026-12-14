@@ -1,11 +1,11 @@
 /**
  * Fullscreen in reading mode: hides the phone's own status and navigation bars.
- * The browser lets a page enter fullscreen only inside a tap, so after a relaunch
- * or a system exit Home offers a button instead of entering by itself.
+ * The browser lets a page enter fullscreen only inside a tap, so after a system
+ * exit Home offers a button instead of entering by itself.
  */
 
 /** The fullscreen button shows while reading, where the API exists, and when not yet fullscreen. */
-export function fullscreenButtonShown(readingMode: boolean | null, supported: boolean, active: boolean): boolean {
+export function fullscreenButtonShown(readingMode: boolean, supported: boolean, active: boolean): boolean {
   return readingMode === true && supported && !active
 }
 

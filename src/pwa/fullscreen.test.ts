@@ -10,9 +10,8 @@ describe('fullscreen button', () => {
     expect(fullscreenButtonShown(true, true, true)).toBe(false)
   })
 
-  it('hides outside reading mode and before the flag is read', () => {
+  it('hides outside reading mode', () => {
     expect(fullscreenButtonShown(false, true, false)).toBe(false)
-    expect(fullscreenButtonShown(null, true, false)).toBe(false)
   })
 
   it('hides where the browser has no Fullscreen API', () => {

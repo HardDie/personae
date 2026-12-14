@@ -8,7 +8,7 @@
   import { t } from '../i18n'
   import { db } from '../storage/db'
   import { requestPersistence } from '../storage/persist'
-  import { createRepo, KEEP_AWAKE, READING_MODE } from '../storage/repo'
+  import { createRepo, KEEP_AWAKE } from '../storage/repo'
   import { keepAwake, wakeLockSupported } from '../pwa/wakeLock'
   import BackupReminder from './BackupReminder.svelte'
   import BulkAdd from './BulkAdd.svelte'
@@ -43,10 +43,10 @@
 
   /**
    * A fresh launch into Home asks which Reading work it is, if there are two or
-   * more. Deep links, resume from background and reading mode never ask.
+   * more. Deep links and resume from background never ask.
    */
   async function askOnLaunch() {
-    if (route.name !== 'home' || $readingMode) return
+    if (route.name !== 'home') return
     const choices = await repo.launchChoices()
     if (shouldAskOnLaunch(choices)) launchPick = choices
   }
@@ -57,7 +57,6 @@
     try {
       // Opens through the repo: an older database is copied before its upgrade.
       await repo.open(__APP_VERSION__)
-      readingMode.set(await repo.getFlag(READING_MODE))
       if (!launched) {
         launched = true
         await askOnLaunch()
@@ -78,7 +77,7 @@
   <header>
     <a href="#/" class="brand"><img src="favicon.svg" alt="" width="28" height="28" /> <span class="small-caps">Personae</span></a>
     <!-- Reading mode keeps the reader on the book: no way out to Settings. -->
-    {#if $readingMode === false}<a href="#/settings" class="settings-link" aria-label={$t('settings.title')}>⚙</a>{/if}
+    {#if !$readingMode}<a href="#/settings" class="settings-link" aria-label={$t('settings.title')}>⚙</a>{/if}
   </header>
 
   {#if $updateReady}

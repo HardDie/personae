@@ -14,7 +14,7 @@
   import { activeEdition } from '../domain/work'
   import { t } from '../i18n'
   import { entryHref, universeGraphHref } from '../router'
-  import { READING_MODE, type Repo } from '../storage/repo'
+  import type { Repo } from '../storage/repo'
   import { enterFullscreen, exitFullscreen, fullscreenButtonShown, fullscreenSupported, isFullscreen, onFullscreenChange } from '../pwa/fullscreen'
   import BottomBar from './BottomBar.svelte'
   import { listFilter, listKind } from './listFilter'
@@ -47,15 +47,14 @@
     // Inside the tap, before any await: the browser asks for a user gesture.
     if (on) enterFullscreen()
     else exitFullscreen()
-    repo.setFlag(READING_MODE, on)
   }
 
   let work = $derived($context?.work)
   let edition = $derived(work ? activeEdition(work) : undefined)
   let scope = $derived({ workId: work?.id, editionId: edition?.id })
   // Reading mode needs the book row: its switch lives there.
-  let focus = $derived($readingMode !== false && !!work)
-  let full = $derived($readingMode === false || !work)
+  let focus = $derived($readingMode && !!work)
+  let full = $derived(!focus)
   let seriesWorks = $derived($context?.universeWorks ?? [])
   let isSeries = $derived(seriesWorks.length > 1)
   // The series is the boundary: search covers every character in it.
@@ -164,24 +163,22 @@
         <span class="chevron">›</span>
       </a>
     {/if}
-    {#if $readingMode !== null}
-      <button type="button" class="mode" aria-pressed={$readingMode} aria-label={$t('home.readingMode')} title={$t('home.readingMode')} onclick={toggleReadingMode}>
+    <button type="button" class="mode" aria-pressed={$readingMode} aria-label={$t('home.readingMode')} title={$t('home.readingMode')} onclick={toggleReadingMode}>
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5v13" />
+      </svg>
+    </button>
+    {#if showFullscreen}
+      <button type="button" class="mode" aria-label={$t('home.fullscreen')} title={$t('home.fullscreen')} onclick={enterFullscreen}>
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-          <path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5v13" />
+          <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" stroke-linecap="round" />
         </svg>
       </button>
-      {#if showFullscreen}
-        <button type="button" class="mode" aria-label={$t('home.fullscreen')} title={$t('home.fullscreen')} onclick={enterFullscreen}>
-          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-            <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" stroke-linecap="round" />
-          </svg>
-        </button>
-      {/if}
     {/if}
   </div>
 {/if}
 
-{#if full && $readingMode !== null && tabs.length > 1}
+{#if full && tabs.length > 1}
   <div class="tabs" role="tablist" aria-label={$t('home.kinds')}>
     {#each tabs as tab (tab)}
       <button type="button" role="tab" aria-selected={tab === kind} class:on={tab === kind} onclick={() => chooseTab(tab)}>
@@ -191,7 +188,7 @@
   </div>
 {/if}
 
-{#if full && $readingMode !== null && entries.length > 0}
+{#if full && entries.length > 0}
   <div class="controls">
     <select aria-label={$t('home.sort')} value={sortKey} onchange={setSort}>
       {#each sortKeys as key (key)}<option value={key}>{$t(`sort.${key}`)}</option>{/each}

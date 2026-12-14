@@ -4,7 +4,7 @@ import { addCharacter, backToList, expect, open, test } from './helpers.ts'
 const modeButton = (page: Page) => page.getByRole('button', { name: 'Reading mode' })
 const find = (page: Page) => page.getByRole('searchbox', { name: 'Find or add a character' })
 
-test('reading mode: the book, Recent, find and the character list; kept after a reload', async ({ page }) => {
+test('reading mode: the book, Recent, find and the character list; a reload turns it off', async ({ page }) => {
   await open(page, 'Dune')
   await addCharacter(page, 'Paul')
   await backToList(page)
@@ -35,12 +35,9 @@ test('reading mode: the book, Recent, find and the character list; kept after a 
   await backToList(page)
   await expect(page.locator('.list .name')).toHaveText(['Jessica', 'Paul', 'Stilgar'])
 
+  // Kept while the app runs; a fresh start begins with it off.
   await page.reload()
-  await expect(modeButton(page)).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('button', { name: /^Filter/ })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Settings' })).toHaveCount(0)
-
-  await modeButton(page).click()
+  await expect(modeButton(page)).toHaveAttribute('aria-pressed', 'false')
   await expect(page.getByRole('link', { name: /Reading now/ })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible()
   await expect(page.locator('.list .name')).toHaveText(['Jessica', 'Paul', 'Stilgar'])

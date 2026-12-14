@@ -20,6 +20,7 @@
 1. **Reading mode flag in the IndexedDB `settings` table**
    1. Won. Device state, like the list sort; not in backups.
    2. Home waits for the flag, so the full list never flashes.
+   3. Superseded by [023](023-reading-mode-per-session.md): not stored any more.
 2. **Reading mode in `localStorage`**
    1. Lost. Only the theme needs a read before first paint.
 3. **Reading mode as a separate route**
@@ -53,12 +54,12 @@ Use options 1, 4, 6, 8 and 10.
    3. Search results still show; new entries are characters.
    4. A filter does not apply while hidden.
    5. Without a current book the mode is off: its button lives there.
-   6. Key `readingMode` in `settings`; `repo.getFlag` and `setFlag`.
+   6. Not stored; it lasts one session, see [023](023-reading-mode-per-session.md).
    7. The reader stays on the book.
       1. The title shows as plain text, not a link to the Library.
       2. The header hides the Settings button.
-      3. A fresh launch skips the "What are you reading now?" picker.
-   8. App reads the flag at launch into the `src/ui/readingMode.ts` store.
+      3. A fresh launch starts with it off; see [023](023-reading-mode-per-session.md).
+   8. State lives in memory, in the `src/ui/readingMode.ts` store.
       1. Home and the header both follow it.
    9. The character list stays.
       1. Only characters; the saved sort applies, no filter.
@@ -91,7 +92,7 @@ Use options 1, 4, 6, 8 and 10.
    2. `navigationUI: 'hide'`; the app's own header stays.
    3. Turning it off leaves fullscreen.
    4. A browser enters fullscreen only on a tap.
-      1. After a relaunch or a system exit, Home shows a fullscreen button.
+      1. After a system exit, Home shows a fullscreen button.
       2. Only while reading, supported and not in fullscreen.
       3. State follows the `fullscreenchange` event.
    5. A system exit (swipe, Back, Esc) keeps reading mode and the wake lock.
@@ -116,7 +117,7 @@ Use options 1, 4, 6, 8 and 10.
 2. A new iPhone size shows a plain screen until a size is added.
 3. axe cannot judge focus order or screen reader wording.
 4. iPhone keeps its bars: Safari has no page fullscreen.
-5. Each relaunch needs one tap on the fullscreen button.
+5. A relaunch starts with reading mode off; one tap turns both back on.
 6. To change the book or open Settings, reading mode must go off first.
 
 ### Neutral

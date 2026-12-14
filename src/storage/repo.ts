@@ -381,7 +381,7 @@ export function createRepo(db: PersonaeDb, snapshots = new SnapshotDb()) {
       await db.settings.put({ key: LIST_SORT, value: key })
     },
 
-    /** A device on/off switch, such as reading mode; off unless set to true. */
+    /** A device on/off switch, such as keep-awake; off unless set to true. */
     async getFlag(key: DeviceFlag): Promise<boolean> {
       return (await db.settings.get(key))?.value === true
     },
@@ -398,11 +398,9 @@ export const LAST_BACKUP_AT = 'lastBackupAt'
 export { READING_NOW }
 export const RECENTLY_VIEWED = 'recentlyViewed'
 export const LIST_SORT = 'listSort'
-/** Home shows the book, Recent, the find field and the character list. */
-export const READING_MODE = 'readingMode'
 /** Hold a screen wake lock while the app is visible. */
 export const KEEP_AWAKE = 'keepAwake'
-export type DeviceFlag = typeof READING_MODE | typeof KEEP_AWAKE
+export type DeviceFlag = typeof KEEP_AWAKE
 
 /** Setting key for the last page/chapter typed while reading a work. */
 export const lastPlaceKey = (workId: Id) => `lastPlace:${workId}`

@@ -20,7 +20,6 @@
 * **1b. Launch on a deep link (e.g. a character):** No question, not even on Home later.
 * **1c. One Reading work or none:** No question; Home opens at once.
 * **1d. Empty library:** The welcome screen shows (UC-27).
-* **1e. Reading mode is on (UC-37):** No question; Home opens on the current book.
 * **4a. Reader taps "Open the library":** The library opens; any work can be picked there.
 
 ## Postconditions
