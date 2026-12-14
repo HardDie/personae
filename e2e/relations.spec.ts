@@ -68,6 +68,15 @@ test('custom type, add a new character from the picker, no duplicates', async ({
   await page.locator('.list').getByRole('button', { name: 'Brienne' }).click()
   await expect(page.getByRole('status')).toContainText('Already linked')
   await expect(chips(page)).toHaveText(['Sworn sword Brienne'])
+
+  // A custom type used in the series is offered both ways; one tap picks both words.
+  await page.getByRole('link', { name: 'Relate' }).click()
+  const used = page.locator('.used button')
+  await expect(used).toHaveText(['Liege↔ sworn sword', 'Sworn sword↔ liege'])
+  await used.filter({ hasText: /^Sworn sword/ }).click()
+  await page.getByRole('searchbox', { name: 'Find or add the other character' }).fill('Podrick')
+  await page.getByRole('button', { name: 'Add “Podrick”' }).click()
+  await expect(chips(page)).toHaveText(['Sworn sword Brienne', 'Sworn sword Podrick'])
 })
 
 test('edit type, note and work scope; remove with undo; deleted characters hide chips', async ({ page }) => {

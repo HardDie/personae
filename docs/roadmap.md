@@ -106,6 +106,7 @@ Goal: who is whose mother, friend, enemy.
 3. ✅ Custom types (6.5).
    1. Word and optional reverse word on the relation; suggested from the series.
    2. No screen to rename a custom type everywhere.
+   3. Types used in the series are one-tap chips, both ways.
 4. ✅ Optional "from work / until work" scope and note (6.6).
    1. Scope is only a label; all relations always show.
 5. ✅ Quick add from the card: type → pick character (6.7).

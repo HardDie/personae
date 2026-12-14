@@ -4,6 +4,7 @@ import {
   capitalize,
   cleanRole,
   createRelation,
+  customRoleSuggestions,
   customWordSuggestions,
   findDuplicate,
   isCompleteRole,
@@ -195,6 +196,32 @@ describe('customWordSuggestions', () => {
     const d = { ...createRelation('u', arya.id, ned.id, { type: 'custom', label: 'old' }), deletedAt: 1 }
     const f = createRelation('u', arya.id, ned.id, { type: 'friend' })
     expect(customWordSuggestions([c, d, f])).toEqual(['liege', 'sworn sword'])
+  })
+})
+
+describe('customRoleSuggestions', () => {
+  const custom = (label: string, inverseLabel = '', updatedAt = 1) => ({
+    ...createRelation('u', arya.id, ned.id, { type: 'custom', label, inverseLabel }),
+    updatedAt,
+  })
+
+  it('offers each custom pair both ways, newest first', () => {
+    const old = custom('rival', '', 1)
+    const recent = custom('liege', 'sworn sword', 2)
+    expect(customRoleSuggestions([old, recent])).toEqual([
+      { type: 'custom', label: 'liege', inverseLabel: 'sworn sword' },
+      { type: 'custom', label: 'sworn sword', inverseLabel: 'liege' },
+      { type: 'custom', label: 'rival', inverseLabel: '' },
+    ])
+  })
+
+  it('skips deleted, built-in, empty and repeated types', () => {
+    const a = custom('liege', 'sworn sword', 3)
+    const sameOtherWay = custom('Sworn sword', 'Liege', 2)
+    const deleted = { ...custom('old'), deletedAt: 1 }
+    const empty = custom('  ')
+    const friend = createRelation('u', arya.id, ned.id, { type: 'friend' })
+    expect(customRoleSuggestions([a, sameOtherWay, deleted, empty, friend]).map((r) => r.label)).toEqual(['liege', 'sworn sword'])
   })
 })
 

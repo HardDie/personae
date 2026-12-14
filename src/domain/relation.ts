@@ -165,6 +165,22 @@ export function customWordSuggestions(relations: Relation[]): string[] {
   )
 }
 
+/**
+ * Custom types already used in the series, newest first, ready to pick in one tap.
+ * Each pair comes both ways ("liege" and "sworn sword"); symmetric words once.
+ */
+export function customRoleSuggestions(relations: Relation[]): Role[] {
+  const roles: Role[] = []
+  const live = relations.filter((r) => !r.deletedAt && r.type === CUSTOM_TYPE).sort((a, b) => b.updatedAt - a.updatedAt)
+  for (const r of live) {
+    const role = cleanRole({ type: CUSTOM_TYPE, label: r.label, inverseLabel: r.inverseLabel })
+    if (!role.label) continue
+    const both = role.inverseLabel ? [role, { type: CUSTOM_TYPE, label: role.inverseLabel, inverseLabel: role.label }] : [role]
+    for (const next of both) if (!roles.some((known) => sameRole(known, next))) roles.push(next)
+  }
+  return roles
+}
+
 /** "mother" → "Mother", for chips and buttons. */
 export function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)

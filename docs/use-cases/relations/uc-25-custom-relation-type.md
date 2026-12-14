@@ -21,6 +21,9 @@
 * **3a. Left empty:** The same word shows on both cards.
 * **4a. Empty word:** **Next** is disabled.
 * **5a. Edit later:** The chip editor has "Custom…" with both words.
+* **1a. Type used before in the series:** It shows as a chip under "Your own".
+  * Both ways: "Liege ↔ sworn sword" and "Sworn sword ↔ liege".
+  * One tap picks both words; the reader goes on at step 4.
 
 ## Postconditions
 

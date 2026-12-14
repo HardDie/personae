@@ -2,7 +2,7 @@
   import { flushSync, onMount } from 'svelte'
   import { createEntry, makeFirstSeen } from '../domain/entry'
   import { displayName, type NameScope } from '../domain/names'
-  import { capitalize, createRelation, customWordSuggestions, findDuplicate, isCompleteRole, type Role } from '../domain/relation'
+  import { capitalize, createRelation, customRoleSuggestions, customWordSuggestions, findDuplicate, isCompleteRole, type Role } from '../domain/relation'
   import { groupOrderFor, kindForNewEntry, relationType, typeChoices } from '../domain/relationTypes'
   import { hasExactMatch, search } from '../domain/search'
   import { CUSTOM_TYPE, type Entry, type Id, type Relation, type Work } from '../domain/types'
@@ -41,6 +41,8 @@
   )
   let myName = $derived(me ? displayName(me, scope) : '')
   let suggestions = $derived(customWordSuggestions(relations))
+  /** Custom types used before in this series: one tap picks both words. */
+  let usedCustom = $derived(customRoleSuggestions(relations))
   let results = $derived(
     query.trim() ? search(others, query) : [...others].sort((a, b) => displayName(a, scope).localeCompare(displayName(b, scope))),
   )
@@ -154,6 +156,17 @@
 
   <section>
     <h2 class="small-caps">{$t('picker.yourOwn')}</h2>
+    {#if usedCustom.length > 0}
+      <ul class="types used">
+        {#each usedCustom as custom (`${custom.label}\n${custom.inverseLabel}`)}
+          <li>
+            <button type="button" onclick={() => choose(custom)}>
+              {capitalize(custom.label ?? '')}{#if custom.inverseLabel}<span class="hint">↔ {custom.inverseLabel}</span>{/if}
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
     {#if customOpen}
       <form class="custom" onsubmit={submitCustom}>
         <label>
@@ -226,6 +239,7 @@
   h2 { font-size: 0.85rem; font-weight: normal; color: var(--ink-faded); margin: 1rem 0 0.4rem; }
   .types { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .types button { border-radius: 999px; padding: 0.2rem 0.9rem; display: inline-flex; flex-direction: column; justify-content: center; line-height: 1.15; }
+  .used { margin-bottom: 0.6rem; }
   .hint { font-size: 0.75rem; color: var(--ink-faded); }
   .custom { display: grid; gap: 0.75rem; }
   .custom label span { display: block; color: var(--ink-faded); margin-bottom: 0.25rem; }

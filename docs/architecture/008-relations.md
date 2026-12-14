@@ -47,6 +47,9 @@ Use option 1; custom words live on the relation.
    1. `label` is what `from` is to `to`; empty inverse means the same word.
    2. Words used in the series are suggested.
    3. Custom words are not gendered.
+   4. Custom types used in the series are chips under "Your own".
+      1. Each pair shows both ways; newest first.
+      2. One tap picks both words; `customRoleSuggestions()`.
 5. Unknown type ids (newer app) show as "related"; nothing breaks.
 6. Relations never cross a universe; the picker searches one series.
 7. Delete is soft and does not cascade.
