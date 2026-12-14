@@ -12,6 +12,7 @@
   import { t } from '../i18n'
   import { entryHref, mergeHref, relateHref, workHref } from '../router'
   import type { Repo } from '../storage/repo'
+  import { autosize } from './autosize'
   import BottomBar from './BottomBar.svelte'
   import RelationChips from './RelationChips.svelte'
   import { showToast } from './toast'
@@ -295,6 +296,7 @@
               aria-label={$t('card.note')}
               rows="2"
               value={note.text}
+              use:autosize={note.text}
               onchange={(e) => changeNote(note.id, e.currentTarget.value)}
             ></textarea>
           </li>
@@ -426,6 +428,7 @@
               class="work-note"
               rows="1"
               bind:value={workNotes[work.id]}
+              use:autosize={workNotes[work.id]}
               oninput={changed}
               aria-label={$t('card.workNote', { title: work.title })}
               placeholder={$t('card.workNoteHint')}

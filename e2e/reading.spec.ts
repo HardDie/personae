@@ -75,3 +75,38 @@ test('structured fields and tags autosave and suggest', async ({ page }) => {
   await expect(page.locator('#tag-options option')).toHaveCount(2)
   await expect(page.locator('#race-options option')).toHaveAttribute('value', 'Human')
 })
+
+const LONG_NOTE = 'Sails from Braavos with a coin and a new name, and nobody on the ship knows who she is. '.repeat(3) + '\nThen\nmore\nlines'
+
+/** The note shows whole: its box is as tall as its text. */
+async function expectWholeNote(page: Page): Promise<void> {
+  const note = page.locator('.log .note').first()
+  const fits = () => note.evaluate((e) => e.scrollHeight <= e.clientHeight + 1 && e.clientHeight > 100)
+  await expect.poll(fits).toBe(true)
+}
+
+test('a long quick note is not cut', async ({ page }) => {
+  await open(page)
+  await addCharacter(page, 'Arya')
+  await addNote(page, LONG_NOTE)
+  await expectWholeNote(page)
+})
+
+test('a long quick note is not cut without field-sizing', async ({ page }) => {
+  // Firefox and older Safari lack `field-sizing: content`; the card grows the box itself.
+  await page.addInitScript(`
+    const supports = CSS.supports.bind(CSS)
+    CSS.supports = (...args) => (args[0] === 'field-sizing' ? false : supports(...args))
+    document.addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style')
+      style.textContent = 'textarea { field-sizing: fixed !important; }'
+      document.head.append(style)
+    })
+  `)
+  await open(page)
+  await addCharacter(page, 'Arya')
+  await addNote(page, LONG_NOTE)
+  await expectWholeNote(page)
+  await page.reload()
+  await expectWholeNote(page)
+})

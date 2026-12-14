@@ -351,6 +351,9 @@ See [ADR 015](architecture/015-reading-mode-wake-lock-a11y.md), [UC-51](use-case
    1. Only while reading and not in fullscreen.
 3. ✅ No change where the Fullscreen API is missing (iPhone).
 4. ⏳ Check on a real Android phone: browser tab and installed app.
+5. ✅ Fix: a quick note longer than two lines was cut.
+   1. Firefox and Safari before 26.2 lack `field-sizing: content`.
+   2. `src/ui/autosize.ts` grows the box there; notes per book too.
 
 ## Parked
 
