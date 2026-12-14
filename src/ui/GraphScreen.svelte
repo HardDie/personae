@@ -4,10 +4,9 @@
   import { onMount } from 'svelte'
   import { familyTree } from '../domain/familyTree'
   import { groupsIn, hasNeighbours, localGraph } from '../domain/graph'
-  import { displayName, type NameScope } from '../domain/names'
+  import { displayName, nameScope, type NameScope } from '../domain/names'
   import { GROUP_ORDER, groupOrderFor } from '../domain/relationTypes'
   import type { Entry, Id, Relation } from '../domain/types'
-  import { activeEdition } from '../domain/work'
   import { t } from '../i18n'
   import { entryHref } from '../router'
   import type { Repo } from '../storage/repo'
@@ -32,7 +31,7 @@
       return
     }
     const reading = (await repo.readingContext())?.work
-    if (reading?.universeId === e.universeId) scope = { workId: reading.id, editionId: activeEdition(reading)?.id }
+    if (reading?.universeId === e.universeId) scope = nameScope(reading)
     entries = await repo.listEntries(e.universeId)
     relations = await repo.listRelations(e.universeId)
     me = e

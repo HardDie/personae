@@ -1,4 +1,4 @@
-import { upgradeEntry, upgradeUniverse, upgradeWork } from './migrate'
+import { moveEditionsToSeries, upgradeEntry, upgradeUniverse, upgradeWork } from './migrate'
 import type { Entry, Meta, Relation, Universe, Work } from './types'
 
 export const BACKUP_APP = 'personae'
@@ -10,8 +10,9 @@ export const BACKUP_APP = 'personae'
 // v7: entries get a note per work (workNotes).
 // v8: works get an optional year and story number; universes get a work order.
 // v9: works get quick notes (log).
+// v10: editions move from works to their series; edition names drop their work.
 // Older files are upgraded on import.
-export const BACKUP_SCHEMA_VERSION = 9
+export const BACKUP_SCHEMA_VERSION = 10
 
 /** The first schema version with a `relations` list. */
 const RELATIONS_SINCE = 4
@@ -90,14 +91,19 @@ export function parseBackup(text: string): BackupFile {
   if (typeof raw.schemaVersion !== 'number' || raw.schemaVersion > BACKUP_SCHEMA_VERSION) {
     throw new BackupError('newer')
   }
-  const works = records<Work>(raw.works, 'works').map(upgradeWork)
+  const upgraded = records<Work>(raw.works, 'works').map(upgradeWork)
+  const { universes, works, entries } = moveEditionsToSeries({
+    universes: records<Universe>(raw.universes, 'universes').map(upgradeUniverse),
+    works: upgraded,
+    entries: records<Entry>(raw.entries, 'entries').map((e) => upgradeEntry(e, upgraded)),
+  })
   return {
     app: BACKUP_APP,
     schemaVersion: raw.schemaVersion,
     exportedAt: typeof raw.exportedAt === 'number' ? raw.exportedAt : 0,
-    universes: records<Universe>(raw.universes, 'universes').map(upgradeUniverse),
+    universes,
     works,
-    entries: records<Entry>(raw.entries, 'entries').map((e) => upgradeEntry(e, works)),
+    entries,
     // Files made before relations existed have none.
     relations: raw.schemaVersion < RELATIONS_SINCE && raw.relations === undefined ? [] : records<Relation>(raw.relations, 'relations'),
   }

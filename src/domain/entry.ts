@@ -51,14 +51,14 @@ export function makeFirstSeen(workId: Id | undefined, place = ''): FirstSeen | u
   return trimmed ? { workId, place: trimmed } : { workId }
 }
 
-/** The global main name (not tied to a work or edition). */
+/** The global main name (not tied to an edition). */
 export function mainName(entry: Entry): string {
-  return entry.names.find((n) => n.kind === 'main' && !n.workId)?.value ?? entry.names[0]?.value ?? ''
+  return entry.names.find((n) => n.kind === 'main' && !n.editionId)?.value ?? entry.names[0]?.value ?? ''
 }
 
-/** Global aliases (not tied to a work or edition). */
+/** Global aliases (not tied to an edition). */
 export function aliases(entry: Entry): string[] {
-  return entry.names.filter((n) => n.kind === 'alias' && !n.workId).map((n) => n.value)
+  return entry.names.filter((n) => n.kind === 'alias' && !n.editionId).map((n) => n.value)
 }
 
 /** Parses "Ned, Lord Stark ,, Eddard" into clean, unique alias values. */
@@ -76,9 +76,9 @@ export function parseAliases(text: string): string[] {
   return out
 }
 
-/** Returns new names with the main name and the alias list replaced. Scoped names are kept. */
+/** Returns new names with the main name and the alias list replaced. Edition names are kept. */
 export function withNames(entry: Entry, main: string, aliasList: string[]): Name[] {
-  const scoped = entry.names.filter((n) => n.workId)
+  const scoped = entry.names.filter((n) => n.editionId)
   return [
     { value: main.trim(), kind: 'main' },
     ...aliasList.map((value): Name => ({ value, kind: 'alias' })),

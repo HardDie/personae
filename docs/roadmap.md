@@ -381,6 +381,25 @@ See [ADR 024](architecture/024-book-notes.md), [UC-52](use-cases/library/uc-52-b
    1. An e2e test upgrades a v9 database and restores the copy.
 6. ✖ Not in scope: search in notes, links to characters, Markdown.
 
+## Phase 19 — Editions belong to the series ✅
+
+See [ADR 025](architecture/025-series-editions.md), [UC-12](use-cases/library/uc-12-manage-editions.md), [UC-13](use-cases/characters/uc-13-name-per-edition.md), [UC-53](use-cases/library/uc-53-next-book-same-edition.md).
+
+1. ✅ Editions live on the series; each book ticks the ones it has.
+   1. The active edition stays per book.
+   2. The book card lists series editions: checkbox, label, radio.
+   3. Unticking leaves this book only; an unused edition is hidden.
+2. ✅ One name per series edition on the character card.
+   1. A name typed once shows in every book with that edition.
+3. ✅ A new book in a series starts with the last used edition.
+4. ✅ Merge import joins the edition lists of a series.
+5. ✅ DB v11 and backup `schemaVersion` 10; older files still import.
+   1. Same labels in a series merge; the newest book's name wins.
+   2. The other names become aliases.
+6. ⏳ Deferred: merging two series editions by hand.
+7. ⏳ Deferred: an e2e test that upgrades a v10 database.
+   1. The upgrade has unit tests on a real Dexie v10 database.
+
 ## Parked
 
 1. LAN sync server (11.6).

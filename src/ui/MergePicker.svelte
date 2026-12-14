@@ -7,10 +7,9 @@
     type MergeChoices,
     type MergeField,
   } from '../domain/combine'
-  import { displayName, type NameScope } from '../domain/names'
+  import { displayName, nameScope, type NameScope } from '../domain/names'
   import { search } from '../domain/search'
   import type { Entry, Gender, Id, LifeStatus, Work } from '../domain/types'
-  import { activeEdition } from '../domain/work'
   import { t } from '../i18n'
   import { entryHref } from '../router'
   import type { Repo } from '../storage/repo'
@@ -31,7 +30,7 @@
   let choices = $state<MergeChoices>({})
   let busy = false
 
-  let scope = $derived<NameScope>(readingWork ? { workId: readingWork.id, editionId: activeEdition(readingWork)?.id } : {})
+  let scope = $derived<NameScope>(nameScope(readingWork))
   let myName = $derived(me ? displayName(me, scope) : '')
   let keepName = $derived(keep ? displayName(keep, scope) : '')
   let results = $derived(

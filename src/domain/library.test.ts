@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { compareWorks, groupLibrary, inSeriesOrder, isWorkOrder, resolveCurrentWork, sortWorks, universeTitle } from './library'
 import type { Universe, Work } from './types'
 
-const u = (id: string, name: string, deletedAt?: number): Universe => ({ id, name, cardFields: [], workOrder: 'release', createdAt: 0, updatedAt: 0, deletedAt })
+const u = (id: string, name: string, deletedAt?: number): Universe => ({ id, name, cardFields: [], workOrder: 'release', editions: [], createdAt: 0, updatedAt: 0, deletedAt })
 const w = (id: string, universeId: string, title: string, createdAt: number, deletedAt?: number): Work => ({
-  id, universeId, title, type: 'book', editions: [], status: 'new', log: [], createdAt, updatedAt: createdAt, deletedAt,
+  id, universeId, title, type: 'book', editionIds: [], status: 'new', log: [], createdAt, updatedAt: createdAt, deletedAt,
 })
 
 describe('universeTitle', () => {

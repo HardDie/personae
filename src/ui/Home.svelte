@@ -6,14 +6,14 @@
   import { activeFilterCount, applyFilter } from '../domain/filter'
   import { activeTab, homeTabs, kindOfTab, NOTES_TAB, type HomeTab } from '../domain/homeTabs'
   import { ofKind } from '../domain/kinds'
-  import { displayName } from '../domain/names'
+  import { displayName, nameScope } from '../domain/names'
   import { addNote, editNote } from '../domain/notes'
   import { recentIds } from '../domain/recent'
   import { hasExactMatch, search } from '../domain/search'
   import { SORT_KEYS, sortEntries, type SortKey } from '../domain/sort'
   import { tagSuggestions } from '../domain/suggest'
   import type { CardField, Entry, Id, LifeStatus } from '../domain/types'
-  import { activeEdition } from '../domain/work'
+  import { activeEdition } from '../domain/editions'
   import { t } from '../i18n'
   import { entryHref, universeGraphHref } from '../router'
   import type { Repo } from '../storage/repo'
@@ -54,8 +54,8 @@
   }
 
   let work = $derived($context?.work)
-  let edition = $derived(work ? activeEdition(work) : undefined)
-  let scope = $derived({ workId: work?.id, editionId: edition?.id })
+  let edition = $derived(work ? activeEdition(work, $context?.universe) : undefined)
+  let scope = $derived(nameScope(work))
   // Reading mode needs the book row: its switch lives there.
   let focus = $derived($readingMode && !!work)
   let full = $derived(!focus)

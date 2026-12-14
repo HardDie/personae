@@ -70,6 +70,7 @@ Use options 2, 4, 6 and 8.
    4. Notes per book: two different ones are joined ([021](021-notes-per-book.md)).
 8. Names: every name of the duplicate becomes a global alias.
    1. An edition name is copied if the survivor has none there.
+   2. Edition names are per series edition ([025](025-series-editions.md)).
 9. Relations of the duplicate move to the survivor.
    1. A relation between the two is deleted.
    2. A relation that repeats one of the survivor's is deleted.

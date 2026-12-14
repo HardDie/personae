@@ -2,6 +2,7 @@ import type { BackupData } from '../domain/backup'
 import { combineEntries, foldedEntry, moveRelations, type MergeChoices } from '../domain/combine'
 import { normalizeKind } from '../domain/kinds'
 import { inSeriesOrder, resolveCurrentWork, sortWorks } from '../domain/library'
+import { universesAfterMerge } from '../domain/editions'
 import { mergeRecords } from '../domain/merge'
 import { launchChoices, readingAfterUpgrade } from '../domain/readingStatus'
 import { markViewed, type Viewed } from '../domain/recent'
@@ -330,13 +331,14 @@ export function createRepo(db: PersonaeDb, snapshots = new SnapshotDb()) {
     /** Merges by id; the newer updatedAt wins. Returns totals over all tables. */
     async importMerge(data: BackupData, beforeStatus = false): Promise<ImportStats> {
       return db.transaction('rw', [...tables, db.settings], async () => {
+        const localUniverses = await db.universes.toArray()
         const results = [
-          mergeRecords(await db.universes.toArray(), data.universes),
+          mergeRecords(localUniverses, data.universes),
           mergeRecords(await db.works.toArray(), data.works),
           mergeRecords(await db.entries.toArray(), data.entries),
           mergeRecords(await db.relations.toArray(), data.relations),
         ] as const
-        await db.universes.bulkPut(results[0].toPut)
+        await db.universes.bulkPut(universesAfterMerge(localUniverses, data.universes, results[0].toPut))
         await db.works.bulkPut(results[1].toPut)
         await db.entries.bulkPut(results[2].toPut)
         await db.relations.bulkPut(results[3].toPut)

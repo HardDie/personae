@@ -186,7 +186,7 @@ describe('database upgrade to v3', () => {
     old.close()
 
     const upgraded = new PersonaeDb(name)
-    expect((await upgraded.works.get('w'))?.editions).toEqual([])
+    expect((await upgraded.works.get('w'))?.editionIds).toEqual([])
     expect((await upgraded.entries.get('e'))?.workIds).toEqual(['w'])
     expect((await upgraded.entries.get('e'))?.updatedAt).toBe(1)
     upgraded.close()
@@ -355,7 +355,7 @@ describe('database upgrade to v6', () => {
     old.close()
 
     const upgraded = new PersonaeDb(name)
-    expect(await upgraded.universes.get('u')).toEqual({ id: 'u', name: 'U', cardFields: ['aliases', 'summary'], workOrder: 'release', createdAt: 1, updatedAt: 1 })
+    expect(await upgraded.universes.get('u')).toEqual({ id: 'u', name: 'U', cardFields: ['aliases', 'summary'], workOrder: 'release', editions: [], createdAt: 1, updatedAt: 1 })
     upgraded.close()
   })
 })
@@ -410,8 +410,9 @@ describe('database upgrade to v9', () => {
     old.close()
 
     const upgraded = new PersonaeDb(name)
-    expect(await upgraded.universes.get('u')).toEqual({ id: 'u', name: 'U', cardFields: ['tags'], workOrder: 'release', createdAt: 1, updatedAt: 1 })
-    expect(await upgraded.works.get('w')).toEqual({ ...book, log: [] })
+    expect(await upgraded.universes.get('u')).toEqual({ id: 'u', name: 'U', cardFields: ['tags'], workOrder: 'release', editions: [], createdAt: 1, updatedAt: 1 })
+    const { editions: _, ...rest } = book
+    expect(await upgraded.works.get('w')).toEqual({ ...rest, editionIds: [], log: [] })
     upgraded.close()
   })
 })
@@ -432,7 +433,8 @@ describe('database upgrade to v10', () => {
     old.close()
 
     const upgraded = new PersonaeDb(name)
-    expect(await upgraded.works.get('w')).toEqual({ ...book, log: [] })
+    const { editions: _, ...rest } = book
+    expect(await upgraded.works.get('w')).toEqual({ ...rest, editionIds: [], log: [] })
     upgraded.close()
   })
 })
@@ -596,5 +598,60 @@ describe('merge entries', () => {
     const a = await repo.saveEntry(createCharacter('u1', 'A'))
     const b = await repo.saveEntry(createCharacter('u2', 'B'))
     await expect(repo.mergeEntries(a.id, b.id)).rejects.toThrow()
+  })
+})
+
+describe('database upgrade to v11', () => {
+  it('moves editions to the series and names to the series edition; updatedAt stays', async () => {
+    const name = `test-${crypto.randomUUID()}`
+    const old = new Dexie(name)
+    old.version(10).stores({
+      universes: 'id, updatedAt',
+      works: 'id, universeId, updatedAt',
+      entries: 'id, universeId, updatedAt',
+      settings: 'key',
+      relations: 'id, universeId, fromId, toId, updatedAt',
+    })
+    const book = (id: string, createdAt: number, editions: { id: string; label: string }[]) =>
+      ({ id, universeId: 'u', type: 'book', title: id, editions, activeEditionId: editions.at(-1)?.id, status: 'new', log: [], createdAt, updatedAt: 1 })
+    await old.table('universes').put({ id: 'u', name: 'U', cardFields: [], workOrder: 'release', createdAt: 1, updatedAt: 1 })
+    await old.table('works').bulkPut([
+      book('w1', 1, [{ id: 'r1', label: 'Russian' }]),
+      book('w2', 2, [{ id: 'e2', label: 'English' }, { id: 'r2', label: 'Russian' }]),
+    ])
+    await old.table('entries').put({
+      ...createCharacter('u', 'Ned', 1),
+      id: 'e',
+      names: [
+        { value: 'Ned', kind: 'main' },
+        { value: 'Нед', kind: 'main', workId: 'w1', editionId: 'r1' },
+        { value: 'Эддард', kind: 'main', workId: 'w2', editionId: 'r2' },
+      ],
+      updatedAt: 1,
+    })
+    old.close()
+
+    const upgraded = new PersonaeDb(name)
+    expect((await upgraded.universes.get('u'))?.editions).toEqual([{ id: 'r1', label: 'Russian' }, { id: 'e2', label: 'English' }])
+    const w2 = await upgraded.works.get('w2')
+    expect(w2).toMatchObject({ editionIds: ['e2', 'r1'], activeEditionId: 'r1', updatedAt: 1 })
+    expect(w2).not.toHaveProperty('editions')
+    expect(await upgraded.entries.get('e')).toMatchObject({
+      updatedAt: 1,
+      names: [{ value: 'Ned', kind: 'main' }, { value: 'Эддард', kind: 'main', editionId: 'r1' }, { value: 'Нед', kind: 'alias' }],
+    })
+    upgraded.close()
+  })
+})
+
+describe('merge import of series editions', () => {
+  it('keeps editions added on either side', async () => {
+    await seed(repo)
+    const local = (await repo.listUniverses()).find((u) => u.id === UNIVERSE_ID)!
+    await repo.saveUniverse({ ...local, editions: [{ id: 'mine', label: 'Mine' }] }, 5)
+    const incoming = { ...local, editions: [{ id: 'theirs', label: 'Theirs' }], updatedAt: 9 }
+    await repo.importMerge({ universes: [incoming], works: [], entries: [], relations: [] })
+    const merged = (await repo.listUniverses()).find((u) => u.id === UNIVERSE_ID)!
+    expect(merged).toMatchObject({ updatedAt: 9, editions: [{ id: 'theirs', label: 'Theirs' }, { id: 'mine', label: 'Mine' }] })
   })
 })

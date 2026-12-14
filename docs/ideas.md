@@ -82,6 +82,9 @@ Legend:
    5. A work has 0..n editions; the user picks the active one.
    6. Display name = main name of the active edition, else the global main name.
    7. Search always matches all names of all editions.
+   8. Later: editions belong to the series; a name is set once per edition.
+      1. Each book ticks its editions; the active one stays per book.
+      2. See ADR 025.
 10. [sugg] Stable IDs (UUID) for all entities; needed for import, merge and sync.
 11. [sugg] Every record has `updatedAt` and soft delete (tombstone); needed for sync.
 12. [sugg] Free-form tags: "House Stark", "main", "dead", "villain".

@@ -78,15 +78,15 @@ export function earlierFirstSeen(a: FirstSeen | undefined, b: FirstSeen | undefi
 
 /**
  * Names: the keep's names stay; every name of the drop becomes a global alias,
- * except edition names for editions the keep has no name in (those are copied).
+ * except names in series editions the keep has no name in (those are copied).
  * Duplicates (ignoring case) are skipped.
  */
 export function mergeNames(keep: Entry, drop: Entry): Name[] {
   const out = [...keep.names]
-  const has = (value: string) => out.some((n) => !n.workId && n.value.toLowerCase() === value.toLowerCase())
+  const has = (value: string) => out.some((n) => !n.editionId && n.value.toLowerCase() === value.toLowerCase())
   for (const name of drop.names) {
-    if (name.kind === 'main' && name.workId && name.editionId) {
-      const taken = out.some((n) => n.kind === 'main' && n.workId === name.workId && n.editionId === name.editionId)
+    if (name.kind === 'main' && name.editionId) {
+      const taken = out.some((n) => n.kind === 'main' && n.editionId === name.editionId)
       if (!taken) {
         out.push(name)
         continue

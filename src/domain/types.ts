@@ -33,6 +33,11 @@ export interface Universe extends Meta {
   cardFields: CardField[]
   /** The order of the series' works everywhere they are listed. */
   workOrder: WorkOrder
+  /**
+   * Translations or dubs used in this series. Books pick theirs by id.
+   * One no book uses is hidden, not removed: its names come back if it is used again.
+   */
+  editions: Edition[]
 }
 
 export type WorkType = 'book' | 'show'
@@ -40,7 +45,7 @@ export type WorkType = 'book' | 'show'
 /** Where the reader is with a work. Set by hand only; never changes on its own. */
 export type ReadingStatus = 'reading' | 'paused' | 'finished' | 'new'
 
-/** One translation (book) or dub (show) of a work. */
+/** One translation (book) or dub (show); shared by the books of a series. */
 export interface Edition {
   id: Id
   label: string
@@ -50,8 +55,9 @@ export interface Work extends Meta {
   universeId: Id
   type: WorkType
   title: string
-  editions: Edition[]
-  /** The edition the reader uses; names in it are shown first. */
+  /** Series editions this work has; ids from `Universe.editions`. */
+  editionIds: Id[]
+  /** The edition the reader uses; names in it are shown first. One of `editionIds`. */
   activeEditionId?: Id
   status: ReadingStatus
   /** Original release year; one per work, not per edition. */
@@ -69,8 +75,7 @@ export type NameKind = 'main' | 'alias'
 export interface Name {
   value: string
   kind: NameKind
-  /** Optional scope: the name is used in this work (and edition). */
-  workId?: Id
+  /** Optional scope: the name is used in this series edition. */
   editionId?: Id
 }
 

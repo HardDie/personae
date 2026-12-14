@@ -29,14 +29,16 @@ Use option 1.
    1. Shared files end in `.txt` (`text/plain`); same JSON inside.
    2. Chrome on Android refuses to share `.json`: "Permission denied".
    3. Import accepts any file and checks its content.
-   4. `schemaVersion` 8; v8 adds the series order ([022](022-release-year-and-story-order.md)).
+   4. `schemaVersion` 10; v10 moves editions to the series ([025](025-series-editions.md)).
       1. v3 added the entry fields of [005](005-reading-flow-fields.md).
       2. v4 added `relations` ([008](008-relations.md)).
       3. v5 added universe `cardFields` ([009](009-card-fields-per-series.md)).
       4. v6 added work `status` ([013](013-reading-status.md)).
       5. v7 added entry `workNotes` ([021](021-notes-per-book.md)).
       6. v8: work `year`, `storyOrder`; universe `workOrder`.
-   5. v1–v7 files are upgraded on import (`src/domain/migrate.ts`, `backup.ts`).
+      7. v9: work `log` ([024](024-book-notes.md)).
+      8. v10: universe `editions`, work `editionIds`.
+   5. v1–v9 files are upgraded on import (`src/domain/migrate.ts`, `backup.ts`).
 2. Content: `app`, `schemaVersion`, `exportedAt`, `universes`, `works`, `entries`, `relations`.
 3. Soft-deleted records are exported, so deletes travel too.
 4. Import checks `app` and `schemaVersion`.
@@ -53,6 +55,7 @@ Use option 1.
 12. Android: a file shared to Personae opens the import box.
     1. See [020](020-service-worker-share-target.md).
     2. iOS still goes through Files; Settings says so there.
+13. Merge joins the edition lists of a series; see [025](025-series-editions.md).
 
 ## Consequences
 

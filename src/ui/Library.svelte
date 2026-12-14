@@ -3,7 +3,8 @@
   import { groupLibrary, WORK_ORDERS } from '../domain/library'
   import { countByStatus, filterGroups, statusChips, statusOnAdd } from '../domain/readingStatus'
   import type { Id, Universe, WorkOrder, WorkType } from '../domain/types'
-  import { activeEdition, createUniverse, createWork } from '../domain/work'
+  import { activeEdition, inheritEdition } from '../domain/editions'
+  import { createUniverse, createWork } from '../domain/work'
   import { t } from '../i18n'
   import { workHref } from '../router'
   import type { Repo } from '../storage/repo'
@@ -86,7 +87,9 @@
       await repo.saveUniverse({ ...targetGroup.universe, name: seriesName.trim() })
     }
     const first = groups.length === 0
-    const work = createWork(universeId, title, type, Date.now(), statusOnAdd(readingNow))
+    // A new book in a series starts with the edition the reader used last there.
+    const fresh = createWork(universeId, title, type, Date.now(), statusOnAdd(readingNow))
+    const work = target === SEPARATE ? fresh : inheritEdition(fresh, $data?.works ?? [])
     await repo.saveWork(work)
     if (readingNow) await repo.setReadingNow(work.id)
     adding = false
@@ -135,7 +138,7 @@
     {/if}
     <ul>
       {#each group.works as work (work.id)}
-        {@const edition = activeEdition(work)}
+        {@const edition = activeEdition(work, group.universe)}
         <li>
           <button type="button" class="line" onclick={() => readNow(work.id)}>
             <span class="title">{work.title}</span>

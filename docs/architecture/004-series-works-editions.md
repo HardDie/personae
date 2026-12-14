@@ -1,6 +1,6 @@
 # 4. Series, works and editions
 
-* **Status:** Accepted
+* **Status:** Accepted; editions superseded by [025](025-series-editions.md)
 * **Date:** 2026-12-10
 * **Authors:** @HardDie
 
@@ -30,16 +30,14 @@ Use option 1.
    1. A series with one work shows only the work title.
    2. With two or more works, the series name and grouping appear.
 2. A series is a hard boundary: search and list cover one series.
-3. A work: book or TV show, title, `editions`, `activeEditionId`.
-   1. The first edition added becomes active.
-   2. Removing the active edition activates the first remaining one.
+3. A work: book or TV show, title, `editionIds`, `activeEditionId`.
+   1. Editions belong to the series: see [025](025-series-editions.md).
 4. A character's `workIds` lists the works it appears in.
    1. New characters link to the work being read now.
    2. Home can filter by work: Filter → Work.
    3. A note per work sits in `workNotes`; see [021](021-notes-per-book.md).
-5. Edition names are `main` names with `workId` + `editionId`.
-   1. Display: active edition's name, else the global main name.
-   2. Search matches every name.
+5. Edition names are `main` names with `editionId`.
+   1. Superseded by [025](025-series-editions.md).
 6. "Reading now" is device state: setting `readingNowWorkId`.
    1. Missing or deleted: the oldest live work is used.
 7. Deleting the last work of a series deletes the series and its characters.
@@ -60,7 +58,7 @@ Use option 1.
 ### Negative and risks
 
 1. Moving a work between series is not possible.
-2. Edition names live only on works the character appears in.
+2. Edition names: see [025](025-series-editions.md).
 
 ### Neutral
 

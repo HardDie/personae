@@ -4,12 +4,11 @@
   import { onMount, tick } from 'svelte'
   import { hasNeighbours, localGraph } from '../domain/graph'
   import { KINDS } from '../domain/kinds'
-  import { displayName, type NameScope } from '../domain/names'
+  import { displayName, nameScope, type NameScope } from '../domain/names'
   import { GROUP_ORDER } from '../domain/relationTypes'
   import type { Entry, Id, Relation, Universe, Work } from '../domain/types'
   import { kindsIn, linesOf, neighbourhood, toggled, universeGraph } from '../domain/universeGraph'
   import { groupsIn } from '../domain/graph'
-  import { activeEdition } from '../domain/work'
   import { t } from '../i18n'
   import { entryHref, graphHref, universeGraphHref } from '../router'
   import type { Repo } from '../storage/repo'
@@ -43,7 +42,7 @@
     if (context?.universe.id === id) {
       reading = context.work
       workCount = context.universeWorks.length
-      scope = { workId: context.work.id, editionId: activeEdition(context.work)?.id }
+      scope = nameScope(context.work)
     } else {
       workCount = (await repo.listWorks()).filter((w) => w.universeId === id && !w.deletedAt).length
     }

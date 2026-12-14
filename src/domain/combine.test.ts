@@ -33,22 +33,22 @@ describe('mergeNames', () => {
       names: [
         { value: 'Jon', kind: 'main' },
         { value: 'Lord Snow', kind: 'alias' },
-        { value: 'Джон', kind: 'main', workId: 'w1', editionId: 'e1' },
+        { value: 'Джон', kind: 'main', editionId: 'e1' },
       ],
     })
     const drop = person('x', {
       names: [
         { value: 'The hooded man', kind: 'main' },
         { value: 'lord snow', kind: 'alias' },
-        { value: 'Незнакомец', kind: 'main', workId: 'w1', editionId: 'e1' },
-        { value: 'L’inconnu', kind: 'main', workId: 'w1', editionId: 'e2' },
+        { value: 'Незнакомец', kind: 'main', editionId: 'e1' },
+        { value: 'L’inconnu', kind: 'main', editionId: 'e2' },
       ],
     })
     expect(mergeNames(keep, drop)).toEqual([
       ...keep.names,
       { value: 'The hooded man', kind: 'alias' },
       { value: 'Незнакомец', kind: 'alias' },
-      { value: 'L’inconnu', kind: 'main', workId: 'w1', editionId: 'e2' },
+      { value: 'L’inconnu', kind: 'main', editionId: 'e2' },
     ])
   })
 })

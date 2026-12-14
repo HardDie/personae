@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import { upgradeEntry, upgradeUniverse, upgradeWork } from '../domain/migrate'
+import { moveEditionsToSeries, upgradeEntry, upgradeUniverse, upgradeWork } from '../domain/migrate'
 import { readingAfterUpgrade } from '../domain/readingStatus'
 import type { Entry, Relation, Universe, Work } from '../domain/types'
 
@@ -100,6 +100,20 @@ export class PersonaeDb extends Dexie {
         await tx.table('works').toCollection().modify((w, ref) => {
           ref.value = upgradeWork(w)
         })
+      })
+    // v11: editions move from works to their series; edition names drop their
+    // work. Same labels in one series merge (see `moveEditionsToSeries`). No new indexes.
+    this.version(11)
+      .stores({})
+      .upgrade(async (tx) => {
+        const moved = moveEditionsToSeries({
+          universes: (await tx.table('universes').toArray()).map(upgradeUniverse),
+          works: (await tx.table('works').toArray()).map(upgradeWork),
+          entries: await tx.table('entries').toArray(),
+        })
+        await tx.table('universes').bulkPut(moved.universes)
+        await tx.table('works').bulkPut(moved.works)
+        await tx.table('entries').bulkPut(moved.entries)
       })
   }
 }

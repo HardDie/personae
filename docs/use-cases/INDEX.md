@@ -13,7 +13,7 @@
 | UC-09 | Check storage and updates | `src/ui/Settings.svelte` | Implemented | [uc-09](install/uc-09-check-storage-and-updates.md) |
 | UC-10 | Add a book or TV show | `src/ui/Library.svelte` | Implemented | [uc-10](library/uc-10-add-work.md) |
 | UC-11 | Switch what I am reading | `src/ui/WorkCard.svelte`, `src/ui/Home.svelte` | Implemented | [uc-11](library/uc-11-switch-reading-now.md) |
-| UC-12 | Manage editions | `src/ui/WorkCard.svelte`, `src/domain/work.ts` | Implemented | [uc-12](library/uc-12-manage-editions.md) |
+| UC-12 | Manage editions | `src/ui/WorkCard.svelte`, `src/domain/editions.ts` | Implemented | [uc-12](library/uc-12-manage-editions.md) |
 | UC-13 | Name a character per edition | `src/ui/EntryCard.svelte`, `src/domain/names.ts` | Implemented | [uc-13](characters/uc-13-name-per-edition.md) |
 | UC-14 | Mark where a character appears | `src/ui/EntryCard.svelte`, `src/ui/Home.svelte` | Implemented | [uc-14](characters/uc-14-appearances.md) |
 | UC-15 | Delete a book or TV show | `src/ui/WorkCard.svelte`, `src/storage/repo.ts` | Implemented | [uc-15](library/uc-15-delete-work.md) |
@@ -54,3 +54,4 @@
 | UC-50 | Choose the order of a series | `src/ui/Library.svelte`, `src/domain/library.ts` | Implemented | [uc-50](library/uc-50-series-order.md) |
 | UC-51 | Fullscreen while reading | `src/ui/Home.svelte`, `src/pwa/fullscreen.ts` | Implemented | [uc-51](look/uc-51-fullscreen-reading.md) |
 | UC-52 | Keep notes on the book | `src/ui/Home.svelte`, `src/domain/homeTabs.ts`, `src/domain/notes.ts` | Implemented | [uc-52](library/uc-52-book-notes.md) |
+| UC-53 | Read the next book in the same translation | `src/ui/Library.svelte`, `src/domain/editions.ts` | Implemented | [uc-53](library/uc-53-next-book-same-edition.md) |

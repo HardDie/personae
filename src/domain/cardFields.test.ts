@@ -65,7 +65,7 @@ describe('visible sort', () => {
 
 describe('listOtherNames', () => {
   const e = createCharacter('u', 'Eddard')
-  e.names.push({ value: 'Ned', kind: 'alias' }, { value: 'Эддард', kind: 'main', workId: 'w', editionId: 'x' })
+  e.names.push({ value: 'Ned', kind: 'alias' }, { value: 'Эддард', kind: 'main', editionId: 'x' })
 
   it('shows aliases only when their field is on', () => {
     expect(listOtherNames(e, 'Eddard', ['aliases'])).toEqual(['Ned', 'Эддард'])

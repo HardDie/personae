@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import type { Id, Work } from '../domain/types'
-  import { activeEdition } from '../domain/work'
+  import { activeEdition } from '../domain/editions'
+  import type { Id, Universe, Work } from '../domain/types'
   import { t } from '../i18n'
   import type { Repo } from '../storage/repo'
 
@@ -11,11 +11,15 @@
   /** Series name for works in a series of two or more. */
   let seriesOf = $state<Record<Id, string>>({})
   let currentId = $state<Id | undefined>()
+  /** Series by id, for edition labels. */
+  let universes = $state.raw<Record<Id, Universe>>({})
 
   onMount(async () => {
     const works = await repo.listWorks()
     const names: Record<Id, string> = {}
-    for (const u of await repo.listUniverses()) {
+    const all = await repo.listUniverses()
+    universes = Object.fromEntries(all.map((u) => [u.id, u]))
+    for (const u of all) {
       if (works.filter((w) => w.universeId === u.id).length > 1) names[u.id] = u.name
     }
     seriesOf = names
@@ -32,7 +36,7 @@
   <h1 class="small-caps">{$t('launch.title')}</h1>
   <ul>
     {#each choices as work (work.id)}
-      {@const edition = activeEdition(work)}
+      {@const edition = activeEdition(work, universes[work.universeId])}
       <li>
         <button type="button" onclick={() => pick(work.id)}>
           <span class="title">{work.title}</span>

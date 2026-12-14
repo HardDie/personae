@@ -1,21 +1,30 @@
 import { mainName } from './entry'
-import type { Entry, Id, Name } from './types'
+import type { Entry, Id, Name, Work } from './types'
 
-/** Where a name is shown: a work and, optionally, its active edition. */
+/** Where a name is shown: the active edition of the book being read, if any. */
 export interface NameScope {
-  workId?: Id
   editionId?: Id
 }
 
-/** The character's name in one edition of a work, if set. */
-export function scopedName(entry: Entry, workId: Id, editionId: Id): string | undefined {
-  return entry.names.find((n) => n.kind === 'main' && n.workId === workId && n.editionId === editionId)?.value
+/** The scope of a work: its active edition. No work means the global names. */
+export function nameScope(work: Work | null | undefined): NameScope {
+  return work?.activeEditionId ? { editionId: work.activeEditionId } : {}
+}
+
+/** True for a name tied to an edition. */
+export function isEditionName(name: Name): boolean {
+  return name.editionId !== undefined
+}
+
+/** The character's name in one series edition, if set. */
+export function scopedName(entry: Entry, editionId: Id): string | undefined {
+  return entry.names.find((n) => n.kind === 'main' && n.editionId === editionId)?.value
 }
 
 /** Name in the scope's edition if known, else the global main name. */
 export function displayName(entry: Entry, scope: NameScope = {}): string {
-  if (scope.workId && scope.editionId) {
-    const name = scopedName(entry, scope.workId, scope.editionId)
+  if (scope.editionId) {
+    const name = scopedName(entry, scope.editionId)
     if (name) return name
   }
   return mainName(entry)
@@ -35,9 +44,9 @@ export function otherNames(entry: Entry, shown: string): string[] {
   return out
 }
 
-/** Sets (or clears, when blank) the name for one edition of a work. */
-export function setScopedName(names: Name[], workId: Id, editionId: Id, value: string): Name[] {
-  const rest = names.filter((n) => !(n.kind === 'main' && n.workId === workId && n.editionId === editionId))
+/** Sets (or clears, when blank) the name for one series edition. */
+export function setScopedName(names: Name[], editionId: Id, value: string): Name[] {
+  const rest = names.filter((n) => !(n.kind === 'main' && n.editionId === editionId))
   const trimmed = value.trim()
-  return trimmed ? [...rest, { value: trimmed, kind: 'main', workId, editionId }] : rest
+  return trimmed ? [...rest, { value: trimmed, kind: 'main', editionId }] : rest
 }

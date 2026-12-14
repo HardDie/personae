@@ -177,7 +177,7 @@ describe('links', () => {
 
 describe('relationScope', () => {
   const work = (id: string, title: string, deletedAt?: number): Work =>
-    ({ id, universeId: 'u', type: 'book', title, editions: [], status: 'new', log: [], createdAt: 0, updatedAt: 0, deletedAt })
+    ({ id, universeId: 'u', type: 'book', title, editionIds: [], status: 'new', log: [], createdAt: 0, updatedAt: 0, deletedAt })
   const works = [work('a', 'Book 1'), work('b', 'Book 3'), work('x', 'Gone', 1)]
 
   it('describes the work range', () => {

@@ -26,12 +26,12 @@
 
 Use option 1.
 
-1. Database `personae`, version 7.
+1. Database `personae`, version 11.
 2. Tables: `universes`, `works`, `entries`, `relations`, `settings`.
 3. Every record: UUID `id`, `createdAt`, `updatedAt`, optional `deletedAt`.
 4. Delete is soft; it sets `deletedAt`.
 5. An entry has a `kind`; see [011](011-entry-kinds-and-links.md).
-6. Names are a list: `main` or `alias`, optional work/edition scope.
+6. Names are a list: `main` or `alias`, optional edition scope.
 7. First launch starts with an empty library; see [010](010-no-default-book.md).
    1. Older data may hold IDs `default-universe`, `default-work`.
    2. They are plain IDs now; nothing creates them.
@@ -56,6 +56,8 @@ Use option 1.
 18. Database `personae-snapshots` keeps one copy of the data.
     1. Taken before an upgrade or a "Replace all".
     2. Details: see [019](019-snapshot-before-upgrade.md).
+19. v11 upgrade: editions move from works to their series.
+    1. Details: see [025](025-series-editions.md).
 
 ## Consequences
 

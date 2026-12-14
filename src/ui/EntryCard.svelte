@@ -2,12 +2,12 @@
   import { onDestroy, onMount } from 'svelte'
   import { aliases, mainName, makeFirstSeen, parseAliases, withNames } from '../domain/entry'
   import { fieldsForKind, KINDS } from '../domain/kinds'
-  import { scopedName, setScopedName } from '../domain/names'
+  import { seriesEditions } from '../domain/editions'
+  import { nameScope as scopeOf, scopedName, setScopedName } from '../domain/names'
   import { addNote, editNote } from '../domain/notes'
   import { raceSuggestions, tagSuggestions } from '../domain/suggest'
   import { addTag, removeTag } from '../domain/tags'
-  import type { CardField, Entry, EntryKind, Gender, Id, LifeStatus, NoteItem, Work } from '../domain/types'
-  import { activeEdition } from '../domain/work'
+  import type { CardField, Edition, Entry, EntryKind, Gender, Id, LifeStatus, NoteItem, Work } from '../domain/types'
   import { normalizeWorkNotes } from '../domain/workNotes'
   import { t } from '../i18n'
   import { entryHref, mergeHref, relateHref, workHref } from '../router'
@@ -57,21 +57,15 @@
   /** Places, groups, items and terms skip the character-only fields. */
   let kindFields = $derived(fieldsForKind(fields, kind))
   const shows = (field: CardField) => kindFields.includes(field)
-  /** Names per edition, keyed "workId/editionId". */
-  let editionNames = $state<Record<string, string>>({})
-
-  const key = (workId: Id, editionId: Id) => `${workId}/${editionId}`
-  // Editions of the works the character appears in.
-  let editionSlots = $derived(
-    works
-      .filter((w) => workIds.includes(w.id))
-      .flatMap((w) => w.editions.map((e) => ({ work: w, edition: e, key: key(w.id, e.id) }))),
-  )
+  /** Names per series edition, keyed by edition id. */
+  let editionNames = $state<Record<Id, string>>({})
+  /** Editions used by a book of the series; one field each. Hidden ones keep their names. */
+  let editions = $state.raw<Edition[]>([])
   let isSeries = $derived(works.length > 1)
   /** Card fields are set on a work's screen; any work of the series will do. */
   let settingsWork = $derived(readingWork ?? works[0])
   /** Names of other characters follow the edition being read. */
-  let nameScope = $derived(readingWork ? { workId: readingWork.id, editionId: activeEdition(readingWork)?.id } : {})
+  let nameScope = $derived(scopeOf(readingWork))
 
   onMount(async () => {
     const e = await repo.getEntry(id)
@@ -100,10 +94,10 @@
     workIds = [...e.workIds]
     workNotes = { ...e.workNotes }
     works = (await repo.listWorks()).filter((w) => w.universeId === e.universeId)
-    fields = (await repo.listUniverses()).find((u) => u.id === e.universeId)?.cardFields ?? []
-    for (const w of works) {
-      for (const ed of w.editions) editionNames[key(w.id, ed.id)] = scopedName(e, w.id, ed.id) ?? ''
-    }
+    const universe = (await repo.listUniverses()).find((u) => u.id === e.universeId)
+    fields = universe?.cardFields ?? []
+    editions = universe ? seriesEditions(universe, works) : []
+    for (const ed of editions) editionNames[ed.id] = scopedName(e, ed.id) ?? ''
     const reading = (await repo.readingContext())?.work
     readingWork = reading?.universeId === e.universeId ? reading : undefined
     if (readingWork) notePlace = await repo.getLastPlace(readingWork.id)
@@ -177,7 +171,7 @@
     if (!entry) return
     const main = name.trim() || mainName(entry)
     let names = withNames(entry, main, parseAliases(aliasText))
-    for (const slot of editionSlots) names = setScopedName(names, slot.work.id, slot.edition.id, editionNames[slot.key] ?? '')
+    for (const ed of editions) names = setScopedName(names, ed.id, editionNames[ed.id] ?? '')
     const { firstSeen: _, ...rest } = $state.snapshot(entry)
     const firstSeen = makeFirstSeen(firstSeenWorkId || undefined, firstSeenPlace)
     entry = await repo.saveEntry({
@@ -257,10 +251,10 @@
       </label>
     {/if}
 
-    {#each editionSlots as slot (slot.key)}
+    {#each editions as edition (edition.id)}
       <label>
-        <span class="small-caps">{$t('card.nameIn', { work: slot.work.title, edition: slot.edition.label })}</span>
-        <input bind:value={editionNames[slot.key]} oninput={changed} placeholder={name} />
+        <span class="small-caps">{$t('card.nameIn', { edition: edition.label })}</span>
+        <input bind:value={editionNames[edition.id]} oninput={changed} placeholder={name} />
       </label>
     {/each}
 

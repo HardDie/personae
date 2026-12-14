@@ -5,7 +5,7 @@
 | [001](001-static-pwa-stack.md) | Static PWA stack on GitHub Pages | Accepted |
 | [002](002-local-storage-model.md) | Local storage and data model | Accepted |
 | [003](003-backup-file-and-merge.md) | Backup file and merge | Accepted |
-| [004](004-series-works-editions.md) | Series, works and editions | Accepted |
+| [004](004-series-works-editions.md) | Series, works and editions | Accepted; editions superseded by [025](025-series-editions.md) |
 | [005](005-reading-flow-fields.md) | Reading-flow fields and quick notes | Accepted |
 | [006](006-list-search-filter-sort.md) | List search, filters and sort | Accepted |
 | [007](007-bottom-bars-keyboard.md) | Bottom bars and the on-screen keyboard | Accepted |
@@ -26,3 +26,4 @@
 | [022](022-release-year-and-story-order.md) | Release year and story order | Accepted |
 | [023](023-reading-mode-per-session.md) | Reading mode lasts one session | Accepted |
 | [024](024-book-notes.md) | Notes on a book and the Notes tab | Accepted |
+| [025](025-series-editions.md) | Editions belong to the series | Accepted |

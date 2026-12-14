@@ -1,15 +1,12 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte'
   import { CARD_FIELDS, toggleCardField } from '../domain/cardFields'
+  import { editionFor, renameEdition, seriesEditions, setActiveEdition, tickEdition, untickEdition, withEdition } from '../domain/editions'
   import { READING_STATUSES } from '../domain/readingStatus'
   import type { CardField, Id, Universe, Work } from '../domain/types'
   import {
-    addEdition,
     parseStoryOrder,
     parseYear,
-    removeEdition,
-    renameEdition,
-    setActiveEdition,
     setStoryOrder,
     setYear,
     YEAR_MAX,
@@ -31,6 +28,12 @@
   let title = $state('')
   let seriesName = $state('')
   let newEdition = $state('')
+  /**
+   * Series editions listed here: those in use when the card opened, plus ones
+   * added since. An edition unticked here stays listed until the card is left.
+   */
+  let listedIds = $state.raw<Id[]>([])
+  let listed = $derived(universe ? universe.editions.filter((e) => listedIds.includes(e.id)) : [])
   let yearText = $state('')
   let storyText = $state('')
   /** Shown after the field is left with text that is not allowed. */
@@ -49,7 +52,9 @@
     storyText = w.storyOrder === undefined ? '' : String(w.storyOrder)
     universe = (await repo.listUniverses()).find((u) => u.id === w.universeId) ?? null
     seriesName = universe?.name ?? ''
-    siblings = (await repo.listWorks()).filter((x) => x.universeId === w.universeId && x.id !== w.id).length
+    const all = await repo.listWorks()
+    siblings = all.filter((x) => x.universeId === w.universeId && x.id !== w.id).length
+    listedIds = universe ? seriesEditions(universe, all).map((e) => e.id) : []
     isCurrent = (await repo.readingContext())?.work.id === w.id
   })
 
@@ -133,7 +138,13 @@
     const label = newEdition.trim()
     if (!label) return
     newEdition = '' // clear first: the reader may already be typing the next one
-    await update((w) => addEdition(w, label))
+    await universeQueue
+    const edition = universe && editionFor(universe, label)
+    if (!edition) return
+    // A new edition joins the series first, then this book ticks it.
+    if (universe && withEdition(universe, edition) !== universe) await updateUniverse((u) => withEdition(u, edition))
+    if (!listedIds.includes(edition.id)) listedIds = [...listedIds, edition.id]
+    await update((w) => tickEdition(w, edition.id))
   }
 
   async function remove() {
@@ -240,16 +251,19 @@
 
   <section>
     <h2 class="small-caps">{$t('work.editions')}</h2>
-    <p class="hint">{$t('work.editionsHint')}</p>
+    <p class="hint">{$t(siblings > 0 ? 'work.editionsHintSeries' : 'work.editionsHint')}</p>
     <ul>
-      {#each work.editions as edition (edition.id)}
+      {#each listed as edition (edition.id)}
+        {@const has = work.editionIds.includes(edition.id)}
         <li>
           <input
-            type="radio"
-            name="active"
-            aria-label={$t('work.useEdition', { label: edition.label })}
-            checked={edition.id === work.activeEditionId}
-            onchange={() => update((w) => setActiveEdition(w, edition.id))}
+            type="checkbox"
+            aria-label={$t('work.hasEdition', { label: edition.label })}
+            checked={has}
+            onchange={(e) => {
+              const on = e.currentTarget.checked
+              update((w) => (on ? tickEdition(w, edition.id) : untickEdition(w, edition.id)))
+            }}
           />
           <input
             class="label"
@@ -257,10 +271,16 @@
             aria-label={$t('work.editionName')}
             onchange={(e) => {
               const label = e.currentTarget.value.trim()
-              if (label) update((w) => renameEdition(w, edition.id, label))
+              if (label) updateUniverse((u) => renameEdition(u, edition.id, label))
             }}
           />
-          <button aria-label={$t('work.removeEdition', { label: edition.label })} onclick={() => update((w) => removeEdition(w, edition.id))}>✕</button>
+          <input
+            type="radio"
+            name="active"
+            aria-label={$t('work.useEdition', { label: edition.label })}
+            checked={edition.id === work.activeEditionId}
+            onchange={() => update((w) => setActiveEdition(w, edition.id))}
+          />
         </li>
       {/each}
     </ul>
@@ -325,7 +345,8 @@
   .hint { color: var(--ink-faded); font-size: 0.95rem; margin: 0 0 0.6rem; }
   ul { list-style: none; margin: 0 0 0.5rem; padding: 0; }
   li { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; }
-  li .label { flex: 1; }
+  li .label { flex: 1; min-width: 0; }
+  li input[type='checkbox'] { width: 1.2rem; min-height: 1.2rem; height: 1.2rem; flex: none; }
   .new-edition { display: flex; gap: 0.5rem; }
   .fields { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.75rem; }
   .check { display: flex; align-items: center; gap: 0.5rem; min-height: var(--tap); }

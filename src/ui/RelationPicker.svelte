@@ -1,12 +1,11 @@
 <script lang="ts">
   import { flushSync, onMount } from 'svelte'
   import { createEntry, makeFirstSeen } from '../domain/entry'
-  import { displayName, type NameScope } from '../domain/names'
+  import { displayName, nameScope, type NameScope } from '../domain/names'
   import { capitalize, createRelation, customRoleSuggestions, customWordSuggestions, findDuplicate, isCompleteRole, type Role } from '../domain/relation'
   import { groupOrderFor, kindForNewEntry, relationType, typeChoices } from '../domain/relationTypes'
   import { hasExactMatch, search } from '../domain/search'
   import { CUSTOM_TYPE, type Entry, type Id, type Relation, type Work } from '../domain/types'
-  import { activeEdition } from '../domain/work'
   import { t } from '../i18n'
   import { genderedHint } from '../i18n/words'
   import { entryHref } from '../router'
@@ -36,9 +35,7 @@
 
   let groups = $derived(me ? groupOrderFor(me.kind).map((group) => ({ group, choices: typeChoices(group) })) : [])
 
-  let scope = $derived<NameScope>(
-    readingWork ? { workId: readingWork.id, editionId: activeEdition(readingWork)?.id } : {},
-  )
+  let scope = $derived<NameScope>(nameScope(readingWork))
   let myName = $derived(me ? displayName(me, scope) : '')
   let suggestions = $derived(customWordSuggestions(relations))
   /** Custom types used before in this series: one tap picks both words. */

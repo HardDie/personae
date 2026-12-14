@@ -40,7 +40,7 @@ test('series, reading now, editions and appearances', async ({ page }) => {
 
   // Edition name and appearance.
   await openCharacter(page, /Eddard Stark/)
-  await page.getByRole('textbox', { name: 'Name in A Game of Thrones · Russian' }).fill('Эддард Старк')
+  await page.getByRole('textbox', { name: 'Name in Russian' }).fill('Эддард Старк')
   await page.getByRole('checkbox', { name: 'A Clash of Kings' }).check()
   await backToList(page)
   await page.getByRole('button', { name: 'Filter' }).click()
