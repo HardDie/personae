@@ -83,6 +83,8 @@ test('after the browser wipes site data, a backup brings everything back', async
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save backup file' }).click()])
   const file = test.info().outputPath('backup.json')
   await download.saveAs(file)
+  // The backup date is written after the download starts; wiping earlier aborts that write.
+  await expect(page.getByText('Backup made.')).toBeVisible()
 
   // Same as "Clear site data": IndexedDB, caches and storage are gone.
   const cdp = await page.context().newCDPSession(page)

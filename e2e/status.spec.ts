@@ -52,6 +52,8 @@ test('the book screen sets the reading status by hand', async ({ page }) => {
   // Finished keeps the book current, and survives a reload.
   await page.getByRole('radio', { name: 'Finished' }).check()
   await expect(page.locator('.now')).toHaveText('Reading now')
+  // The chip lights up once the save is done; reloading earlier loses it.
+  await expect(page.locator('.status label.on')).toHaveText('Finished')
   await page.reload()
   await expect(page.getByRole('radio', { name: 'Finished' })).toBeChecked()
   await page.getByRole('link', { name: '‹ Library' }).click()

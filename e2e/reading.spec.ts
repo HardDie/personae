@@ -79,6 +79,28 @@ test('structured fields and tags autosave and suggest', async ({ page }) => {
 const LONG_NOTE = 'Sails from Braavos with a coin and a new name, and nobody on the ship knows who she is. '.repeat(3) + '\nThen\nmore\nlines'
 
 /** The note shows whole: its box is as tall as its text. */
+/** Quick note texts as stored in IndexedDB; the list shows a note before its write ends. */
+function storedNotes(page: Page): Promise<string[]> {
+  type Req<T> = { result: T; error: unknown; onsuccess: () => void; onerror: () => void }
+  type Idb = { close: () => void; transaction: (s: string) => { objectStore: (s: string) => { getAll: () => Req<unknown[]> } } }
+  return page.evaluate(
+    () =>
+      new Promise<string[]>((resolve, reject) => {
+        const open = (globalThis as unknown as { indexedDB: { open: (n: string) => Req<Idb> } }).indexedDB.open('personae')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const idb = open.result
+          const all = idb.transaction('entries').objectStore('entries').getAll()
+          all.onerror = () => reject(all.error)
+          all.onsuccess = () => {
+            idb.close()
+            resolve((all.result as { log?: { text: string }[] }[]).flatMap((e) => (e.log ?? []).map((n) => n.text)))
+          }
+        }
+      }),
+  )
+}
+
 async function expectWholeNote(page: Page): Promise<void> {
   const note = page.locator('.log .note').first()
   const fits = () => note.evaluate((e) => e.scrollHeight <= e.clientHeight + 1 && e.clientHeight > 100)
@@ -107,6 +129,7 @@ test('a long quick note is not cut without field-sizing', async ({ page }) => {
   await addCharacter(page, 'Arya')
   await addNote(page, LONG_NOTE)
   await expectWholeNote(page)
+  await expect.poll(() => storedNotes(page)).toContain(LONG_NOTE)
   await page.reload()
   await expectWholeNote(page)
 })

@@ -165,9 +165,21 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Filter' }).click()
       await page.getByRole('button', { name: 'Family' }).click()
       await audit(page, 'series graph with filter')
-      await page.getByRole('button', { name: 'Clear filter' }).click()
+      // Clearing the filter redraws on a new instance; the filtered one also has 2 nodes.
       const canvas = page.locator('.canvas')
-      await expect.poll(() => canvas.evaluate((el) => (el as unknown as { _cyreg?: { cy?: { nodes: () => unknown[] } } })._cyreg?.cy?.nodes().length)).toBe(2)
+      type Drawn = { _cyreg?: { cy?: { nodes: () => unknown[] } } }
+      await canvas.evaluate((el) => {
+        ;(globalThis as unknown as { filteredCy?: unknown }).filteredCy = (el as unknown as Drawn)._cyreg?.cy
+      })
+      await page.getByRole('button', { name: 'Clear filter' }).click()
+      await expect
+        .poll(() =>
+          canvas.evaluate((el) => {
+            const cy = (el as unknown as Drawn)._cyreg?.cy
+            return cy !== (globalThis as unknown as { filteredCy?: unknown }).filteredCy ? cy?.nodes().length : -1
+          }),
+        )
+        .toBe(2)
       const at = await canvas.evaluate((el) => {
         const cy = (el as unknown as { _cyreg: { cy: { nodes: () => { data: (k: string) => string; renderedPosition: () => { x: number; y: number } }[] } } })._cyreg.cy
         return cy.nodes().find((n) => n.data('label') === 'Paul')!.renderedPosition()
