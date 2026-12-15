@@ -26,4 +26,5 @@
 | [022](022-release-year-and-story-order.md) | Release year and story order | Accepted |
 | [023](023-reading-mode-per-session.md) | Reading mode lasts one session | Accepted |
 | [024](024-book-notes.md) | Notes on a book and the Notes tab | Accepted |
-| [025](025-series-editions.md) | Editions belong to the series | Accepted |
+| [025](025-series-editions.md) | Editions belong to the series | Accepted; card names amended by [026](026-name-follows-active-edition.md) |
+| [026](026-name-follows-active-edition.md) | The card name edits the active edition | Accepted |

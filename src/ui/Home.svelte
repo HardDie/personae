@@ -119,10 +119,10 @@
 
   async function add() {
     if (!$context) return
-    const workId = $context.work.id
+    const { id: workId, activeEditionId } = $context.work
     // First seen: the work being read, at the last page/chapter typed in it.
     const firstSeen = makeFirstSeen(workId, await repo.getLastPlace(workId))
-    const entry = createEntry(kind, $context.universe.id, query, Date.now(), [workId], firstSeen)
+    const entry = createEntry(kind, $context.universe.id, query, Date.now(), [workId], firstSeen, activeEditionId)
     await repo.saveEntry(entry)
     query = ''
     location.hash = entryHref(entry.id)

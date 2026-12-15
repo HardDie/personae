@@ -117,7 +117,7 @@
     // Like Home: the work being read and its last place; else the works of this character.
     const workIds = readingWork ? [readingWork.id] : [...me.workIds]
     const firstSeen = readingWork ? makeFirstSeen(readingWork.id, await repo.getLastPlace(readingWork.id)) : undefined
-    const entry = await repo.saveEntry(createEntry(newKind, me.universeId, name, Date.now(), workIds, firstSeen))
+    const entry = await repo.saveEntry(createEntry(newKind, me.universeId, name, Date.now(), workIds, firstSeen, readingWork?.activeEditionId))
     await save(entry)
   }
 

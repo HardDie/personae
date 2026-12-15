@@ -55,3 +55,4 @@
 | UC-51 | Fullscreen while reading | `src/ui/Home.svelte`, `src/pwa/fullscreen.ts` | Implemented | [uc-51](look/uc-51-fullscreen-reading.md) |
 | UC-52 | Keep notes on the book | `src/ui/Home.svelte`, `src/domain/homeTabs.ts`, `src/domain/notes.ts` | Implemented | [uc-52](library/uc-52-book-notes.md) |
 | UC-53 | Read the next book in the same translation | `src/ui/Library.svelte`, `src/domain/editions.ts` | Implemented | [uc-53](library/uc-53-next-book-same-edition.md) |
+| UC-54 | Rename a character in the edition being read | `src/ui/EntryCard.svelte`, `src/domain/names.ts` | Implemented | [uc-54](characters/uc-54-rename-in-active-edition.md) |

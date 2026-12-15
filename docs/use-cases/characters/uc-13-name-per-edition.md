@@ -8,7 +8,7 @@
 
 ## Main scenario (happy path)
 
-1. The card shows "Name in <edition>" for each edition of the series.
+1. The reader opens "Other editions" under the name; a field per edition.
 2. The reader types "Эддард Старк" for the Russian edition.
 3. The reader goes home while reading a book with that edition active.
 4. The list shows "Эддард Старк (Eddard Stark)".
@@ -20,6 +20,7 @@
 * **1a. Search:** Typing any edition name finds the character.
 * **4b. Another book with the same edition:** It shows the same name.
 * **1b. Edition used by no book:** No field; the name is kept.
+* **1c. The edition is active in the book read:** The top field edits it (UC-54).
 
 ## Postconditions
 

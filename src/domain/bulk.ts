@@ -28,7 +28,7 @@ export function planBulkAdd(text: string, entries: Entry[]): BulkPlan {
   return plan
 }
 
-/** New entries for the work being read, first seen at `place`, like a single add. */
+/** New entries for the work being read, first seen at `place`, like a single add; named in `editionId` too. */
 export function createMany(
   names: string[],
   universeId: Id,
@@ -36,6 +36,7 @@ export function createMany(
   place = '',
   now = Date.now(),
   kind: EntryKind = 'character',
+  editionId?: Id,
 ): Entry[] {
-  return names.map((name) => createEntry(kind, universeId, name, now, [workId], makeFirstSeen(workId, place)))
+  return names.map((name) => createEntry(kind, universeId, name, now, [workId], makeFirstSeen(workId, place), editionId))
 }

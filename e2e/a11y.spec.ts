@@ -127,6 +127,24 @@ for (const scheme of ['light', 'dark'] as const) {
       await audit(page, 'library with the series order switch')
     })
 
+    test('a11y: card with edition names', async ({ page }) => {
+      await open(page, 'Dune')
+      await page.getByRole('link', { name: /Reading now/ }).click()
+      await page.getByRole('link', { name: 'Edit Dune' }).click()
+      for (const label of ['English', 'German']) {
+        await page.getByRole('textbox', { name: 'New edition' }).fill(label)
+        await page.getByRole('button', { name: 'Add', exact: true }).click()
+      }
+      await page.getByRole('link', { name: '‹ Library' }).click()
+      await page.getByRole('link', { name: '‹ Characters' }).click()
+      await addCharacter(page, 'Paul')
+      await expect(page.getByRole('textbox', { name: 'Name · English' })).toHaveValue('Paul')
+      await audit(page, 'card with edition names folded')
+      await page.getByText('Other editions').click()
+      await expect(page.getByRole('textbox', { name: 'Name in German' })).toBeVisible()
+      await audit(page, 'card with other editions open')
+    })
+
     test('a11y: graph and family tree', async ({ page }) => {
       await open(page, 'Dune')
       await addCharacter(page, 'Leto')

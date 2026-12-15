@@ -402,6 +402,20 @@ See [ADR 025](architecture/025-series-editions.md), [UC-12](use-cases/library/uc
 7. ⏳ Deferred: an e2e test that upgrades a v10 database.
    1. The upgrade has unit tests on a real Dexie v10 database.
 
+## Phase 20 — A rename stays in its edition ✅
+
+See [ADR 026](architecture/026-name-follows-active-edition.md), [UC-54](use-cases/characters/uc-54-rename-in-active-edition.md), [UC-13](use-cases/characters/uc-13-name-per-edition.md).
+
+1. ✅ Fix: a rename in book 2 changed the name in book 1.
+2. ✅ The card's top field edits the active edition's name.
+   1. Label "Name · <edition>"; no edition means the global name.
+   2. The global name follows when it equals the old edition name.
+3. ✅ A new entry also gets the active edition's name.
+   1. Quick add, bulk add and the relation picker.
+4. ✅ Other editions fold under "Other editions".
+5. ✅ No backfill; no DB or backup schema change.
+6. ⏳ Deferred: a way to edit the global name while an edition is active.
+
 ## Parked
 
 1. LAN sync server (11.6).

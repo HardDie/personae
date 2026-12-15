@@ -30,7 +30,7 @@
     const names = plan.toAdd
     const { work, universe } = $context
     const place = await repo.getLastPlace(work.id)
-    await repo.addEntries(createMany(names, universe.id, work.id, place, Date.now(), kind))
+    await repo.addEntries(createMany(names, universe.id, work.id, place, Date.now(), kind, work.activeEditionId))
     location.hash = '#/'
     showToast({ message: $t(`bulk.added.${kind}`, { n: names.length }) })
   }

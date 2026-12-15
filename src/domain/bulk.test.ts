@@ -33,4 +33,10 @@ describe('createMany', () => {
     const [a] = createMany(['Winterfell'], 'u', 'w', '', 7, 'place')
     expect(a.kind).toBe('place')
   })
+
+  it('names the active edition too', () => {
+    const [a] = createMany(['Arya'], 'u', 'w', '', 7, 'character', 'ed')
+    expect(a.names).toContainEqual({ value: 'Arya', kind: 'main', editionId: 'ed' })
+    expect(mainName(a)).toBe('Arya')
+  })
 })

@@ -7,11 +7,15 @@ export function createCharacter(
   now = Date.now(),
   workIds: Id[] = [],
   firstSeen?: FirstSeen,
+  editionId?: Id,
 ): Entry {
-  return createEntry('character', universeId, name, now, workIds, firstSeen)
+  return createEntry('character', universeId, name, now, workIds, firstSeen, editionId)
 }
 
-/** A new entry of any kind; every kind has the same fields. */
+/**
+ * A new entry of any kind; every kind has the same fields.
+ * With `editionId` (the active edition of the book read) the name is that edition's name too.
+ */
 export function createEntry(
   kind: EntryKind,
   universeId: Id,
@@ -19,12 +23,16 @@ export function createEntry(
   now = Date.now(),
   workIds: Id[] = [],
   firstSeen?: FirstSeen,
+  editionId?: Id,
 ): Entry {
+  const value = name.trim()
+  const names: Name[] = [{ value, kind: 'main' }]
+  if (editionId) names.push({ value, kind: 'main', editionId })
   return {
     id: newId(),
     universeId,
     kind,
-    names: [{ value: name.trim(), kind: 'main' }],
+    names,
     workIds,
     workNotes: {},
     summary: '',

@@ -1,6 +1,6 @@
 # 25. Editions belong to the series
 
-* **Status:** Accepted
+* **Status:** Accepted; card name editing amended by [026](026-name-follows-active-edition.md)
 * **Date:** 2026-12-14
 * **Authors:** @HardDie
 
@@ -43,6 +43,7 @@ Use option 1.
    1. One name per edition, shared by every book with it.
    2. Display: active edition's name, else the global main name.
    3. Search matches every name.
+   4. Which name the card edits: see [026](026-name-follows-active-edition.md).
 4. Book card (`WorkCard.svelte`) manages editions.
    1. A row per series edition: checkbox, label, radio.
    2. The checkbox says whether this book has the edition.
@@ -59,6 +60,7 @@ Use option 1.
    2. "Most recent" is by `createdAt`.
 7. The character card shows one name field per visible series edition.
    1. Not only editions of books the entry appears in: simpler.
+   2. Amended by [026](026-name-follows-active-edition.md): the active one is the top field.
 8. Merge of duplicates copies an edition name the survivor lacks.
 9. Merge import joins universe edition lists by id.
    1. The winning record's labels win.
@@ -93,3 +95,4 @@ Use option 1.
 
 1. Domain logic: `src/domain/editions.ts`.
 2. Supersedes the editions part of [004](004-series-works-editions.md).
+3. Card name editing amended by [026](026-name-follows-active-edition.md).

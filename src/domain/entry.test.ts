@@ -18,6 +18,15 @@ describe('createCharacter', () => {
     expect(e).not.toHaveProperty('firstSeen')
   })
 
+  it('names the active edition too when given', () => {
+    const e = createCharacter('u1', ' Arya ', 1, ['w'], undefined, 'ed')
+    expect(e.names).toEqual([
+      { value: 'Arya', kind: 'main' },
+      { value: 'Arya', kind: 'main', editionId: 'ed' },
+    ])
+    expect(createCharacter('u1', 'Arya').names).toEqual([{ value: 'Arya', kind: 'main' }])
+  })
+
   it('stores first seen when given', () => {
     expect(createCharacter('u1', 'Arya', 1, ['w'], { workId: 'w', place: 'p. 3' }).firstSeen).toEqual({ workId: 'w', place: 'p. 3' })
   })

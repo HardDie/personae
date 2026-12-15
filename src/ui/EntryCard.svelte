@@ -3,7 +3,7 @@
   import { aliases, mainName, makeFirstSeen, parseAliases, withNames } from '../domain/entry'
   import { fieldsForKind, KINDS } from '../domain/kinds'
   import { seriesEditions } from '../domain/editions'
-  import { nameScope as scopeOf, scopedName, setScopedName } from '../domain/names'
+  import { displayName, nameScope as scopeOf, renameShown, scopedName, setScopedName } from '../domain/names'
   import { addNote, editNote } from '../domain/notes'
   import { raceSuggestions, tagSuggestions } from '../domain/suggest'
   import { addTag, removeTag } from '../domain/tags'
@@ -66,6 +66,12 @@
   let settingsWork = $derived(readingWork ?? works[0])
   /** Names of other characters follow the edition being read. */
   let nameScope = $derived(scopeOf(readingWork))
+  /** The edition whose name the top field edits; none means the global name (ADR 026). */
+  let activeEdition = $derived(editions.find((ed) => ed.id === nameScope.editionId))
+  /** Editions folded under the name: all but the active one. */
+  let otherEditions = $derived(editions.filter((ed) => ed.id !== activeEdition?.id))
+  /** The hidden fallback name; a placeholder for edition names. */
+  let globalName = $derived(entry ? mainName(entry) : '')
 
   onMount(async () => {
     const e = await repo.getEntry(id)
@@ -73,10 +79,13 @@
       missing = true
       return
     }
+    // The top name follows the active edition of the book being read.
+    const reading = (await repo.readingContext())?.work
+    readingWork = reading?.universeId === e.universeId ? reading : undefined
+    name = displayName(e, scopeOf(readingWork))
     entry = e
     repo.markViewed(e.id)
     kind = e.kind
-    name = mainName(e)
     aliasText = aliases(e).join(', ')
     summary = e.summary
     appearance = e.appearance
@@ -98,8 +107,6 @@
     fields = universe?.cardFields ?? []
     editions = universe ? seriesEditions(universe, works) : []
     for (const ed of editions) editionNames[ed.id] = scopedName(e, ed.id) ?? ''
-    const reading = (await repo.readingContext())?.work
-    readingWork = reading?.universeId === e.universeId ? reading : undefined
     if (readingWork) notePlace = await repo.getLastPlace(readingWork.id)
     const series = await repo.listEntries(e.universeId)
     tagOptions = tagSuggestions(series)
@@ -169,9 +176,9 @@
     clearTimeout(timer)
     timer = undefined
     if (!entry) return
-    const main = name.trim() || mainName(entry)
-    let names = withNames(entry, main, parseAliases(aliasText))
-    for (const ed of editions) names = setScopedName(names, ed.id, editionNames[ed.id] ?? '')
+    let names = withNames(entry, mainName(entry), parseAliases(aliasText))
+    names = renameShown(names, nameScope, name)
+    for (const ed of otherEditions) names = setScopedName(names, ed.id, editionNames[ed.id] ?? '')
     const { firstSeen: _, ...rest } = $state.snapshot(entry)
     const firstSeen = makeFirstSeen(firstSeenWorkId || undefined, firstSeenPlace)
     entry = await repo.saveEntry({
@@ -202,7 +209,7 @@
   async function remove() {
     if (!entry) return
     const { id: removedId } = entry
-    const removedName = mainName(entry)
+    const removedName = displayName(entry, nameScope)
     clearTimeout(timer)
     timer = undefined
     await repo.deleteEntry(removedId)
@@ -225,7 +232,13 @@
 {:else if entry}
   <article>
     <div class="title-row">
-      <input class="title small-caps" bind:value={name} oninput={changed} aria-label={$t('card.name')} />
+      <input
+        class="title small-caps"
+        bind:value={name}
+        oninput={changed}
+        placeholder={activeEdition ? globalName : undefined}
+        aria-label={activeEdition ? $t('card.nameScoped', { edition: activeEdition.label }) : $t('card.name')}
+      />
       <button
         type="button"
         class="kind small-caps"
@@ -244,6 +257,25 @@
       </div>
     {/if}
 
+    {#if activeEdition || otherEditions.length}
+      <div class="names-meta">
+        {#if activeEdition}
+          <span class="scope small-caps" aria-hidden="true">{$t('card.nameScoped', { edition: activeEdition.label })}</span>
+        {/if}
+        {#if otherEditions.length}
+          <details class="editions">
+            <summary class="small-caps">{$t(activeEdition ? 'card.otherEditions' : 'card.editionNames')}</summary>
+            {#each otherEditions as edition (edition.id)}
+              <label>
+                <span class="small-caps">{$t('card.nameIn', { edition: edition.label })}</span>
+                <input bind:value={editionNames[edition.id]} oninput={changed} placeholder={globalName} />
+              </label>
+            {/each}
+          </details>
+        {/if}
+      </div>
+    {/if}
+
     {#if shows('aliases')}
       <label>
         <span class="small-caps">{$t('field.aliases')}</span>
@@ -251,12 +283,6 @@
       </label>
     {/if}
 
-    {#each editions as edition (edition.id)}
-      <label>
-        <span class="small-caps">{$t('card.nameIn', { edition: edition.label })}</span>
-        <input bind:value={editionNames[edition.id]} oninput={changed} placeholder={name} />
-      </label>
-    {/each}
 
     {#if shows('summary')}
       <label>
@@ -430,6 +456,16 @@
     flex: none; min-height: var(--tap); padding: 0 0.25rem 0 0.5rem; border: none; background: transparent;
     color: var(--ink-faded); font-size: 0.85rem;
   }
+  .names-meta { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1rem; margin-top: 0.3rem; }
+  .scope { color: var(--ink-faded); font-size: 0.85rem; min-height: var(--tap); line-height: var(--tap); }
+  .editions { flex: 1 0 100%; }
+  .scope + .editions { flex: 1 0 auto; }
+  .editions summary {
+    min-height: var(--tap); line-height: var(--tap); color: var(--accent); font-size: 0.85rem; cursor: pointer;
+  }
+  .scope + .editions summary { text-align: right; }
+  .editions[open] { flex-basis: 100%; }
+  .editions[open] summary { text-align: left; }
   .kinds { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
   .kinds button { border-radius: 999px; padding: 0.2rem 0.9rem; min-height: 2.5rem; font-variant: small-caps; }
   .kinds button.on { border-color: var(--gilt); color: var(--ink); font-weight: 600; }
