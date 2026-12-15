@@ -147,7 +147,7 @@ test('every sort option fits a 390 px phone, in both languages, with Graph shown
   expect(await sort.evaluate(clipped)).toEqual([])
 })
 
-test('search from far down the list shows results at the top', async ({ page }) => {
+test('search scrolls the results to the top of the screen', async ({ page }) => {
   await open(page)
   const many = Array.from({ length: 40 }, (_, i) => `Person ${String(i + 1).padStart(2, '0')}`)
   await page.goto('./#/bulk')
@@ -162,11 +162,26 @@ test('search from far down the list shows results at the top', async ({ page }) 
   const search = page.getByRole('searchbox', { name: 'Find or add a character' })
   await search.fill('Person 03')
   await expect(page.locator(names).first()).toHaveText('Person 03')
-  await expect.poll(() => page.evaluate('window.scrollY')).toBe(0)
+  // The results start at the top of the screen; the header scrolls out of view.
+  await expect.poll(() => page.locator('.results').evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBe(0)
   await expect(page.locator(names).first()).toBeInViewport()
+  await expect(page.getByRole('link', { name: 'Personae' })).not.toBeInViewport()
 
   // Clearing the field returns to the same place in the list.
   await search.fill('')
   await expect(page.locator(names)).toHaveCount(40)
   await expect.poll(() => page.evaluate('window.scrollY')).toBe(bottom)
+})
+
+test('search on a short list still scrolls the header away', async ({ page }) => {
+  await open(page)
+  await addCharacter(page, 'Harry')
+  await backToList(page)
+  await expect(page.locator(names)).toHaveCount(1)
+
+  const search = page.getByRole('searchbox', { name: 'Find or add a character' })
+
+  await search.fill('Ha')
+  await expect.poll(() => page.locator('.results').evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBe(0)
+  await expect(page.locator(names).first()).toBeInViewport()
 })

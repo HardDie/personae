@@ -134,17 +134,25 @@
     else if (results[0]) location.hash = entryHref(results[0].id)
   }
 
-  // Results are listed from the top; a reader scrolled far down would not see
-  // them, the keyboard leaves little room. Typing jumps to the top; clearing
-  // the field returns to where the reader was in the list.
+  // Results are listed from the top; the keyboard leaves little room. Typing
+  // scrolls the results to the top of the screen, the header above them out
+  // of view; clearing the field returns to where the reader was in the list.
   let scrollBeforeSearch: number | null = null
+  let resultsEl: HTMLElement | undefined = $state()
 
   async function queryInput(event: Event) {
     const typed = (event.currentTarget as HTMLInputElement).value.trim() !== ''
     if (typed && scrollBeforeSearch === null) scrollBeforeSearch = window.scrollY
-    const target = typed ? 0 : (scrollBeforeSearch ?? 0)
-    if (!typed) scrollBeforeSearch = null
+    if (!typed) {
+      const back = scrollBeforeSearch ?? 0
+      scrollBeforeSearch = null
+      await tick()
+      if (Math.abs(window.scrollY - back) > 1) window.scrollTo(0, back)
+      return
+    }
     await tick()
+    if (!resultsEl) return
+    const target = Math.max(0, Math.round(resultsEl.getBoundingClientRect().top + window.scrollY))
     // Scroll only when needed: on iOS each scroll under the open keyboard
     // moves the visual viewport, and the bar must follow it (keyboard.ts).
     if (Math.abs(window.scrollY - target) > 1) window.scrollTo(0, target)
@@ -291,6 +299,8 @@
   </section>
 {/if}
 
+<!-- While searching it is at least a screen tall: the header can scroll out of view. -->
+<div class="results" class:searching bind:this={resultsEl}>
 {#if $allEntries && entries.length === 0 && !query && focus}
   <p class="empty">
     {$t('home.empty.title')}<br />
@@ -321,6 +331,7 @@
     </li>
   {/each}
 </ul>
+</div>
 {/if}
 
 <BottomBar>
@@ -390,6 +401,7 @@
     border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-deep);
   }
   .add { width: 100%; margin-bottom: 0.5rem; }
+  .results.searching { min-height: 100vh; }
   .empty { text-align: center; color: var(--ink-faded); font-style: italic; margin-top: 3rem; }
   .empty a { color: var(--accent); }
   .list { list-style: none; margin: 0; padding: 0; }
