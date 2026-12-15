@@ -145,7 +145,9 @@
     const target = typed ? 0 : (scrollBeforeSearch ?? 0)
     if (!typed) scrollBeforeSearch = null
     await tick()
-    window.scrollTo(0, target)
+    // Scroll only when needed: on iOS each scroll under the open keyboard
+    // moves the visual viewport, and the bar must follow it (keyboard.ts).
+    if (Math.abs(window.scrollY - target) > 1) window.scrollTo(0, target)
   }
 
   function chooseTab(next: HomeTab) {

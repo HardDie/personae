@@ -29,6 +29,7 @@
 * **1c. Scrolled far down the list:** Typing jumps to the top.
   * The best matches show above the keyboard.
   * Clearing the field returns to the earlier place in the list.
+  * On iOS the bar with the field stays above the keyboard while typing.
 
 ## Postconditions
 

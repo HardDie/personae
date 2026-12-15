@@ -40,6 +40,9 @@ Use option 1.
    1. The covered part becomes `--keyboard`; the bar uses it as `bottom`.
    2. Under 80 px or zoomed in counts as no keyboard.
    3. `html[data-keyboard]` drops the safe-area gap under the bar.
+   4. Window `scroll` events update it too.
+   5. While a text field has focus, it is re-read every frame.
+   6. Reason: iOS may skip `visualViewport` events when the page scrolls.
 5. Opening the note box renders and focuses in the same tap.
    1. iOS shows the keyboard only for a focus inside a tap.
 
