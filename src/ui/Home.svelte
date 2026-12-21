@@ -1,6 +1,6 @@
 <script lang="ts">
   import { liveQuery } from 'dexie'
-  import { onMount, tick } from 'svelte'
+  import { onMount } from 'svelte'
   import { listOtherNames, visibleFilter, visibleSort, visibleSortKeys } from '../domain/cardFields'
   import { createEntry, makeFirstSeen } from '../domain/entry'
   import { activeFilterCount, applyFilter } from '../domain/filter'
@@ -19,6 +19,7 @@
   import type { Repo } from '../storage/repo'
   import { enterFullscreen, exitFullscreen, fullscreenButtonShown, fullscreenSupported, isFullscreen, onFullscreenChange } from '../pwa/fullscreen'
   import BottomBar from './BottomBar.svelte'
+  import { searchScroll } from './searchScroll'
   import { listFilter, listTab } from './listFilter'
   import NoteComposer from './NoteComposer.svelte'
   import NoteList from './NoteList.svelte'
@@ -134,29 +135,8 @@
     else if (results[0]) location.hash = entryHref(results[0].id)
   }
 
-  // Results are listed from the top; the keyboard leaves little room. Typing
-  // scrolls the results to the top of the screen, the header above them out
-  // of view; clearing the field returns to where the reader was in the list.
-  let scrollBeforeSearch: number | null = null
   let resultsEl: HTMLElement | undefined = $state()
-
-  async function queryInput(event: Event) {
-    const typed = (event.currentTarget as HTMLInputElement).value.trim() !== ''
-    if (typed && scrollBeforeSearch === null) scrollBeforeSearch = window.scrollY
-    if (!typed) {
-      const back = scrollBeforeSearch ?? 0
-      scrollBeforeSearch = null
-      await tick()
-      if (Math.abs(window.scrollY - back) > 1) window.scrollTo(0, back)
-      return
-    }
-    await tick()
-    if (!resultsEl) return
-    const target = Math.max(0, Math.round(resultsEl.getBoundingClientRect().top + window.scrollY))
-    // Scroll only when needed: on iOS each scroll under the open keyboard
-    // moves the visual viewport, and the bar must follow it (keyboard.ts).
-    if (Math.abs(window.scrollY - target) > 1) window.scrollTo(0, target)
-  }
+  const queryInput = searchScroll(() => resultsEl)
 
   function chooseTab(next: HomeTab) {
     listTab.set(next)

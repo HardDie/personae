@@ -27,6 +27,9 @@
   * Lives in and Located in make a place.
   * Other types make a character.
 * **6a. Edit:** The chip's pencil lists links by the card's own words.
+* **5c. Typing a name:** The results scroll to the top, like on Home.
+  * The back link and the chosen type scroll out of view.
+  * Clearing the field brings them back.
 
 ## Postconditions
 

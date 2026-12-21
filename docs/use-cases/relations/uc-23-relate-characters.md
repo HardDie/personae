@@ -26,6 +26,9 @@
 * **5b. Same relation exists:** Nothing is saved; a toast says "Already linked".
 * **6a. Gender unknown:** The chip uses the neutral word: "Parent".
 * **6b. The reader taps a chip:** The other character's card opens.
+* **5c. Typing a name:** The results scroll to the top, like on Home.
+  * The back link and the chosen type scroll out of view.
+  * Clearing the field brings them back.
 
 ## Postconditions
 

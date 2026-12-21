@@ -119,3 +119,24 @@ test('edit type, note and work scope; remove with undo; deleted characters hide 
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Jaime')
   await expect(chips(page)).toHaveText(['Friend Brienne sworn · from Book 2'])
 })
+
+test('picker search scrolls the header away, like Home', async ({ page }) => {
+  await open(page)
+  await addCharacter(page, 'Winterfell')
+  await backToList(page)
+  await addCharacter(page, 'Arya')
+
+  await page.getByRole('link', { name: 'Relate' }).click()
+  await page.getByRole('button', { name: 'Lives in' }).click()
+  const search = page.getByRole('searchbox', { name: /^Find or add the other / })
+  await search.fill('Win')
+  // The results start at the top of the screen; the back link and role scroll out of view.
+  await expect.poll(() => page.locator('.results').evaluate((el) => Math.abs(Math.round(el.getBoundingClientRect().top)))).toBe(0)
+  await expect(page.locator('.list button').first()).toBeInViewport()
+  await expect(page.locator('.chosen')).not.toBeInViewport()
+
+  // Clearing the field brings the header back.
+  await search.fill('')
+  await expect.poll(() => page.evaluate('window.scrollY')).toBe(0)
+  await expect(page.locator('.chosen')).toBeInViewport()
+})

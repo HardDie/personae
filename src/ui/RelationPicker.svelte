@@ -11,6 +11,7 @@
   import { entryHref } from '../router'
   import type { Repo } from '../storage/repo'
   import BottomBar from './BottomBar.svelte'
+  import { searchScroll } from './searchScroll'
   import { showToast } from './toast'
 
   /** `preset`: a role chosen in advance, e.g. "member-of" from a group's "Add member". */
@@ -32,6 +33,9 @@
   let busy = false
   let searchBox = $state<HTMLInputElement>()
   let customBox = $state<HTMLInputElement>()
+  let resultsEl = $state<HTMLElement>()
+  /** Like Home: typing scrolls the header away, the results to the top. */
+  const queryInput = searchScroll(() => resultsEl)
 
   let groups = $derived(me ? groupOrderFor(me.kind).map((group) => ({ group, choices: typeChoices(group) })) : [])
 
@@ -193,6 +197,8 @@
     <button type="button" onclick={() => (role = null)}>{$t('picker.change')}</button>
   </div>
 
+  <!-- While searching it is at least a screen tall: the header can scroll out of view. -->
+  <div class="results" class:searching={query.trim() !== ''} bind:this={resultsEl}>
   {#if others.length === 0 && !query}
     <p class="empty">{$t('picker.noOthers')}</p>
   {:else if results.length === 0 && query.trim()}
@@ -208,6 +214,7 @@
       </li>
     {/each}
   </ul>
+  </div>
 
   <BottomBar>
     {#if canAdd}
@@ -222,6 +229,7 @@
         autocomplete="off"
         enterkeyhint="go"
         bind:value={query}
+        oninput={queryInput}
       />
     </form>
   </BottomBar>
@@ -244,6 +252,7 @@
   .chosen { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--gilt); font-size: 1.1rem; }
   .chosen .small-caps { font-weight: 600; }
   .chosen button { flex: none; }
+  .results.searching { min-height: 100vh; }
   .list { list-style: none; margin: 0; padding: 0; }
   .list li { border-bottom: 1px solid var(--rule); }
   .list button { display: block; width: 100%; text-align: left; border: none; border-radius: 0; background: transparent; padding: 0.7rem 0.25rem; }
